@@ -105,7 +105,7 @@ canvas#world{position:fixed;inset:0;display:block}
 <div id="bottom" class="mc">
   <div id="dice"></div>
   <div id="status">Laden...</div>
-  <button class="btn go" id="rollBtn" disabled>🎲 GOOI</button><button class="btn" id="ufoBtn" style="display:none">🛸 UFO</button><button class="btn" id="upBtn" style="display:none">🏗️ Zones upgraden</button>
+  <button class="btn go" id="rollBtn" disabled>🎲 GOOI</button><button class="btn" id="ufoBtn" style="display:none">🛸 UFO</button><button class="btn" id="upBtn" style="display:none">🏗️ Zones upgraden</button><button class="btn" id="shBtn" style="display:none">🛒 Winkels</button>
   <div id="hotbar"></div>
 </div>
 <div id="logbox" class="dk"></div>
@@ -541,34 +541,63 @@ setInterval(musicTick,150);
 const sKill=()=>{noiseBurst(.35,.12,200);beep(110,.5,'sawtooth',.08,35)},sClash=()=>{noiseBurst(.12,.1,2500);beep(900,.08,'square',.05,300);setTimeout(()=>beep(700,.1,'square',.05,200),90)},sHeal=()=>[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.14,'sine',.06),i*90)),sBuy=()=>{beep(1040,.05);setTimeout(()=>beep(1560,.1),50)},sJail=()=>{beep(180,.4,'square',.07,120);noiseBurst(.1,.08,3000)},sWhoosh=()=>noiseBurst(.25,.05,1200),sRain=()=>noiseBurst(.08,.015,5000);
 /* deeltjes + schermschok */
 let parts=[],shakeT=0,shakeA=0,flash=0,flashC='255,255,255';
-function burst(x,y,n,cols,sp=60,life=1,g=80,sz=3){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());parts.push({x,y,z:30,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:40+Math.random()*80,c:cols[i%cols.length],t0:gT,life:life*(.6+Math.random()*.6),g,sz})}}
+function burst(x,y,n,cols,sp=60,life=1,g=80,sz=3,k='p',z0=30){if(parts.length>2200)n=Math.ceil(n/4);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=sp*(.3+Math.random());parts.push({x,y,z:z0,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.5,vz:(k==='s'&&z0>60?(Math.random()-.5)*2*sp*.9:40+Math.random()*80),c:cols[i%cols.length],t0:gT,life:life*(.6+Math.random()*.6),g,sz,k,r:Math.random()*6.28,rs:(Math.random()-.5)*14})}}
 let rings=[],pillars=[],rainM=[],banner=null;
 function ringAt(x,y,col='#fff',big=1){rings.push({x,y,c:col,t0:gT,big})}
 function pillarAt(x,y,col){pillars.push({x,y,c:col,t0:gT})}
 function moneyRain(p,n=26){for(let i=0;i<n;i++)rainM.push({x:p.d.x+(Math.random()-.5)*3,y:p.d.y+(Math.random()-.5)*3,t0:gT+Math.random()*.7,e:Math.random()<.3?'💎':'🪙'})}
+let bolts=[],meteors=[],fxQ=[],punchA=0,punchT=-9;
+function later(d,fn){fxQ.push({t:gT+d,fn})}
+function zoomPunch(a=.05){punchA=a;punchT=gT}
+function smokeAt(x,y,n=10,col='#777'){burst(x,y,n,[col,'#555','#999'],26,1.6,-25,7,'o',10)}
+function emberAt(x,y,n=16){burst(x,y,n,['#ff8a3a','#ffd23f','#ff3b00'],50,1.3,-35,2,'s',20)}
+function fireworkAt(x,y,n=4){const C=[['#ffd23f','#fff3a0','#ff9e3a'],['#ff6a6a','#ffb3b3','#fff'],['#6ad7ff','#c2f0ff','#fff'],['#7dff6a','#c9ffb8','#ffd23f'],['#ff9ee8','#ffd1f4','#fff'],['#c37bff','#e5c8ff','#fff']];
+  for(let j=0;j<n;j++)later(j*.32,()=>{const dx=(Math.random()-.5)*7,dy=(Math.random()-.5)*7,c=C[(Math.random()*C.length)|0];
+    burst(x+dx,y+dy,5,['#fff','#ffd23f'],8,.7,-10,2,'s',20);
+    later(.38,()=>{burst(x+dx,y+dy,64,c,115,1.7,55,3,'s',150);burst(x+dx,y+dy,3,[c[0]],1,.5,0,26,'g',150);flashScr('255,240,200',.12);try{beep(300+Math.random()*500,.12,'sawtooth',.05,60)}catch(e){}})})}
+function confettiAt(x,y,n=70){burst(x,y,n,['#ffd23f','#ff6a6a','#6ad7ff','#7dff6a','#ff9ee8','#fff'],70,2.6,45,4,'c',190)}
+function lightningAt(x,y){const pts=[];let px=isoX(x,y),py=isoY(x,y);const top=py-420;let cx=px+(Math.random()-.5)*160;for(let i=0;i<=9;i++){const k=i/9;pts.push([cx+(px-cx)*k+(i&&i<9?(Math.random()-.5)*70:0),top+(py-top)*k])}
+  bolts.push({pts,t0:gT});flashScr('210,225,255',.6);shake(10,.35);try{noiseBurst(.5,.14,180)}catch(e){}burst(x,y,26,['#fff','#bcd7ff','#6ad7ff'],110,.8,90,3,'s',16);ringAt(x,y,'#bcd7ff',1.1)}
+function meteorAt(x,y){meteors.push({x,y,t0:gT});later(.7,()=>{burst(x,y,60,['#ff8a3a','#ffd23f','#ff3b3b','#555'],150,1.3,140,5,'s',20);smokeAt(x,y,18,'#555');ringAt(x,y,'#ffb347',2.2);ringAt(x,y,'#fff',1.2);pillarAt(x,y,'rgba(255,120,30,.9)');shake(22,.7);flashScr('255,170,60',.55);zoomPunch(.07);try{sKill()}catch(e){}})}
+function shockAt(x,y,col='#fff'){for(let i=0;i<3;i++)later(i*.12,()=>ringAt(x,y,col,1.2+i*.7));smokeAt(x,y,10,'#aaa');shake(8,.3)}
 function showBanner(txt,col='#ffd23f'){banner={s:txt,c:col,t0:gT}}
 function shake(a=8,d=.35){shakeA=a;shakeT=gT+d}
 function flashScr(c='255,255,255',a=.5){flash=a;flashC=c}
 function fxAt(p,kind){const x=p.d.x,y=p.d.y;
-  if(kind==='win'){burst(x,y,50,['#ffd23f','#ff6a6a','#6ad7ff','#7dff6a','#ff9ee8'],90,1.6,140,4);sWin()}
-  else if(kind==='death'){burst(x,y,40,['#ff3b3b','#7a0000','#222','#fff'],110,1.3,160,4);shake(14,.6);flashScr('255,0,0',.45);sKill()}
+  if(kind==='win'){burst(x,y,50,['#ffd23f','#ff6a6a','#6ad7ff','#7dff6a','#ff9ee8'],90,1.6,140,4);confettiAt(x,y,40);fireworkAt(x,y,3);sWin()}
+  else if(kind==='firework'){fireworkAt(x,y,6)}
+  else if(kind==='confetti'){confettiAt(x,y,90)}
+  else if(kind==='lightning'){lightningAt(x,y)}
+  else if(kind==='meteor'){meteorAt(x,y)}
+  else if(kind==='shock'){shockAt(x,y,'#ffd23f')}
+  else if(kind==='death'){burst(x,y,40,['#ff3b3b','#7a0000','#222','#fff'],110,1.3,160,4);smokeAt(x,y,14,'#333');emberAt(x,y,18);shockAt(x,y,'#ff3b3b');shake(14,.6);flashScr('255,0,0',.45);zoomPunch(.06);sKill()}
   else if(kind==='coin'){burst(x,y,14,['#ffd23f','#fff3a0','#ffb300'],50,.9,60,3)}
   else if(kind==='heal'){burst(x,y,18,['#7dff9a','#fff','#b8ffd0'],40,1.1,-20,3);sHeal()}
-  else if(kind==='clash'){burst(x,y,26,['#fff','#ffd23f','#ff8a3a'],100,.6,120,3);shake(7,.3);flashScr('255,255,255',.25);sClash()}
+  else if(kind==='clash'){burst(x,y,26,['#fff','#ffd23f','#ff8a3a'],100,.6,120,3);burst(x,y,20,['#fff','#ffe08a'],120,.45,50,2,'s',26);shake(7,.3);flashScr('255,255,255',.25);sClash()}
   else if(kind==='jail'){burst(x,y,14,['#aaa','#666'],40,.8,100,3);sJail()}
   else if(kind==='buy'){burst(x,y,12,['#6ad7ff','#fff'],40,.8,50,3);sBuy()}
   else if(kind==='land'){burst(x,y,6,['#ddd','#bbb'],28,.5,40,2);ringAt(x,y,'rgba(255,255,255,.8)',.35)}
   else if(kind==='zone'){ringAt(x,y,p.color,1.4);ringAt(x,y,'#fff',.8);burst(x,y,30,[p.color,'#fff','#ffd23f'],80,1.2,90,4);sBuy()}
-  else if(kind==='up'){pillarAt(x,y,p.color);ringAt(x,y,'#ffd23f',1.2);burst(x,y,36,['#ffd23f','#fff3a0',p.color],70,1.5,-30,4);sWin()}
+  else if(kind==='up'){pillarAt(x,y,p.color);ringAt(x,y,'#ffd23f',1.2);burst(x,y,36,['#ffd23f','#fff3a0',p.color],70,1.5,-30,4);burst(x,y,30,['#ffd23f','#fff3a0','#fff'],85,1.4,25,3,'s',40);confettiAt(x,y,26);sWin()}
   else if(kind==='rain'){moneyRain(p);burst(x,y,24,['#ffd23f','#fff3a0'],70,1.2,80,4)}
-  else if(kind==='fire'){burst(x,y,50,['#ff3b00','#ff8a3a','#ffd23f','#600'],90,1.4,-60,5);pillarAt(x,y,'rgba(255,90,0,.9)');shake(10,.5);flashScr('255,120,0',.35);sKill()}
+  else if(kind==='fire'){burst(x,y,50,['#ff3b00','#ff8a3a','#ffd23f','#600'],90,1.4,-60,5);burst(x,y,18,['#ff8a3a','#ffd23f'],40,1.2,-50,16,'g',16);emberAt(x,y,22);smokeAt(x,y,12,'#444');pillarAt(x,y,'rgba(255,90,0,.9)');shake(10,.5);flashScr('255,120,0',.35);sKill()}
   else if(kind==='warp'){ringAt(x,y,'#c37bff',1.2);ringAt(x,y,'#fff',.7);burst(x,y,34,['#c37bff','#fff','#6ad7ff'],60,1.2,-40,3)}
-  else if(kind==='kill'){ringAt(x,y,'#ff3b3b',1.6);burst(x,y,30,['#fff','#ff3b3b','#ffd23f'],140,1,60,4);shake(12,.4);flashScr('255,255,255',.3)}
-  else if(kind==='boom'){burst(x,y,44,['#ff8a3a','#ffd23f','#ff3b3b','#555'],130,1,160,5);shake(16,.5);flashScr('255,180,60',.4);sKill()}}
+  else if(kind==='kill'){ringAt(x,y,'#ff3b3b',1.6);burst(x,y,30,['#fff','#ff3b3b','#ffd23f'],140,1,60,4);burst(x,y,26,['#fff','#ffd23f','#ff3b3b'],150,.7,40,3,'s',24);shake(12,.4);flashScr('255,255,255',.3);zoomPunch(.05);showBanner('K.O.!','#ff3b3b')}
+  else if(kind==='boom'){burst(x,y,44,['#ff8a3a','#ffd23f','#ff3b3b','#555'],130,1,160,5);burst(x,y,3,['#ffcf70'],1,.5,0,34,'g',24);smokeAt(x,y,14,'#444');emberAt(x,y,16);ringAt(x,y,'#ffb347',1.5);shake(16,.5);flashScr('255,180,60',.4);zoomPunch(.04);sKill()}
+  else if(kind==='clash2'){shockAt(x,y,'#fff')}}
 function drawFx(t){
   /* deeltjes */
   parts=parts.filter(q=>t-q.t0<q.life);
-  parts.forEach(q=>{const a=t-q.t0,wx=q.x+q.vx*a/TW*2,wy=q.y+q.vy*a/TH*2,z=q.z+q.vz*a-q.g*a*a/2*1.0;const sx=isoX(wx,wy)-cam.x+W/2,sy=isoY(wx,wy)-cam.y+H/2-Math.max(0,z);ctx.globalAlpha=Math.max(0,1-a/q.life);ctx.fillStyle=q.c;ctx.fillRect(sx-q.sz/2,sy-q.sz/2,q.sz,q.sz)});ctx.globalAlpha=1;
+  {const due=fxQ.filter(e=>t>=e.t);if(due.length){fxQ=fxQ.filter(e=>t<e.t);due.forEach(e=>{try{e.fn()}catch(x){}})}}
+  parts.forEach(q=>{const a=t-q.t0,wx=q.x+q.vx*a/TW*2,wy=q.y+q.vy*a/TH*2,z=q.z+q.vz*a-q.g*a*a/2*1.0;const sx=isoX(wx,wy)-cam.x+W/2,sy=isoY(wx,wy)-cam.y+H/2-Math.max(0,z),fa=Math.max(0,1-a/q.life),k=q.k||'p';
+    if(k==='s'){const a2=Math.max(0,a-.07),wx2=q.x+q.vx*a2/TW*2,wy2=q.y+q.vy*a2/TH*2,z2=q.z+q.vz*a2-q.g*a2*a2/2,tx=isoX(wx2,wy2)-cam.x+W/2,ty=isoY(wx2,wy2)-cam.y+H/2-Math.max(0,z2);ctx.globalAlpha=fa;ctx.strokeStyle=q.c;ctx.lineWidth=Math.max(1.2,q.sz*.8);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(sx,sy);ctx.stroke()}
+    else if(k==='c'){ctx.save();ctx.globalAlpha=fa;ctx.translate(sx,sy);ctx.rotate(q.r+q.rs*a);ctx.scale(1,Math.abs(Math.cos(a*7+q.r)));ctx.fillStyle=q.c;ctx.fillRect(-q.sz,-q.sz/2,q.sz*2,q.sz);ctx.restore()}
+    else if(k==='o'){ctx.globalAlpha=fa*.55;ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(sx,sy,q.sz*(1+a*2.4),0,6.283);ctx.fill()}
+    else if(k==='g'){const rr=q.sz*(1+a*2),g=ctx.createRadialGradient(sx,sy,0,sx,sy,rr);g.addColorStop(0,q.c);g.addColorStop(1,'rgba(255,200,80,0)');ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fa;ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy,rr,0,6.283);ctx.fill();ctx.restore()}
+    else{ctx.globalAlpha=fa;ctx.fillStyle=q.c;ctx.fillRect(sx-q.sz/2,sy-q.sz/2,q.sz,q.sz)}});ctx.globalAlpha=1;
+  bolts=bolts.filter(b=>t-b.t0<.45);bolts.forEach(b=>{const a=(t-b.t0)/.45,vis=a<.15||(a>.25&&a<.4)?1:.35*(1-a);ctx.save();ctx.globalAlpha=Math.max(0,vis)*(1-a*.5);ctx.shadowColor='#8ec5ff';ctx.shadowBlur=22;ctx.lineJoin='round';for(const[lw,c]of[[9,'rgba(140,190,255,.55)'],[3.4,'#fff']]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();b.pts.forEach((q,i)=>{const sx=q[0]-cam.x+W/2,sy=q[1]-cam.y+H/2+TH/2;i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy)});ctx.stroke()}ctx.restore()});
+  meteors=meteors.filter(m=>t-m.t0<.7);meteors.forEach(m=>{const a=(t-m.t0)/.7,ex=isoX(m.x,m.y)-cam.x+W/2,ey=isoY(m.x,m.y)-cam.y+H/2+TH/2,sx=ex+(1-a)*520,sy=ey-(1-a)*640;ctx.save();ctx.globalAlpha=.9;const tr=ctx.createLinearGradient(sx,sy,sx+260,sy-320);tr.addColorStop(0,'rgba(255,180,60,.9)');tr.addColorStop(1,'rgba(255,100,0,0)');ctx.strokeStyle=tr;ctx.lineWidth=22;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+260,sy-320);ctx.stroke();const g=ctx.createRadialGradient(sx,sy,2,sx,sy,34);g.addColorStop(0,'#fff');g.addColorStop(.35,'#ffd23f');g.addColorStop(1,'rgba(255,90,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(sx,sy,34,0,6.283);ctx.fill();ctx.restore()});
+
   rings=rings.filter(r=>t-r.t0<.9);rings.forEach(r=>{const a=(t-r.t0)/.9,cx=isoX(r.x,r.y)-cam.x+W/2,cy=isoY(r.x,r.y)-cam.y+H/2+TH/2;ctx.globalAlpha=1-a;ctx.strokeStyle=r.c;ctx.lineWidth=4*(1-a)+1;ctx.beginPath();ctx.ellipse(cx,cy,(10+a*70*r.big),(10+a*70*r.big)*TH/TW,0,0,6.3);ctx.stroke()});
   pillars=pillars.filter(q=>t-q.t0<1.4);pillars.forEach(q=>{const a=(t-q.t0)/1.4,cx=isoX(q.x,q.y)-cam.x+W/2,cy=isoY(q.x,q.y)-cam.y+H/2+TH/2,h=170*Math.min(1,a*4),g=ctx.createLinearGradient(0,cy-h,0,cy);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,q.c);ctx.globalAlpha=(1-a)*.85;ctx.fillStyle=g;ctx.fillRect(cx-14*(1-a*.6),cy-h,28*(1-a*.6),h)});
   rainM=rainM.filter(r=>t-r.t0<1.6);rainM.forEach(r=>{const a=t-r.t0;if(a<0)return;const cx=isoX(r.x,r.y)-cam.x+W/2,cy=isoY(r.x,r.y)-cam.y+H/2-260+a*300;ctx.globalAlpha=Math.max(0,1-a/1.6);ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(r.e,cx,cy)});ctx.globalAlpha=1;
@@ -576,7 +605,7 @@ function drawFx(t){
   /* weer-overlay */
   const w=weer?weer[0]:'',n=nightness();
   if(w.includes('Regen')||w.includes('Onweer')||w.includes('Storm')){ctx.strokeStyle='rgba(190,215,255,.45)';ctx.lineWidth=1.2;const k=w.includes('Storm')?260:w.includes('Onweer')?200:120;ctx.beginPath();for(let i=0;i<k;i++){const x=((i*97.3+t*(w.includes('Storm')?900:500))%(W+80))-40,y=((i*53.7+t*700)%(H+40))-20,l=w.includes('Storm')?20:12;ctx.moveTo(x,y);ctx.lineTo(x-(w.includes('Storm')?9:3),y+l)}ctx.stroke();ctx.fillStyle='rgba(20,30,60,.12)';ctx.fillRect(0,0,W,H);if(Math.random()<.04)sRain()}
-  if(w.includes('Onweer')){if(Math.random()<.006){flashScr('220,230,255',.7);noiseBurst(.6,.09,150)}}
+  if(w.includes('Onweer')){if(Math.random()<.006){try{const f=focus||P[cur];if(f&&f.d)lightningAt(f.d.x+(Math.random()-.5)*10,f.d.y+(Math.random()-.5)*10);else{flashScr('220,230,255',.7);noiseBurst(.6,.09,150)}}catch(e){flashScr('220,230,255',.7)}}}
   if(w.includes('Sneeuw')){ctx.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<110;i++){const x=((i*71.1+Math.sin(t+i)*30+t*20)%(W+20)),y=((i*43.7+t*(40+i%30))%(H+10));ctx.fillRect(x,y,2+(i%3),2+(i%3))}ctx.fillStyle='rgba(200,225,255,.10)';ctx.fillRect(0,0,W,H)}
   if(w.includes('Mistig')){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(220,225,235,.45)');g.addColorStop(1,'rgba(220,225,235,.25)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let i=0;i<5;i++){const x=((i*300+t*14)%(W+400))-200;ctx.fillStyle='rgba(255,255,255,.10)';ctx.beginPath();ctx.ellipse(x,H*(.2+i*.15),220,40,0,0,6.3);ctx.fill()}}
   if(w.includes('Zon')&&n<.4){const g=ctx.createRadialGradient(W*.85,-40,10,W*.85,-40,W*.9);g.addColorStop(0,'rgba(255,230,120,.35)');g.addColorStop(1,'rgba(255,230,120,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
@@ -593,7 +622,7 @@ function drawFx(t){
 function render(ts){
   const t=ts/1000;gT=t;ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
   {if(FOLLOW&&P[cur]&&lastCur!==P[cur]){lastCur=P[cur];camFree=false;viewP=null;try{$('#folB').style.display='none'}catch(e){}}const ft=viewP||(FOLLOW&&P[cur]&&!P[cur].out?P[cur]:focus);if(ft&&!camFree&&(FOLLOW||viewP)){const tx=isoX(ft.d.x,ft.d.y),ty=isoY(ft.d.x,ft.d.y);cam.x+=(tx-cam.x)*.1;cam.y+=(ty-cam.y)*.1}}
-  let shx=0,shy=0;if(t<shakeT){const k=(shakeT-t)/.5;shx=(Math.random()-.5)*shakeA*Math.min(1,k);shy=(Math.random()-.5)*shakeA*Math.min(1,k)}ctx.save();ctx.translate(shx,shy);
+  let shx=0,shy=0;if(t<shakeT){const k=(shakeT-t)/.5;shx=(Math.random()-.5)*shakeA*Math.min(1,k);shy=(Math.random()-.5)*shakeA*Math.min(1,k)}ctx.save();ctx.translate(shx,shy);{const pz=punchA*Math.max(0,1-(t-punchT)/.4);if(pz>.001){ctx.translate(W/2,H/2);ctx.scale(1+pz,1+pz);ctx.translate(-W/2,-H/2)}}
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2e6ed0');g.addColorStop(1,'#1d4fa8');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const cxw=cam.x/(TW/2),cyw=cam.y/(TH/2),mx=(cyw+cxw)/2,my=(cyw-cxw)/2,R=Math.ceil(Math.max(W,H*2)/TW)+7;
   const x0=Math.floor(mx-R),x1=Math.ceil(mx+R),y0=Math.floor(my-R),y1=Math.ceil(my+R);const invK=(4-rot)%4;
@@ -635,6 +664,7 @@ function rbDraw(){const sc=RB.secties,q=RBq.trim().toLowerCase();let body='',cnt
 {const b=document.createElement('button');b.className='btn';b.id='rbB';b.textContent='📖 REGELBOEK';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=openRegelboek}
 /* ===== werkpassen: kaarten ===== */
 const WPE={'Voetballer':['⚽','#43a047'],'Voetbaltrainer':['📋','#43a047'],'Grensrechter':['🚩','#43a047'],'Coach':['🎽','#43a047'],'Basketballer':['🏀','#fb8c00'],'Kickbokser':['🥊','#e53935'],'Sprinter':['🏃','#fb8c00'],'Zwemmer':['🏊','#039be5'],'Bank-Medewerker':['🏦','#fdd835'],'Journalist':['📰','#8d6e63'],'Brugwacht':['🌉','#78909c'],'Kapitein':['⚓','#039be5'],'Matroos':['🧭','#039be5'],'Piloot':['🚁','#5e35b1'],'Railmaster':['🚂','#6d4c41'],'Bouwvakker':['👷','#ff7043'],'Architect':['📐','#ff7043'],'Dominee':['⛪','#9e9e9e'],'Dief':['🦹','#37474f'],'Moordenaar':['🔪','#b71c1c'],'Maffiaboss':['🕴️','#212121'],'Dokter':['🩺','#e91e63'],'Verpleger':['💉','#e91e63'],'Ambulance':['🚑','#e91e63'],'Croupier':['🎰','#7b1fa2'],'Guardian':['🛡️','#1565c0'],'Brandweerman':['🧯','#d32f2f'],'Mijn-werker':['⛏️','#795548'],'Waardetransport':['🚚','#455a64'],'Astronaut':['🧑‍🚀','#3949ab'],'Visser':['🎣','#039be5'],'Postbode':['📮','#fbc02d'],'Soldaat':['🪖','#558b2f'],'Goudsmid':['💍','#ffb300'],'Monteur':['🔧','#546e7a'],'Chefkok':['👨‍🍳','#ef6c00'],'Bakker':['🥖','#ef6c00'],'Uitzendkracht':['🧳','#78909c'],'Politieman':['👮','#1e88e5'],'Beveiliging':['💂','#1e88e5'],'FBI':['🕵️','#1a237e'],'Rechter':['⚖️','#6d4c41'],'Advocaat':['👔','#6d4c41'],'Professor':['🧪','#00897b'],'RPS Worker':['💎','#00acc1'],'Makelaar':['🏘️','#8e24aa'],'Koning':['👑','#ffb300'],'Prince':['🤴','#ffb300'],'President':['🎖️','#c62828'],'Burgemeester':['🏛️','#5d4037'],'Hotelmanager':['🏨','#ad1457'],'Gladiator':['🗡️','#bf360c'],'Veilingmeester':['🔨','#6a1b9a']};
+WPE['Black Smith']=['⚒️','#555'];WPE['Straatpas']=['🔫','#777'];Object.assign(WPE,{'Vuilnisman':['🗑️','#6d8b3a'],'Uitvaartverzorger':['⚰️','#555'],'Rapper':['🎤','#8e24aa'],'Zanger':['🎶','#d81b60'],'Ability store worker':['✨','#d4a017'],'Keuken manager':['🍳','#ef6c00'],'Gym worker':['🏋️','#ff7043'],'Gym eigenaar':['🏋️','#e64a19'],'Arbeidsmarkt eigenaar':['💼','#2f6fe0'],'Caretaker':['🐾','#43a047'],'Dierenarts':['🩺','#26a69a']});
 const wpE=n=>WPE[n]||['💼','#888'];
 function wpChips(p){return p.wp.map(n=>{const e=wpE(n);return`<span class="wchip" style="background:${e[1]}">${e[0]} ${n}</span>`}).join('')}
 function wpPanel(){const own={};P.forEach(p=>p.wp.forEach(n=>(own[n]=own[n]||[]).push(p)));
@@ -650,6 +680,12 @@ function upgradeMenu(p){const pi=P.indexOf(p),seen={};const rows=[];Object.keys(
   const body=rows.length?rows.map(r=>{const c=r.lv<5?upCost(p,r.lv):0,ok=r.lv<5&&p.money>=c;return`<div style="margin:4px 0"><button class="btn ${ok?'go':''}" ${ok?'':'disabled'} data-uz="${r.n.replace(/"/g,'&quot;')}">${ZGLY[r.n]||'🏠'} ${r.n} · lvl ${r.lv}/5 ${r.lv>=5?'🏨 (max)':'→ '+(r.lv+1)+' voor '+eur(c)}</button></div>`}).join(''):'<i>Je bezit nog geen zones.</i>';
   modal(`<h2>🏗️ Zones upgraden</h2><div style="font-size:19px">Geld: <b>${eur(p.money)}</b> · hele zone tegelijk</div>${body}<button class="btn" onclick="hide()">Sluiten</button>`);
   document.querySelectorAll('#modal [data-uz]').forEach(b=>b.onclick=()=>{const n=b.dataset.uz,r=rows.find(x=>x.n===n);if(!r)return;const lv=Math.min(...r.ids.map(i=>zoneLvl[i]||0)),c=upCost(p,lv);if(lv>=5||p.money<c)return;pay(p,null,c);try{fxAt(p,'up')}catch(e){}wpGain('Monteur',500,'bouwwerk',p);r.ids.forEach(i=>{{zoneLvl[i]=Math.max(zoneLvl[i]||0,lv+1);bAnim(i,lv+1)}});sCoin();log(`⬆️ ${p.name} bouwt ${n} uit naar level ${lv+1} (alle vakjes)`);updateCards();upgradeMenu(p)})}
+async function shopHub(p){if(p.sp!==undefined||p.out||p.jail||(p.pos||0)<1){floatTxt(p,'Hier kan dat nu niet','#fff');return}
+  const SHP=[['Black Smith','⚒️',2000],['PotionLab','🧪',2000],['Ability Store','✨',3000],['RPS Shop','💎',5000],['Arbeidsmarkt','💼',2000],['Property Shop','🏠',3000],['Ziekenhuis','🏥',2000],['Ruimteshop','🚀',2000],['Arena','⚔️',5000],['Gym','🏋️',2000]];
+  const used=p.hubR===round;const opts=SHP.map(x=>({l:`${x[1]} ${x[0]} · teleport ${eur(x[2])}`,dis:used||p.money<x[2]}));
+  const i=await menu('🛒 Winkels (teleport)',used?'Je hebt deze ronde al geteleporteerd (1x per ronde).':`${p.name}: ${eur(p.money)} · kies waar je heen wilt`,opts);if(i<0)return;const s=SHP[i];if(!s)return;
+  p.hubR=round;await visitShop(p,s[0],s[2])}
+$('#shBtn').onclick=()=>{const p=P[cur];if(!p||!p.human||p.remote||!canUse)return;canUse=false;shopHub(p).catch(e=>console.error(e)).finally(()=>{canUse=true;updateCards()})};
 $('#upBtn').onclick=()=>{if(!P.length)return;const p=P[cur];if(p&&p.human&&canUse)upgradeMenu(p)};
 document.addEventListener('keydown',e=>{if((e.key==='u'||e.key==='U')&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))$('#upBtn').click()});
 /* ===== volg-optie ===== */
@@ -693,6 +729,10 @@ const RPV={};const PRICE={};
 function rpTotal(p){let s=0;for(const k in p.rpi)s+=(RPV[k]||0)*p.rpi[k];return s}
 function itemIcon(n){const m=[[/ship ticket|ticket/i,'🎫'],[/shield/i,'🛡️'],[/lucky/i,'🍀'],[/blessing/i,'✨'],[/grab/i,'💰'],[/chest/i,'🧰'],[/you.re welcome/i,'🎁'],[/❔/,'❔'],[/lottery/i,'🎟️'],[/skip/i,'⏭️'],[/reverse/i,'🔄'],[/car/i,'🚗'],[/touw/i,'🪢'],[/landmine/i,'💣'],[/granaat/i,'💣'],[/rps/i,'💎']];for(const[r,i]of m)if(r.test(n))return i;return'📜'}
 const WEAP={'Tank':4,'Rocket Launcher':3,'Sniper':3,'Pistool':2,'Granaat':2,'Sword':1};
+const KOGEL={'Tank':5000,'Rocket Launcher':4000,'Sniper':2000,'Pistool':1500};
+function ammoOf(p,w){if(!KOGEL[w])return 99;p.ammo=p.ammo||{};if(!p.weapons.includes(w)){delete p.ammo[w];return 0}if(p.ammo[w]===undefined)p.ammo[w]=3;return p.ammo[w]}
+function useAmmo(q){let bw=null;q.weapons.forEach(w=>{if(KOGEL[w]&&ammoOf(q,w)>0&&(!bw||WEAP[w]>WEAP[bw]))bw=w});if(bw){q.ammo[bw]--;if(q.ammo[bw]===0)log(`🔸 ${q.name}: kogels op voor ${bw}, koop bij met de Black Smith`)}}
+const wapTxt=p=>p.weapons.map(w=>KOGEL[w]?`${w} (${ammoOf(p,w)} kogels)`:w).join(', ')
 const nw=p=>{const pi=P.indexOf(p);let v=0;zNames(p).forEach(n=>{v+=ZONEPRICE(n)});GENS.forEach(g=>{if(genOwner[g]===pi)v+=DATA.gen.find(x=>x[0]===g)[1]});DATA.eig.forEach(e=>{if(eigOwner[e[0]]===pi)v+=e[1]});return v};
 const zNames=p=>{const q=P.indexOf(p),S=new Set();for(const i in zoneOwner)if(zoneOwner[i]===q)S.add(tileOf(+i).d);return S},nZ=p=>zNames(p).size,nG=p=>Object.values(genOwner).filter(o=>o===P.indexOf(p)).length;
 const nE=p=>Object.values(eigOwner).filter(o=>o===P.indexOf(p)).length;
@@ -734,7 +774,7 @@ const STATS=[
 ['zones','Zones','Bezit',p=>nZ(p),1,'🏠'],
 ['gens','Generators','Bezit',p=>nG(p),1,'🏭'],
 ['wp','Werkpassen','Bezit',p=>p.wp.join(', ')||'–',0,'💼'],
-['wap','Wapens / Shield','Bezit',p=>p.weapons.concat(p.items.filter(i=>/Shield/.test(i))).join(', ')||'–',0,'🔫'],
+['wap','Wapens / Shield','Bezit',p=>p.weapons.map(w=>KOGEL[w]?`${w} (${ammoOf(p,w)}🔸)`:w).concat(p.items.filter(i=>/Shield/.test(i))).join(', ')||'–',0,'🔫'],
 ['rpi','Aantal RP-items','Bezit',p=>rpItems(p),0,'#RP'],
 ['items','Items (max 5)','Bezit',p=>p.items.length+'/5',0,'🎒'],
 ['avatar','Avatar','Bezit',p=>p.avatar||'–',0,'👑'],
@@ -813,7 +853,7 @@ let TILEPICK=null,curProf=0;function openProfile(i){
   const rpl=Object.keys(p.rpi).filter(k=>p.rpi[k]>0).map(k=>`<span class="chip">💎 ${k} x${p.rpi[k]}</span>`).join(' ')||'<i>geen</i>';
   const its=p.items.map(it=>`<span class="chip">${itemIcon(it)} ${it}</span>`).join(' ')||'<i>geen</i>';
   const wps=p.wp.map(w=>`<span class="chip">💼 ${w}</span>`).join(' ')||'<i>geen</i>';
-  const wpn=p.weapons.map(w=>`<span class="chip">🔫 ${w}</span>`).join(' ')||'<i>geen</i>';
+  const wpn=p.weapons.map(w=>`<span class="chip">🔫 ${w}${KOGEL[w]?' · '+ammoOf(p,w)+' kogels':''}</span>`).join(' ')||'<i>geen</i>';
   const dr=(p.dieren||[]).map(d=>{const z=DIEREN.find(x=>x[0]===d);return`<span class="chip">${z?z[1]:'🐾'} ${d}</span>`}).join(' ')||'<i>geen</i>';
   const groups=[...new Set(STATS.map(x=>x[2]))];
   const sg=groups.map(g=>`<div class="sg"><b>${g}</b><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${STATS.filter(x=>x[2]===g).map(x=>`<span class="chip" title="${x[1]}">${x[5]} ${x[1]}: <b style="font-size:1.35em;color:#fff">${x[3](p)}</b></span>`).join('')}</div></div>`).join('');
@@ -859,7 +899,7 @@ function hide(){$('#over').style.display='none'}
 function ask(title,text,labels){return new Promise(res=>{modal(`<h2>${title}</h2><p>${text}</p><div id="btns">${labels.map((l,i)=>`<button class="btn ${i===0?'go':''}" data-i="${i}">${l}</button>`).join('')}</div>`);$('#btns').onclick=e=>{const b=e.target.closest('button');if(b){hide();res(+b.dataset.i)}}})}
 function menu(title,text,opts){return new Promise(res=>{modal(`<h2>${title}</h2><p>${text}</p><div class="grid">${opts.map((o,i)=>`<button class="btn" data-i="${i}" ${o.dis?'disabled':''}>${o.l}</button>`).join('')}</div><div id="btns"><button class="btn red" data-i="-1">Klaar / sluiten</button></div>`);$('#modal').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){$('#modal').onclick=null;hide();res(+b.dataset.i)}}})}
 let canUse=false;
-function waitRoll(p){return new Promise(res=>{const b=$('#rollBtn');b.disabled=false;canUse=true;renderHotbar(p);$('#ufoBtn').style.display=(p.ufo&&hasSuit(p)&&p.sp===undefined&&(p.fuel||0)>0)?'':'none';let tmo=null,iv=null,tmoDone=false;const lab=b.textContent;$('#upBtn').style.display=p.human?'':'none';const go=(auto)=>{clearTimeout(tmo);clearInterval(iv);b.textContent='🎲 GOOI';$('#upBtn').style.display='none';if(auto!==true)p.afkN=0;b.disabled=true;canUse=false;$('#ufoBtn').style.display='none';b.onclick=null;removeEventListener('keydown',key);res()};if(TIMER>0&&p.human){let left=TIMER;iv=setInterval(()=>{if(PAUSED)return;left--;b.textContent='🎲 GOOI ('+Math.max(0,left)+'s)';if(left<=0)afkGo()},1000);const afkGo=()=>{if(tmoDone)return;tmoDone=true;p.afkN=(p.afkN||0)+1;log(`⏱️ ${p.name} was te langzaam: de bot gooit`);if(p.afkN>=2){p.human=false;p.afk=true;log(`🤖 ${p.name} is AFK: een bot neemt de beurten over (open het profiel om terug te komen)`)}go(true)}}const key=e=>{if(e.code==='Space'&&$('#over').style.display!=='flex'){e.preventDefault();if(!PAUSED)go()}};b.onclick=()=>{if(!PAUSED)go()};addEventListener('keydown',key)})}
+function waitRoll(p){return new Promise(res=>{const b=$('#rollBtn');b.disabled=false;canUse=true;renderHotbar(p);$('#ufoBtn').style.display=(p.ufo&&hasSuit(p)&&p.sp===undefined&&(p.fuel||0)>0)?'':'none';let tmo=null,iv=null,tmoDone=false;const lab=b.textContent;$('#upBtn').style.display=p.human?'':'none';$('#shBtn').style.display=p.human?'':'none';const go=(auto)=>{clearTimeout(tmo);clearInterval(iv);b.textContent='🎲 GOOI';$('#upBtn').style.display='none';$('#shBtn').style.display='none';if(auto!==true)p.afkN=0;b.disabled=true;canUse=false;$('#ufoBtn').style.display='none';b.onclick=null;removeEventListener('keydown',key);res()};if(TIMER>0&&p.human){let left=TIMER;iv=setInterval(()=>{if(PAUSED)return;left--;b.textContent='🎲 GOOI ('+Math.max(0,left)+'s)';if(left<=0)afkGo()},1000);const afkGo=()=>{if(tmoDone)return;tmoDone=true;p.afkN=(p.afkN||0)+1;log(`⏱️ ${p.name} was te langzaam: de bot gooit`);if(p.afkN>=2){p.human=false;p.afk=true;log(`🤖 ${p.name} is AFK: een bot neemt de beurten over (open het profiel om terug te komen)`)}go(true)}}const key=e=>{if(e.code==='Space'&&$('#over').style.display!=='flex'){e.preventDefault();if(!PAUSED)go()}};b.onclick=()=>{if(!PAUSED)go()};addEventListener('keydown',key)})}
 /* ===== stats ===== */
 function newSt(){return{fl:0,defW:0,h2h:{},maxMoney:0,maxGain:0,deurPaid:0,debt:0,zero:false,spins:0,zb:0,attacked:0,defended:0,deaths:0,hosp:0,comeetD:0,golemD:0,golemK:0,heistOk:0,heistFail:0,eigBez:0,eigInc:0,earned:0,lost:0,bigSpend:0,streak:0,maxStreak:0,fw:0,worpSum:0,worpN:0,visited:{},visits:0,minMoney:1e12,comeback:0,alive:0,laps:0}}
 function trackMoney(p){const s=p.st;if(p.money>s.maxMoney)s.maxMoney=p.money;if(p.money<=0&&!s.zero){s.zero=true;s.debt++}else if(p.money>0)s.zero=false;if(p.money<s.minMoney)s.minMoney=p.money;if(p.money-s.minMoney>s.comeback)s.comeback=p.money-s.minMoney}
@@ -885,7 +925,7 @@ async function overStart(p,landing){
   p.wp.forEach(w=>{const wp=DATA.werkpassen.find(x=>x[0]===w);if(wp)amt+=wp[1]});
   const zs=new Set();Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]===P.indexOf(p)){const n=tileOf(+id).d;zs.add(n)}});zs.forEach(n=>amt+=DATA.zstart[n]||0);
   GENS.forEach(g=>{if(genOwner[g]===P.indexOf(p)){const gg=DATA.gen.find(x=>x[0]===g);amt+=gg?gg[2]:0}});
-  if(landing)amt+=2000;amt+=nE(p)*250;if(p.partner)amt+=300;
+  if(landing)amt+=2000;amt+=nE(p)*250;if(eigOwner['Black Smith']===P.indexOf(p))amt+=1250;if(p.partner)amt+=300;
   gain(p,amt);sCoin();floatTxt(p,'+'+eur(amt)+' Start','#7dff7d');log(`⭐ ${p.name} over Start: +${eur(amt)}`);
   p.wp.forEach(w=>{const it=DATA.rpw[w];if(it){addRP(p,it);floatTxt(p,'+'+it,'#5ee6d6');log(`💼 ${w}: +${it} (RP)`)}});
   P.forEach(q=>q.wp.forEach(w=>{const b=DATA.startAny[w];if(b){gain(q,b)}}));
@@ -1004,7 +1044,7 @@ async function applyOutcome2(p,text,cat,depth){const t=text.replace(/^#\d+\s*/,'
   if(W==='Ga naar eigendom'||(cat==='Locatie'&&/^ga naar/i.test(t))){const e=eigByText(t);if(!e)return'(onbekend eigendom)';const o=eigOwner[e],price=(DATA.eig.find(x=>x[0]===e)||[0,6000])[1];
     if(o===undefined){let buy=false;if(p.money>=price){if(p.human)buy=(await ask('🏢 '+e,`Nog van niemand. Kopen voor <b>${eur(price)}</b>?`,['Kopen','Nee']))===0;else buy=p.money>price+4000}if(buy){pay(p,null,price);eigOwner[e]=me;log(`🏢 ${p.name} koopt ${e}`);return'gekocht: '+e}return e+' staat te koop'}
     if(o!==me){const f=Math.round(price/10/100)*100,a=pay(p,P[o],f);P[o].st.eigInc+=a;p.st.eigBez++;await eigFx(p,P[o],e);return`bezoek ${e}: −${eur(a)}`}return'eigen eigendom '+e}
-  if(W==='Atoombom (zones)'){const ids=DATA.zones[t]||[];let c=0;ids.forEach(i=>{if(zoneOwner[i]!==undefined){c++;delete zoneOwner[i]}delete zoneLvl[i]});return`💥 ${t} is weggeblazen (${c} vakjes verloren, levels weg)`}
+  if(W==='Atoombom (zones)'){const ids=DATA.zones[t]||[];let c=0;try{ids.slice(0,5).forEach((i,k)=>{const pp=path[i-1]||path[i];if(pp)later(k*.22,()=>meteorAt(pp[0],pp[1]))})}catch(e){}ids.forEach(i=>{if(zoneOwner[i]!==undefined){c++;delete zoneOwner[i]}delete zoneLvl[i]});return`💥 ${t} is weggeblazen (${c} vakjes verloren, levels weg)`}
   if(W==='Stadsoordeel'){const L=t.toLowerCase();const set=(k)=>{CITY={k,r:round+1};log(`🏛️ Stadsoordeel: ${t} (t/m ronde ${CITY.r})`);return t};
     if(/vredes/.test(L)){P.forEach(q=>q.shield=Math.max(q.shield,1));return set('peace')}if(/wapenstilstand/.test(L))return set('wapen');if(/winkelstop/.test(L))return set('winkel');if(/hogere lonen/.test(L))return set('lonen');if(/halve prijs/.test(L))return set('halfprijs');if(/gesloten kluizen/.test(L))return set('kluis');if(/jachtseizoen/.test(L))return set('jacht');if(/golem-dag/.test(L))return set('golem');if(/wraak/.test(L))return set('wraak');
     if(/open ziekenhuis/.test(L)){P.forEach(q=>{if(q.hosp>0)q.hosp=0});return'iedereen uit het 🏥'}
@@ -1131,7 +1171,7 @@ async function die(p,wat){
   {const k=p.st.dt=p.st.dt||{};k[p.pos]=(k[p.pos]||0)+1}
   if(p.items.includes('Onsterfelijk')&&wat!=='Comeet'){p.items.splice(p.items.indexOf('Onsterfelijk'),1);floatTxt(p,'♾️ Onsterfelijk!','#fff');log(`♾️ ${p.name} gebruikt Onsterfelijk en overleeft (kaart weg)`);p.shield=2;updateCards();return}
   if(p.shield>0){floatTxt(p,'❌ beschermd','#fff');log(`${p.name} is beschermd door ❌`);return}
-  p.sp=undefined;if(p.loc==='space')p.loc=null;if(p.wp.length){log(`💼 ${p.name} verliest zijn werkpassen bij de dood`);p.wp=[]}wpGain('Dominee',2000,'speler op de Begraafplaats',p);if(wat==='Comeet')wpGain('Brandweerman',2000,'Comeet-dood',p);p.st.deaths++;p.st.streak=0;p.gpw=0;p.gymGP=0;if(wat==='Comeet')p.st.comeetD++;if(wat==='Golem')p.st.golemD++;const a=pay(p,null,p.money);p.items=[];p.weapons=[];if(p.avatar){delete avatarOwner[p.avatar];p.avatar=null}
+  p.sp=undefined;if(p.loc==='space')p.loc=null;if(p.wp.length){log(`💼 ${p.name} verliest zijn werkpassen bij de dood`);p.wp=[]}wpGain('Dominee',2000,'speler op de Begraafplaats',p);wpGain('Rapper',1500,'speler op de Begraafplaats',p);wpGain('Zanger',2000,'speler op de Begraafplaats',p);wpGain('Uitvaartverzorger',2000,'speler op de Begraafplaats',p);if(wat==='Comeet')wpGain('Brandweerman',2000,'Comeet-dood',p);p.st.deaths++;p.st.streak=0;p.gpw=0;p.gymGP=0;if(wat==='Comeet')p.st.comeetD++;if(wat==='Golem')p.st.golemD++;const a=pay(p,null,p.money);p.items=[];p.weapons=[];if(p.avatar){delete avatarOwner[p.avatar];p.avatar=null}
   fxAt(p,'death');floatTxt(p,'DOOD 💀','#ff6a6a');log(`💀 ${p.name} is dood (${wat}): ${eur(a)} naar de Interne Bank, RP blijft`);
   if(MODE==='survival'){p.out=true;p.outR=round;p.loc=null;log(`☠️ ${p.name} is uitgeschakeld (Survival: 1 leven)`);await sleep(600);updateCards();return}
   await sleep(500);await moveTween(p,p.d.x,p.d.y,path[0][0],path[0][1],700,30);p.pos=0;p.skip=1;p.shield=2;p.hosp=0;bedFree(p);p.grave=true;log(`🪦 ${p.name} is begraven en staat weer op Start (💀🪦✖️, volgende beurt vrij)`);updateCards()}
@@ -1149,13 +1189,13 @@ async function toHospital(p){if(cityOn('peace')){return}if(p.hosp>0){await die(p
   floatTxt(p,fee?'🏥 kamer '+eur(fee):'🏥 eigenaarskamer','#fff');log(`🏥 ${p.name} ligt in het Ziekenhuis (${bed===8?'eigenaarskamer, gratis':'kamer '+eur(fee)+' betaald'}), ❌ 2 beurten, loopt daarna via vakje 179 de Brug op`)}
 async function toJail(p){if(p.items.includes('Vrijkaart Gevangenis')){p.items.splice(p.items.indexOf('Vrijkaart Gevangenis'),1);log(`🎫 ${p.name} gebruikt vrijkaart`);return}if(eigOwner['Politiebureau']!==undefined&&P[eigOwner['Politiebureau']]!==p){gain(P[eigOwner['Politiebureau']],1000);P[eigOwner['Politiebureau']].st.eigInc+=1000}await jump(p,138,700);p.jail=2;p.skip=1;sBad();floatTxt(p,'⛓️ Gevangenis','#ccc');log(`⛓️ ${p.name} zit in de Gevangenis (2 beurten, of borg €2K)`);P.forEach(q=>{if(q!==p)['FBI','Rechter','Politieman'].forEach(w=>{if(q.wp.includes(w)){const a=({FBI:4000,Rechter:3000,Politieman:1000})[w];gain(q,a)}})})}
 async function comeet(p){const ri=p.items.indexOf('Reverse Playcard');if(ri>=0){p.items.splice(ri,1);floatTxt(p,'Reverse Playcard!','#fff3a0');log(`🔄 ${p.name} ontwijkt Comeet met Reverse Playcard`);return}
-  floatTxt(p,'☄️ COMEET','#ff8a3a');sBad();log(`☄️ ${p.name} raakt de Comeet: alles kwijt behalve RP`);await die(p,'Comeet')}
+  floatTxt(p,'☄️ COMEET','#ff8a3a');try{fxAt(p,'meteor')}catch(e){}await sleep(900);sBad();log(`☄️ ${p.name} raakt de Comeet: alles kwijt behalve RP`);await die(p,'Comeet')}
 async function heist(p){if(cityOn('kluis')){log('🔒 Gesloten Kluizen: geen heist');return}wpGain('Journalist',2000,'Bank Heist',null);modal(`<h2>🏦 BANK HEIST</h2><p>${p.name} probeert de Interne Bank (${eur(intBank)}) te beroven...</p><p id="hr">🎲</p>`);await sleep(900);const a=d6()+d6();$('#hr').innerHTML=`Je gooit <b>${a}</b> (9 of meer = gelukt)`;await sleep(900);
   if(a>=9){p.st.heistOk++;const g=intBank;intBank=0;p.money+=g;sCoin();try{fxAt(p,'rain');fxAt(p,'win')}catch(e){}floatTxt(p,'HEIST +'+eur(g),'#ffd23f');log(`💰 ${p.name} berooft de Interne Bank: +${eur(g)}`);$('#hr').innerHTML+=`<br>🏆 Gelukt! +${eur(g)}`;p.wp.includes('Journalist')&&gain(p,2000)}
   else{p.st.heistFail++;try{fxAt(p,'boom');fxAt(p,'jail')}catch(e){}$('#hr').innerHTML+='<br>💥 Mislukt! Je wordt gepakt.';await sleep(900);hide();await toJail(p);return}await sleep(1400);hide()}
 /* ===== gevecht ===== */
 function weaponBonus(p,...a){return cityOn('wapen')?0:weaponBonus0(p,...a)}
-function weaponBonus0(p){let b=0;p.weapons.forEach(w=>b=Math.max(b,WEAP[w]||0));if(p.items.includes('Granaat 💣'))b+=3;if((p.dieren||[]).includes('Luipaard'))b+=1;const AB={'Hulk':3,'Ninja':2,'Rambo':2,'Terminator':1,'Bomberman':1,'Zeus':1};p.items.forEach(i=>{if(AB[i])b+=AB[i]});return b}
+function weaponBonus0(p){let b=0;p.weapons.forEach(w=>{if(ammoOf(p,w)>0)b=Math.max(b,WEAP[w]||0)});if(p.items.includes('Granaat 💣'))b+=3;if((p.dieren||[]).includes('Luipaard'))b+=1;const AB={'Hulk':3,'Ninja':2,'Rambo':2,'Terminator':1,'Bomberman':1,'Zeus':1};p.items.forEach(i=>{if(AB[i])b+=AB[i]});return b}
 async function fight(a,b,why='gevecht'){
   if(weer[0]==='🌫️ Mistig'){log(`🌫️ Mist: ${a.name} en ${b.name} zien elkaar niet, geen gevecht`);await sleep(400);return}
   if(!opened){log(`🤝 ${a.name} en ${b.name} staan samen: de game is nog niet open (niemand over Start), geen gevecht`);await sleep(500);return}
@@ -1167,7 +1207,7 @@ async function fight(a,b,why='gevecht'){
   while(true){ra=d6()+d6()+weaponBonus(a);rb=d6()+d6()+weaponBonus(b);$('#fr').innerHTML+=`<br>${a.name}: <b>${ra}</b> &nbsp; ${b.name}: <b>${rb}</b>`;await sleep(1000);
     if(ra===rb){$('#fr').innerHTML+=' (gelijk, opnieuw)';continue}
     const loser=ra<rb?a:b;const li=P.indexOf(loser);if(gps[li]>0){gps[li]--;$('#fr').innerHTML+=`<br>🛡️ ${loser.name} gebruikt een Guard Point en gooit opnieuw!`;await sleep(800);continue}break}
-  const w=ra>rb?a:b,l=ra>rb?b:a;[a,b].forEach(q=>['Granaat 💣'].forEach(it=>{const gi=q.items.indexOf(it);if(gi>=0)q.items.splice(gi,1)}));
+  const w=ra>rb?a:b,l=ra>rb?b:a;[a,b].forEach(useAmmo);[a,b].forEach(q=>['Granaat 💣'].forEach(it=>{const gi=q.items.indexOf(it);if(gi>=0)q.items.splice(gi,1)}));
   if(l.items.includes('Shield')||l.items.includes('Max Shield')){const s=l.items.includes('Max Shield')?'Max Shield':'Shield';l.items.splice(l.items.indexOf(s),1);$('#fr').innerHTML+=`<br>🛡️ ${l.name}'s ${s} vangt de aanval op!`;log(`🛡️ ${l.name} vangt aanval van ${w.name} op met ${s}`);await sleep(1500);hide();return}
   addKill(w);w.st.fw++;l.st.fl++;const killFx=[];if(w.wp.includes('Basketballer')){gain(w,500);killFx.push('Basketballer +€500')}if(w.wp.includes('Kickbokser')){gain(w,1000);killFx.push('Kickbokser +€1K')}if(w.wp.includes('Moordenaar')){gain(w,1000);killFx.push('Moordenaar +€1K')}if(w.wp.includes('Politieman')){gain(w,1000);killFx.push('Politieman +€1K')}if(DDN()==='Nacht'){gain(w,5000);killFx.push('Nacht-bonus +€5K')}if(w.items.includes('GodOfDestruction')&&l.items.length){const it=l.items.shift();if(giveItem(w,it))killFx.push('steelt '+it)}if(w.items.includes('Grimm Reaper')){gain(w,1000);killFx.push('+€1K (Grimm Reaper)')}if(w.items.includes('Killer Ghost')){const ks=Object.keys(l.rpi).filter(k=>l.rpi[k]>0);if(ks.length){const k=pick(ks);l.rpi[k]--;addRP(w,k);killFx.push('steelt RP-item '+k)}}if(w.items.includes('Ninja')){killFx.push('Ninja: tegenstander is direct dood');l.ninjaKill=true}if(killFx.length)log(`🥷 ${w.name}: ${killFx.join(', ')}`);if(w===b)w.st.defW++;w.st.h2h[l.name]=(w.st.h2h[l.name]||[0,0]);w.st.h2h[l.name][0]++;l.st.h2h[w.name]=(l.st.h2h[w.name]||[0,0]);l.st.h2h[w.name][1]++;l.st.streak=0;if(round>=5)w.bp+=w.avatar?2:1;let got=pay(l,w,2000);const wb=[['Kickbokser',1000],['Moordenaar',1000],['Politieman',1000]];wb.forEach(([k,v])=>{if(w.wp.includes(k))gain(w,v)});
   $('#fr').innerHTML+=`<br>🏆 ${w.name} wint en pakt ${eur(got)}!`;floatTxt(w,'+'+eur(got),'#ffd23f');fxAt(w,'win');log(`⚔️ ${w.name} wint van ${l.name} (+${eur(got)})`);await sleep(1300);hide();if(l.ninjaKill){l.ninjaKill=false;await die(l,'Ninja')}else await toHospital(l);updateCards()}
@@ -1178,6 +1218,14 @@ async function visitShop(p,shop,fee){if(cityOn('winkel')&&shop==='RPS Shop'){log
   p.loc=shop;await moveTween(p,p.d.x,p.d.y,dk[0],dk[1],900,40);focus=p;
   if(shop==='Arena'){await arena(p)}else if(p.human){await shopMenu(p,shop)}else{await botShop(p,shop)}
   await sleep(300);p.loc=null;if(p.arenaDead){p.arenaDead=false;await die(p,'Arena');updateCards();return}await moveTween(p,p.d.x,p.d.y,origin.x,origin.y,900,40);updateCards()}
+function bsInfo(p){const oi=eigOwner['Black Smith'],ow=oi!==undefined?P[oi]:null,wk=P.find(q=>q.wp.includes('Black Smith'))||null;return{ow,wk,isO:ow===p,isW:p.wp.includes('Black Smith')}}
+function bsPrice(p,base){return p.wp.includes('Black Smith')?Math.round(base/2):base}
+function payBS(p,amt){const I=bsInfo(p),a=Math.max(0,Math.min(p.money,amt));if(!I.ow&&!I.wk){return pay(p,null,amt)}
+  p.money-=a;p.st.lost+=a;if(a>p.st.bigSpend)p.st.bigSpend=a;const h=a/2;
+  if(I.ow){I.ow.money+=h;I.ow.st.earned+=h;I.ow.st.eigInc+=h}else extBank+=h;
+  if(I.wk){I.wk.money+=h;I.wk.st.earned+=h;I.wk.st.eigInc+=h}else extBank+=h;trackMoney(p);return a}
+function bsFreeLeft(p){const I=bsInfo(p);if(I.isO&&(p.bsFree||0)<3)return 3-(p.bsFree||0);if(I.isW&&p.bsFreeR!==round)return 1;return 0}
+function shopDisc(p,shop,pr){if((shop==='PotionLab'&&p.wp.includes('Professor'))||(shop==='Ability Store'&&p.wp.includes('Ability store worker'))||(shop==='RPS Shop'&&p.wp.includes('RPS Worker')&&p.rpsR!==round))return Math.round(pr/2);return pr}
 async function shopMenu(p,shop){
   for(let guard=0;guard<30;guard++){
     let opts=[];
@@ -1185,14 +1233,23 @@ async function shopMenu(p,shop){
     else if(shop==='Ruimteshop')opts=[{l:'🧑‍🚀 Ruimtepak · €20K',k:'sp',n:'suit',price:20000,dis:p.suit||p.money<20000},{l:'🎫 Raket Ticket (heen+terug) · €30K',k:'sp',n:'ticket',price:30000,dis:p.ticket||p.money<30000},{l:'🛸 UFO (persoonlijk) · €50K',k:'sp',n:'ufo',price:50000,dis:p.ufo||p.money<50000},{l:'⛽ UFO-benzine (3 trips) · €10K',k:'sp',n:'fuel',price:10000,dis:!p.ufo||p.money<10000}];
     else if(shop==='Arbeidsmarkt')opts=DATA.werkpassen.slice(0,60).map(w=>({l:`💼 ${w[0]} · ${eur(w[1])} start`,k:'wp',n:w[0],price:w[1],dis:p.wp.includes(w[0])||p.money<w[1]}));
     else if(shop==='Property Shop'){const fz=Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===undefined));opts=fz.map(z=>({l:`🏠 ${z} · ${eur(ZONEPRICE(z)*1.5)}`,k:'zone',n:z,price:ZONEPRICE(z)*1.5,dis:p.money<ZONEPRICE(z)*1.5})).concat(DATA.eig.filter(e=>eigOwner[e[0]]===undefined).map(e=>({l:`🏢 ${e[0]} · ${eur(e[1])}`,k:'eig',n:e[0],price:e[1],dis:p.money<e[1]})))}
+    else if(shop==='Black Smith'){const fl=bsFreeLeft(p),I=bsInfo(p);
+      opts=DATA.prijzen.filter(r=>r[0]==='Black Smith').map(r=>{const own=r[3]==='Wapen'&&p.weapons.includes(r[1]),full=r[3]==='Item'&&p.items.length>=5,pr=bsPrice(p,r[2]),fr=fl>0&&!own&&!full;return{l:`${r[3]==='Wapen'?'🔫':itemIcon(r[1])} ${r[1]}${r[3]==='Wapen'&&KOGEL[r[1]]?' (+3 kogels)':''} · ${fr?'GRATIS 🎁':eur(pr)}${I.isW&&!fr?' (−50%)':''}`,k:'bs',row:r,price:pr,free:fr,dis:own||full||(!fr&&p.money<pr)}});
+      p.weapons.forEach(w=>{if(KOGEL[w]){const pr=bsPrice(p,KOGEL[w]);opts.push({l:`🔸 Kogel ${w} +1 · ${eur(pr)} (nu ${ammoOf(p,w)})`,k:'bsk',w,n:1,price:pr,dis:p.money<pr});opts.push({l:`🔸 Kogels ${w} +3 · ${eur(pr*3)}`,k:'bsk',w,n:3,price:pr*3,dis:p.money<pr*3})}});
+      opts.push({l:'🐻 BerenClaw · €8K (binnenkort)',k:'bs0',price:0,dis:true})}
     else if(shop==='Ziekenhuis'||shop==='Begraafplaats'){opts=[{l:'🏥 Genees (verwijder 🏥) · €2K',k:'heal',price:2000,dis:!p.hosp||p.money<2000},{l:'⛓️ Borg gevangenis · €2K',k:'bail',price:2000,dis:!p.jail||p.money<2000}]}
-    else{const rows=DATA.prijzen.filter(r=>r[0]===(shop==='RPS Shop'?'RangPointShop':shop));opts=rows.map(r=>{const full=r[3]==='Item'&&p.items.length>=5||r[3]==='Ability'&&r[4]==1&&p.items.length>=5,bad=r[3]==='Avatar'&&(p.avatar||avatarOwner[r[1]]);return{l:`${r[3]==='RP'?'💎':r[3]==='Wapen'?'🔫':r[3]==='Avatar'?'👑':itemIcon(r[1])} ${r[1]} · ${eur(r[2])}`,k:'buy',row:r,price:r[2],dis:p.money<r[2]||full||bad}})}
+    else{const rows=DATA.prijzen.filter(r=>r[0]===(shop==='RPS Shop'?'RangPointShop':shop));opts=rows.map(r=>{const full=r[3]==='Item'&&p.items.length>=5||r[3]==='Ability'&&r[4]==1&&p.items.length>=5,bad=r[3]==='Avatar'&&(p.avatar||avatarOwner[r[1]]),pr=shopDisc(p,shop,r[2]);return{l:`${r[3]==='RP'?'💎':r[3]==='Wapen'?'🔫':r[3]==='Avatar'?'👑':itemIcon(r[1])} ${r[1]} · ${eur(pr)}${pr<r[2]?' (−50%)':''}`,k:'buy',row:r,price:pr,dis:p.money<pr||full||bad}})}
     const i=await menu(`🏪 ${shop}`,`${p.name}: ${eur(p.money)} · items ${p.items.length}/5 · werkpassen ${p.wp.length}/2`,opts);if(i<0)return;const o=opts[i];if(!o)return;
     if(o.k==='gym'){const half=o.price/2;p.money-=o.price;p.st.lost+=o.price;p.st.bigSpend=Math.max(p.st.bigSpend,o.price);const ow=eigOwner['Gym'];if(ow!==undefined){P[ow].money+=half;P[ow].st.earned+=half;P[ow].st.eigInc+=half}else extBank+=half;const wk=P.find(q=>q.wp.some(w=>/gym/i.test(w)));if(wk){wk.money+=half;wk.st.earned+=half}else extBank+=half;p.gymGP=Math.min(2,(p.gymGP||0)+o.n);trackMoney(p);sCoin();log(`🏋️ ${p.name} traint: nu ${p.gymGP} GP (tot Begraafplaats of Start)`);updateCards();continue}
+    if(o.k==='bs'||o.k==='bsk'){if(o.k==='bs'){const r=o.row;if(o.free){const I=bsInfo(p);if(I.isO)p.bsFree=(p.bsFree||0)+1;else p.bsFreeR=round;log(`🎁 ${p.name} pakt gratis ${r[1]} bij de Black Smith`)}else{payBS(p,o.price);log(`⚒️ ${p.name} koopt ${r[1]} bij de Black Smith (${eur(o.price)})`)}
+        if(r[3]==='Wapen'){p.weapons.push(r[1]);ammoOf(p,r[1])}else giveItem(p,r[1])}
+      else{ammoOf(p,o.w);payBS(p,o.price);p.ammo[o.w]+=o.n;log(`🔸 ${p.name} koopt ${o.n} kogel(s) voor ${o.w}`)}
+      sCoin();updateCards();continue}
     if(o.k==='sp'){payExt(p,o.price);if(o.n==='suit')p.suit=true;if(o.n==='ticket')p.ticket=true;if(o.n==='ufo')p.ufo=true;if(o.n==='fuel')p.fuel=(p.fuel||0)+3;sCoin();log(`🚀 ${p.name} koopt ${o.l.split(' · ')[0]}`);updateCards();continue}
+    if(shop==='RPS Shop'&&p.wp.includes('RPS Worker')&&o.row&&o.price<o.row[2])p.rpsR=round;
     {const WK={'Property Shop':'Makelaar','PotionLab':'Professor','RPS Shop':'RPS Worker','Ability Store':'Ability store worker','Black Smith':'Black Smith (werkpas)'};if(WK[shop]&&o.price>=1000)wpGain(WK[shop],500,shop,p)}
     if(o.k==='heal'||o.k==='bail'){payTo(p,o.k==='heal'?'Ziekenhuis':'Borgkantoor',o.price)}else pay(p,null,o.price);extBank+=0;sCoin();
-    if(o.k==='wp'){if(p.wp.length>=2)p.wp.shift();p.wp.push(o.n);if(o.n==='Dief'&&!p.weapons.includes('Pistool'))p.weapons.push('Pistool');if(o.n==='Soldaat'&&!p.weapons.includes('Sniper'))p.weapons.push('Sniper');log(`💼 ${p.name} koopt werkpas ${o.n}`)}
+    if(o.k==='wp'){wpGain('Arbeidsmarkt eigenaar',500,'werkpas gekocht',p);if(p.wp.length>=2)p.wp.shift();p.wp.push(o.n);if(o.n==='Dief'&&!p.weapons.includes('Pistool'))p.weapons.push('Pistool');if(o.n==='Soldaat'&&!p.weapons.includes('Sniper'))p.weapons.push('Sniper');if(o.n==='Straatpas'&&!p.weapons.includes('Pistool'))p.weapons.push('Pistool');log(`💼 ${p.name} koopt werkpas ${o.n}`)}
     else if(o.k==='zone'){const id=freeZone(o.n);claim(p,id);log(`🏠 ${p.name} koopt ${o.n} (vakje ${id}) via Property Shop`)}
     else if(o.k==='eig'){eigOwner[o.n]=P.indexOf(p);log(`🏢 ${p.name} koopt eigendom ${o.n}`)}
     else if(o.k==='heal'){p.hosp=0;bedFree(p);log(`🏥 ${p.name} laat zich genezen`)}else if(o.k==='bail'){p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}
@@ -1201,7 +1258,8 @@ async function shopMenu(p,shop){
 }
 async function botShop(p,shop){
   await sleep(500);
-  if(shop==='Black Smith'&&p.money>5000&&!p.weapons.length){const w=pick(['Pistool','Sword','Sniper']);const pr=DATA.prijzen.find(r=>r[1]===w)[2];if(p.money>=pr){pay(p,null,pr);p.weapons.push(w);log(`🔫 ${p.name} koopt ${w}`)}if(p.money>9000&&p.items.length<5){pay(p,null,2000);giveItem(p,'Shield');log(`🛡️ ${p.name} koopt Shield`)}}
+  if(shop==='Black Smith'&&p.weapons.some(w=>KOGEL[w]&&ammoOf(p,w)<2)&&p.money>4000){const w=p.weapons.find(x=>KOGEL[x]&&ammoOf(p,x)<2),pr=bsPrice(p,KOGEL[w])*2;if(p.money>pr+1500){payBS(p,pr);p.ammo[w]+=2;log(`🔸 ${p.name} koopt 2 kogels voor ${w}`)}}
+  else if(shop==='Black Smith'&&p.money>5000&&!p.weapons.length){const w=pick(['Pistool','Sword','Sniper']);const pr=bsPrice(p,DATA.prijzen.find(r=>r[1]===w)[2]);if(p.money>=pr){payBS(p,pr);p.weapons.push(w);log(`🔫 ${p.name} koopt ${w}`)}if(p.money>9000&&p.items.length<5){payBS(p,bsPrice(p,2000));giveItem(p,'Shield');log(`🛡️ ${p.name} koopt Shield`)}}
   else if(shop==='RPS Shop'&&p.money>8000){const cand=DATA.prijzen.filter(r=>r[3]==='RP'&&r[2]<=p.money-3000);if(cand.length){const r=cand[cand.length-1];pay(p,null,r[2]);addRP(p,r[1]);log(`💎 ${p.name} koopt ${r[1]}`)}}
   else if(shop==='PotionLab'&&p.money>4000&&p.items.length<5){const c=DATA.prijzen.filter(r=>r[0]==='PotionLab'&&r[2]<=Math.min(4000,p.money-2000));if(c.length){const r=pick(c);pay(p,null,r[2]);giveItem(p,r[1]);log(`🛒 ${p.name} koopt ${r[1]}`)}}
   else if(shop==='Ability Store'&&p.money>25000&&!p.avatar&&!avatarOwner['Alien']){pay(p,null,40000>p.money?0:40000);if(p.money>=0){p.avatar='Alien';avatarOwner['Alien']=1;log(`👑 ${p.name} koopt Alien`)}}
@@ -1257,7 +1315,7 @@ async function casinoGame(p){wpGain('Croupier',1000,'Casino-spel',p);
 const DIEREN=[['Lieveheersbeestje','🐞','1 Lucky Hand per ronde'],['Panda','🐼','geneest je 🏥 elke ronde'],['Leeuw','🦁','+1 Guard Point'],['Luipaard','🐆','+1 gevechtsbonus'],['Giraffe','🦒','+€500 per ronde']];
 async function eigFx(p,ow,n){
   const fx=[];
-  if(n==='Restaurant'){wpGain('Chefkok',500,'Restaurant-bezoek',p);wpGain('Bakker',300,'Restaurant-bezoek',p);p.shield=Math.max(p.shield,1);fx.push('lekker gegeten: 1 beurt ❌')}
+  if(n==='Restaurant'){wpGain('Chefkok',500,'Restaurant-bezoek',p);wpGain('Keuken manager',500,'Restaurant-bezoek',p);wpGain('Bakker',300,'Restaurant-bezoek',p);p.shield=Math.max(p.shield,1);fx.push('lekker gegeten: 1 beurt ❌')}
   else if(n==='Boksring'){const a=d6()+d6(),b=d6()+d6();const bet=Math.min(2000,p.money,ow.money);if(bet>0){if(a>=b){gain(p,bet);ow.money-=bet;fx.push(`bokst tegen ${ow.name} (${a}-${b}) en wint ${eur(bet)}`)}else{const x=pay(p,ow,bet);ow.st.eigInc+=x;fx.push(`bokst tegen ${ow.name} (${a}-${b}) en verliest ${eur(x)}`)}}}
   else if(n==='Colosseum'){const win=Math.random()<(p.wp.includes('Gladiator')?.65:.5),bet=Math.min(3000,p.money);if(win){gain(p,bet);fx.push('wint als gladiator '+eur(bet))}else{const x=pay(p,ow,bet);ow.st.eigInc+=x;fx.push('verliest als gladiator '+eur(x))}}
   else if(n==='Veilinghuis'){const pool=['Flee','Trapcard','Skip-Payment Card','Cancel','Hulk','Ninja','Time-Stop','Terminator','Rambo'];const it=pick(pool),pr=1500;if(p.items.length<5&&p.money>pr+3000){const x=payTo(p,'Veilinghuis',pr);if(giveItem(p,it))fx.push(`koopt ${it} op de veiling (${eur(x)})`);const vm=P.find(q=>q!==p&&q.wp.includes('Veilingmeester'));if(vm)gain(vm,500)}}
@@ -1268,7 +1326,7 @@ async function eigFx(p,ow,n){
   else if(n==='Juwelier'||n==='Kledingwinkel'||n==='Meubelzaak'||n==='Kapper'){const a=pay(p,ow,500);ow.st.eigInc+=a;fx.push('shopt: extra '+eur(a))}
   else if(n==='Loterij-kantoor'||n==='Wedkantoor'){if(Math.random()<.2){gain(p,5000);fx.push('wint de loterij: +€5K')}else fx.push('niks gewonnen')}
   else if(n==='Schietbaan'||n==='Bunker'){if(p.weapons.length===0&&p.money>4000){p.weapons.push('Pistool');pay(p,ow,2000);fx.push('koopt een Pistool voor €2K')}}
-  else if(n==='Animal Care'){p.dieren=p.dieren||[];if(p.dieren.length<3&&p.money>=5000){let buy=true;if(p.human)buy=(await ask('🐾 Animal Care',`Koop een dier voor <b>€3K</b> (max 3 dieren). Je hebt ${p.dieren.length}.`,['🐾 Koop een dier','Nee']))===0;else buy=Math.random()<[.3,.6,.9][p.lvl??1];if(buy){const x=payTo(p,'Animal Care',3000);const d=pick(DIEREN.filter(z=>!p.dieren.includes(z[0]))||DIEREN);p.dieren.push(d[0]);fx.push(`koopt ${d[1]} ${d[0]} (${d[2]})`)}}}
+  else if(n==='Animal Care'){wpGain('Caretaker',500,'Animal Care-bezoek',p);wpGain('Dierenarts',500,'Animal Care-bezoek',p);p.dieren=p.dieren||[];if(p.dieren.length<3&&p.money>=5000){let buy=true;if(p.human)buy=(await ask('🐾 Animal Care',`Koop een dier voor <b>€3K</b> (max 3 dieren). Je hebt ${p.dieren.length}.`,['🐾 Koop een dier','Nee']))===0;else buy=Math.random()<[.3,.6,.9][p.lvl??1];if(buy){const x=payTo(p,'Animal Care',3000);const d=pick(DIEREN.filter(z=>!p.dieren.includes(z[0]))||DIEREN);p.dieren.push(d[0]);fx.push(`koopt ${d[1]} ${d[0]} (${d[2]})`)}}}
   else if(n==='Datingbureau'){if(!p.partner&&p.money>=4000){const x=payTo(p,'Datingbureau',3000);p.partner=true;fx.push('vindt een partner 💕: +€300 bij elke Over Start')}}
   else if(n==='Groothandel'){if(p.items.length<5&&p.money>=3000){const it=pick(['Shield','Landmine','Flee','Trapcard','Skip-Payment Card']);const x=payTo(p,'Groothandel',1000);if(giveItem(p,it))fx.push(`koopt ${it} in bulk voor ${eur(x)}`)}}
   else if(n==='Supermarkt'||n==='Snackbar / Patatzaak'){gain(p,300);fx.push('+€300 kortingsbon')}
@@ -1322,7 +1380,7 @@ async function landEffect(p,teleported){
       else if(o===pi){floatTxt(p,'Eigen zone: veilig ❌','#7dff7d');log(`${p.name} staat veilig op eigen zone`);
         const lv=zoneLvl[id]||0,cost0=[500,1000,1500,2000,3000][lv]*(cityOn('halfprijs')?.5:1),cost=Math.round(cost0*(p.wp.includes('Bouwvakker')?.5:p.wp.includes('Architect')?.7:1));
         if(lv<5&&p.money>=cost){let up=false;if(p.human)up=(await ask(`⬆️ Upgrade ${T.d}`,`Hele zone: level ${lv} naar ${lv+1} voor <b>${eur(cost)}</b> (alle vakjes tegelijk, huisjes/hotel). De huur stijgt met 30% per level.`,['⬆️ Upgraden','Nee']))===0;else up=p.money>cost+[10000,6000,1500][p.lvl??1];if(up){pay(p,null,cost);try{fxAt(p,'up')}catch(e){}wpGain('Monteur',500,'bouwwerk',p);(DATA.zones[T.d]||[id]).forEach(i=>{if(zoneOwner[i]===pi){zoneLvl[i]=Math.max(zoneLvl[i]||0,lv+1);bAnim(i,lv+1)}});sCoin();log(`⬆️ ${p.name} bouwt ${T.d} uit naar level ${lv+1} (alle vakjes)`)}}}
-      else{if(p.items.includes('Skip-Payment Card')){p.items.splice(p.items.indexOf('Skip-Payment Card'),1);log(`⏭️ ${p.name} gebruikt Skip-Payment`)}else if(id>165&&p.money<Math.round(zoneFee(T.d,o)*(1+.3*(zoneLvl[id]||0))/100)*100){p.extra=true;floatTxt(p,'🌉 Kan niet betalen: opnieuw gooien','#ffb86a');log(`🌉 ${p.name} kan de huur op de Brug (${T.d}, vakje ${id}) niet betalen en mag daar niet blijven staan: opnieuw gooien`)}else{const f=Math.round(zoneFee(T.d,o)*(1+.3*(zoneLvl[id]||0))/100)*100,a=pay(p,P[o],f);{const zb=P.find(x=>!x.out&&x!==p&&x!==P[o]&&x.items.includes('ZoneBelasting%'));if(zb){const v=Math.round(a*.1/100)*100;gain(zb,v);log(`📜 ZoneBelasting% ${zb.name} +${eur(v)}`)}}{const TS=[['Maffiaboss',1000],['Koning',750],['Prince',500],['President',400],['Burgemeester',300]];for(const[n,v]of TS){const q=P.find(x=>!x.out&&x!==p&&x!==P[o]&&x.wp.includes(n));if(q){gain(q,v);q.st.eigInc+=v;log(`👑 ${n} ${q.name} int toeslag +${eur(v)}`);break}}}sBad();floatTxt(p,'−'+eur(a)+' aan '+P[o].name,'#ff6a6a');log(`💸 ${p.name} betaalt ${eur(a)} aan ${P[o].name} (${T.d} vakje ${id})`)}}break}
+      else{if(p.items.includes('Skip-Payment Card')){p.items.splice(p.items.indexOf('Skip-Payment Card'),1);log(`⏭️ ${p.name} gebruikt Skip-Payment`)}else if(id>165&&p.money<Math.round(zoneFee(T.d,o)*(1+.3*(zoneLvl[id]||0))/100)*100){p.extra=true;floatTxt(p,'🌉 Kan niet betalen: opnieuw gooien','#ffb86a');log(`🌉 ${p.name} kan de huur op de Brug (${T.d}, vakje ${id}) niet betalen en mag daar niet blijven staan: opnieuw gooien`)}else{const f=Math.round(zoneFee(T.d,o)*(1+.3*(zoneLvl[id]||0))/100)*100,a=pay(p,P[o],f);{const zb=P.find(x=>!x.out&&x!==p&&x!==P[o]&&x.items.includes('ZoneBelasting%'));if(zb){const v=Math.round(a*.1/100)*100;gain(zb,v);log(`📜 ZoneBelasting% ${zb.name} +${eur(v)}`)}}{const TS=[['Maffiaboss',1000],['Koning',750],['Prince',500],['President',400],['Burgemeester',300]];for(const[n,v]of TS){const q=P.find(x=>!x.out&&x!==p&&x!==P[o]&&x.wp.includes(n));if(q){gain(q,v);q.st.eigInc+=v;log(`👑 ${n} ${q.name} int toeslag +${eur(v)}`);break}}}{const vm=P.find(x=>!x.out&&x!==p&&x.wp.includes('Vuilnisman'));if(vm&&Object.keys(DATA.zones).sort((x,y)=>ZONEPRICE(y)-ZONEPRICE(x)).slice(0,2).includes(T.d)){gain(vm,a);vm.st.eigInc+=a;log(`🗑️ Vuilnisman ${vm.name} +${eur(a)} (vuilnisbak op ${T.d})`)}}sBad();floatTxt(p,'−'+eur(a)+' aan '+P[o].name,'#ff6a6a');log(`💸 ${p.name} betaalt ${eur(a)} aan ${P[o].name} (${T.d} vakje ${id})`)}}break}
     case 'leeg':{const c=DATA.eig.filter(e=>eigOwner[e[0]]!==undefined&&eigOwner[e[0]]!==pi);if(c.length){const e=pick(c),o=eigOwner[e[0]],f=Math.round(e[1]/10/100)*100;if(id>165&&p.money<f){p.extra=true;floatTxt(p,'🌉 Kan niet betalen: opnieuw gooien','#ffb86a');log(`🌉 ${p.name} kan de entree van ${e[0]} op de Brug (vakje ${id}) niet betalen en mag daar niet blijven staan: opnieuw gooien`);break}const a=pay(p,P[o],f);p.st.eigBez++;P[o].st.eigInc+=a;floatTxt(p,'Bezoek '+e[0]+' −'+eur(a),'#ffb0b0');log(`🏢 ${p.name} bezoekt ${e[0]} van ${P[o].name} en betaalt ${eur(a)}`);await eigFx(p,P[o],e[0])}break}
     case 'grab1':case 'grab2':case 'grab3':{const c=T.t==='grab1'?1:T.t==='grab2'?2:3;for(let i=0;i<c;i++)await spinWheel(p,'Grab Money');break}
     case 'lucky':await spinWheel(p,'Lucky Hand');break;
@@ -1663,11 +1721,12 @@ document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')setRot(rot-1
 let mapSz=0;$('#mapT').onclick=()=>{mapSz=(mapSz+1)%3;const m=$('#mini');m.style.display=mapSz===2?'none':'block';m.style.width=mapSz===1?'110px':'';m.style.height=mapSz===1?'110px':'';$('#mapT').textContent=['🗺️ KAART ▾','🗺️ KAART ◂','🗺️ KAART ▸'][mapSz]};document.addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M')$('#mapT').click()});$('#mus').onclick=()=>{MUS.on=!MUS.on;$('#mus').style.opacity=MUS.on?1:.4;if(MUS.on)ac()};$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊'};
 addEventListener('wheel',e=>{if(!started)return;S=Math.max(.25,Math.min(2.6,S*(e.deltaY<0?1.1:1/1.1)));resize()},{passive:true});
 cam.x=isoX(10,20);cam.y=isoY(10,20);
-fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;if(!d.werkpassen.some(w=>w[0]==='Verkeersregelaar'))d.werkpassen.splice(3,0,['Verkeersregelaar',1500,'Zet 1 pion op 1-5 vakken vooruit: boete €2K']);if(!d.eig.some(e=>e[0]==='Attack Tower'))d.eig.push(['Attack Tower',15000]);initSpace();d.prijzen.forEach(r=>{PRICE[r[1]]=r[2];if(r[3]==='RP')RPV[r[1]]=r[2]});$('#splist').innerHTML=(d.spelers||[]).map(n=>`<option value="${n}">`).join('');$('#startBtn').disabled=false;$('#startBtn').textContent='🆕 NIEUWE GAME';say('Kies je spelers om te beginnen.');requestAnimationFrame(render)}).catch(e=>{$('#startBtn').textContent='Fout bij laden: '+e.message});
+fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;if(!d.werkpassen.some(w=>w[0]==='Verkeersregelaar'))d.werkpassen.splice(3,0,['Verkeersregelaar',1500,'Zet 1 pion op 1-5 vakken vooruit: boete €2K']);if(!d.eig.some(e=>e[0]==='Attack Tower'))d.eig.push(['Attack Tower',15000]);if(!d.werkpassen.some(w=>w[0]==='Black Smith'))d.werkpassen.push(['Black Smith',1000,'Winkel: altijd 50% korting, 1 gratis item per ronde; opbrengst 50/50 met de eigenaar']);if(!d.werkpassen.some(w=>w[0]==='Straatpas'))d.werkpassen.push(['Straatpas',1000,'Pistool met 3 kogels']);if(!d.eig.some(e=>e[0]==='Black Smith'))d.eig.push(['Black Smith',10000]);
+[['Vuilnisman',1000,'2 vuilnisbakken op zones: betaalt een speler daar huur, dan krijg jij hetzelfde bedrag van de Externe Bank (voorstel: bakken staan op de 2 duurste zones)'],['Uitvaartverzorger',2000,'+€2K bij elke speler die naar de Begraafplaats of Start gaat'],['Rapper',1500,'+€1,5K voor elke speler die op de Begraafplaats belandt'],['Zanger',2000,'+€2K voor elke persoon die op de Begraafplaats belandt'],['Ability store worker',2000,'50% korting op alle items in de Ability Store'],['Keuken manager',4000,'Restaurant: +€500 bij elk bezoek (voorstel)'],['Gym worker',1500,'Krijgt de helft van elke GP die in de Gym gekocht wordt'],['Gym eigenaar',5000,'Alleen startgeld (regels nog te bevestigen)'],['Arbeidsmarkt eigenaar',3000,'+€500 bij elke werkpas die in de Arbeidsmarkt gekocht wordt (voorstel)'],['Caretaker',1500,'Animal Care: +€500 bij elk bezoek (voorstel, regels ontbreken)'],['Dierenarts',2000,'Animal Care: +€500 bij elk bezoek (voorstel)']].forEach(w=>{if(!d.werkpassen.some(x=>x[0]===w[0]))d.werkpassen.push(w)});initSpace();d.prijzen.forEach(r=>{PRICE[r[1]]=r[2];if(r[3]==='RP')RPV[r[1]]=r[2]});$('#splist').innerHTML=(d.spelers||[]).map(n=>`<option value="${n}">`).join('');$('#startBtn').disabled=false;$('#startBtn').textContent='🆕 NIEUWE GAME';say('Kies je spelers om te beginnen.');requestAnimationFrame(render)}).catch(e=>{$('#startBtn').textContent='Fout bij laden: '+e.message});
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797661968';
+const BUILD='1797665795';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -1681,7 +1740,7 @@ const BUILD='1797661968';
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Kaart aan/uit';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
   const c=document.createElement('button');c.className='btn';c.id='cardsMB';c.textContent='👥 Spelers aan/uit';c.onclick=()=>{const k=$('#cards');k.style.display=k.style.display==='none'?'':'none'};P_.appendChild(c);
-  const u=document.createElement('button');u.className='btn';u.id='upMB';u.textContent='🏗️ Zones upgraden';u.onclick=()=>{P_.style.display='none';$('#upBtn').click()};P_.appendChild(u)}
+  const u=document.createElement('button');u.className='btn';u.id='upMB';u.textContent='🏗️ Zones upgraden';u.onclick=()=>{P_.style.display='none';$('#upBtn').click()};P_.appendChild(u);const sh=document.createElement('button');sh.className='btn';sh.id='shMB';sh.textContent='🛒 Winkels';sh.onclick=()=>{P_.style.display='none';$('#shBtn').click()};P_.appendChild(sh)}
  // rest in menu
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
  ctl.appendChild(menuB);
@@ -1716,7 +1775,8 @@ function openRanglijst(){const m=motm();if(!m)return;const rp=ratingParts(m);
 let AIX=null,ACH={},ATab=null,AShow=150,AQ='',ATQ='';
 async function aLoadIdx(){if(AIX)return AIX;try{AIX=await (await fetch('archief_index.json')).json()}catch(e){AIX=[]}return AIX}
 async function aLoadTab(name){const e=AIX.find(x=>x[0]===name);if(!e)return[];if(!ACH[e[1]]){try{ACH[e[1]]=await (await fetch('archief_'+e[1]+'.json')).json()}catch(x){ACH[e[1]]={}}}return ACH[e[1]][name]||[]}
-async function openArchief(){await aLoadIdx();ATab=null;aDraw()}
+let AHOF=false;
+async function openArchief(){await aLoadIdx();ATab=null;AHOF=false;aDraw()}
 function aDraw(){const q=AQ.trim().toLowerCase();
   const list=AIX.filter(x=>!q||x[0].toLowerCase().includes(q)).map(x=>`<button class="btn atab" data-at="${rbEsc(x[0])}" ${x[2]?'':'style="opacity:.5"'}>${rbEsc(x[0])} <small>${x[2]}</small></button>`).join(' ');
   $('#smodal').innerHTML=`<h2>📚 Sheet-archief <small>(${AIX.length} tabbladen)</small></h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button> <input id="aq" type="search" placeholder="🔎 zoek tabblad (bv. Game_12, Hall, Werkpas)…" value="${rbEsc(AQ)}" style="font-size:18px;padding:4px 8px;flex:1;min-width:140px"></div><p style="font-size:15px;margin:3px 0">Alles uit je Google Sheet (stand 19 dec 2026), alleen-lezen. Tik een tabblad om het te openen.</p><div class="abody">${list||'<i>Geen tabbladen gevonden.</i>'}</div>`;
@@ -1727,8 +1787,18 @@ function aTabDraw(rows){const q=ATQ.trim().toLowerCase();let r=rows;if(q)r=rows.
   const w=Math.max(1,...r.slice(0,AShow).map(x=>x.length));
   const body=r.slice(0,AShow).map((x,i)=>`<tr>${[...Array(w)].map((_,k)=>`<td>${rbEsc(x[k]||'')}</td>`).join('')}</tr>`).join('');
   $('#smodal').innerHTML=`<h2>📄 ${rbEsc(ATab)} <small>(${rows.length} rijen)</small></h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button> <button class="btn" id="aback">← Alle tabbladen</button> <input id="atq" type="search" placeholder="🔎 zoek in dit tabblad…" value="${rbEsc(ATQ)}" style="font-size:18px;padding:4px 8px;flex:1;min-width:120px"></div><div class="twrap" style="max-height:70vh"><table class="atbl">${body}</table></div>${r.length>AShow?`<button class="btn go" id="amore">Meer tonen (${AShow} van ${r.length})</button>`:`<small>${r.length} rijen${q?' gevonden':''}</small>`}`;
-  $('#sov').style.display='flex';$('#aback').onclick=()=>aDraw();const m=$('#amore');if(m)m.onclick=()=>{AShow+=250;aTabDraw(rows)};
+  $('#sov').style.display='flex';$('#aback').onclick=()=>AHOF?openHof():aDraw();const m=$('#amore');if(m)m.onclick=()=>{AShow+=250;aTabDraw(rows)};
   const qi=$('#atq');qi.oninput=()=>{ATQ=qi.value;AShow=150;const p=qi.selectionStart;aTabDraw(rows);const n=$('#atq');n.focus();n.setSelectionRange(p,p)}}
+const HOF=[['🏆 Records',[['Record_Overzicht','Alle records'],['Records_Basis','Records (basis)'],['Win_Records','Win-records'],['Nieuw_Record_Log','Nieuwe records (log)'],['Bord_Records','Bord-records'],['Dobbel_AllTime','Dobbelstenen all-time'],['Perfect_10_Records','Perfect 10'],['Block_Records','Block-records']]],
+ ['🥇 Ranglijsten',[['AllTime_Top10','All-time Top 10 per stat'],['Top10_Stats','Top 10 per stat'],['Top10_Gamemode','Top 10 per gamemode'],['Individueel_Ranking','Individuele ranking'],['Elo_Ranking','Elo-ranking'],['Universe_Ranking','Universe-ranking'],['Team_Ranking','Team-ranking'],['Squad_Ranking','Squad-ranking'],['TTP_Ranking','TTP-ranking'],['Complete_Score_Top10','Complete Score Top 10'],['Bezoek_Top10','Meest bezochte vakjes']]],
+ ['🏅 Troffees',[['Legacy','Legacy (alle troffees)'],['Legacy_Punten','Legacy-punten'],['Kabinet_Wins','Kabinet Wins'],['Kabinet_Top2_5','Kabinet Top 2-5'],['Kabinet_Performance','Kabinet Performance'],['Troffee_AllTime','Troffees all-time'],['Troffee_Eerste','Eerste troffees'],['Perf_Troffee_Telling','Performance-telling'],['Team_Wins_Troffees','Team-wins'],['Groep_Troffees','Groep-troffees'],['Troffee_Kabinet_Down_Bad','Down Bad (laatste plek)']]],
+ ['👤 Spelers',[['Spelers_Profiel','Spelersprofielen'],['Profiel_Data','Profiel-data'],['PawnLife_Dex','PawnLife Dex (poppetjes)'],['PawnLife_Dex_Items','Dex Items'],['Beste_per_Universe','Beste per universe'],['Chaos_Index','Chaos-index']]],
+ ['🌍 Universes en teams',[['Universe_Kleuren','Universe-kleuren'],['Ref_All_teams','Alle teams'],['Stat_Universe_Vergelijker','Universes vergeleken'],['Pakket_Universe','Pakket per universe']]]];
+async function openHof(){await aLoadIdx();AHOF=true;const have=new Set(AIX.map(x=>x[0]));
+  const body=HOF.map(([t,l])=>{const bs=l.filter(x=>have.has(x[0])).map(x=>{const e=AIX.find(y=>y[0]===x[0]);return`<button class="btn atab" data-at="${rbEsc(x[0])}">${rbEsc(x[1])} <small>${e?e[2]:''}</small></button>`}).join(' ');return`<h3 class="rbh">${t}</h3><div class="abody">${bs}</div>`}).join('');
+  $('#smodal').innerHTML=`<h2>🏛️ Hall of Fame</h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button> <button class="btn" id="hofA">📚 Alle tabbladen</button></div><p style="font-size:15px;margin:3px 0">Records, ranglijsten, troffees en spelersdata uit al je Sheet-games (stand 19 dec 2026). Tik een lijst om hem te openen en erin te zoeken.</p>${body}`;
+  $('#sov').style.display='flex';$('#hofA').onclick=()=>openArchief();document.querySelectorAll('#smodal [data-at]').forEach(b=>b.onclick=()=>aOpenTab(b.dataset.at))}
+{const b=document.createElement('button');b.className='btn';b.id='hofB';b.textContent='🏛️ HALL OF FAME';const mp=document.getElementById('menuP');const first=mp?[...mp.querySelectorAll('button')][0]:null;if(mp)mp.insertBefore(b,first);else $('#ctl').appendChild(b);b.onclick=()=>{openHof();const m2=document.getElementById('menuP');if(m2)m2.style.display='none'}}
 {const b=document.createElement('button');b.className='btn';b.id='arB';b.textContent='📚 SHEET-ARCHIEF';const mp=document.getElementById('menuP');const first=mp?[...mp.querySelectorAll('button')][0]:null;if(mp)mp.insertBefore(b,first);else $('#ctl').appendChild(b);b.onclick=()=>{openArchief();const m2=document.getElementById('menuP');if(m2)m2.style.display='none'}}
 
 function layoutCards(){try{const c=$('#cards'),tp=$('#top'),b=$('#bottom');if(!c||!tp)return;let bot=0;for(const el of tp.children){const r=el.getBoundingClientRect();if(r.left<innerWidth*.45&&r.height)bot=Math.max(bot,r.bottom)}
@@ -1766,6 +1836,6 @@ addEventListener('resize',()=>{clamp();apply();try{layoutCards()}catch(e){}});ap
 </script>
 <script src="peer.js"></script>
 <script src="online.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </body>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>

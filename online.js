@@ -6,7 +6,7 @@
      rooms/CODE/cmd/UID        {pid, val, type, i, n}      (speler stuurt zijn keuze naar de host)  */
 'use strict';
 const ON={mode:null,code:'',uid:null,db:null,seats:{},unsubs:[],pend:{},prompt:null,pid:0,last:'',lastTs:0,writing:false,n:0,shown:0,busy:{},cmdSeen:{},hostSeats:[],myName:'',myAnimal:''};
-const _ask=ask,_menu=menu,_waitRoll=waitRoll,_useItem=useItem,_startGame=startGame,_loadGame=loadGame;
+const _fxAt=fxAt,_showBanner=showBanner,_floatTxt=floatTxt,_ask=ask,_menu=menu,_waitRoll=waitRoll,_useItem=useItem,_startGame=startGame,_loadGame=loadGame;
 const q$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PEER=/github\.io$/.test(location.hostname)||/[?&](peer=1|mock=p2p)/.test(location.search);
@@ -86,6 +86,12 @@ async function joinRoom(code,name,animal){
     ON.unsubs.push(stateRef(code).onSnapshot(async sn=>{if(!sn.exists)return;try{const d=sn.data();const str=d.z?await ungz(d.s):d.s;clientApply(JSON.parse(str),d.ts)}catch(e){console.error(e)}},e=>jm('Verbinding verbroken: '+esc(e.code||''))));
   }catch(e){jm('Meedoen lukt niet: '+fm(e)+(PEER?'':'<br>Vraag de maker om je als <b>Contributor</b> toe te voegen aan dit artifact.'))}
 }
+function recFx(o){if(ON.mode!=='host')return;ON.fx=ON.fx||[];o.n=(ON.fxN=(ON.fxN||0)+1);ON.fx.push(o);if(ON.fx.length>24)ON.fx.shift()}
+fxAt=function(p,k){try{recFx({k,pid:P.indexOf(p)})}catch(e){}return _fxAt(p,k)};
+showBanner=function(t,c){try{recFx({b:t,c})}catch(e){}return _showBanner(t,c)};
+floatTxt=function(p,s,c){try{recFx({f:s,c,pid:P.indexOf(p)})}catch(e){}return _floatTxt(p,s,c)};
+function playFx(list){if(!list)return;if(!ON.fxInit){ON.fxInit=1;ON.fxSeen=list.length?list[list.length-1].n:0;return}
+  list.forEach(e=>{if(e.n<=ON.fxSeen)return;ON.fxSeen=e.n;const p=P[e.pid];try{if(e.k&&p&&p.d)_fxAt(p,e.k);else if(e.b)_showBanner(e.b,e.c);else if(e.f&&p&&p.d)floaters.push({x:p.d.x,y:p.d.y,s:e.f,c:e.c||'#fff',t0:gT})}catch(x){}})}
 function sendCmd(c){ON.n++;const o=Object.assign({n:ON.n,t:Date.now()},c);ON.chain=(ON.chain||Promise.resolve()).then(()=>cmdCol(ON.code).doc(ON.uid).set(o)).catch(e=>console.error(e))}
 
 let cInit=false;
@@ -93,7 +99,7 @@ function clientApply(o,ts){
   ON.lastTs=ts||Date.now();
   if(!cInit){cInit=true;
     useItem=function(p,i){if(ON.rollPid)sendCmd({type:'item',i,pid:ON.rollPid})};
-    q$('#upBtn').onclick=()=>{if(ON.rollPid)sendCmd({type:'up',pid:ON.rollPid})};
+    q$('#upBtn').onclick=()=>{if(ON.rollPid)sendCmd({type:'up',pid:ON.rollPid})};q$('#shBtn').onclick=()=>{if(ON.rollPid)sendCmd({type:'shop',pid:ON.rollPid})};
     q$('#setup').style.display='none';started=true;ac();
     const b=document.createElement('div');b.id='onInd';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:30;font:16px monospace;background:#000c;color:#fff;padding:3px 8px;border:2px solid #6ad7ff';document.body.appendChild(b);
     setInterval(()=>{const age=(Date.now()-ON.lastTs)/1000;b.textContent=(age>25?'🔴 Host reageert niet ('+Math.round(age)+'s)':'🟢 Online · kamer '+ON.code)},1000);
@@ -102,7 +108,7 @@ function clientApply(o,ts){
   const old=P;startDag=o.startDag;MODE=o.MODE;cur=o.cur;round=o.round;MAXR=o.MAXR;jackpot=o.jackpot;cones=o.cones||{};works=o.works||null;planOwner=o.planOwner||{};mines=o.mines||{};traps=o.traps||{};zoneLvl=o.zoneLvl||{};spaceBank=o.spaceBank;eigOwner=o.eigOwner||{};zoneOwner=o.zoneOwner||{};genOwner=o.genOwner||{};genStock=o.genStock||{};avatarOwner=o.avatarOwner||{};intBank=o.intBank;extBank=o.extBank;spawns=o.spawns||{};golems=o.golems||[];weer=WEERS[o.weer]||WEERS[0];
   if(o.NDICE!==NDICE){NDICE=o.NDICE;buildDice()}
   P=o.P.map((np,i)=>{const op=old[i];np.td=np.d;if(op&&op.name===np.name){np.d=op.d;np.moving=op.moving}else{np.d=Object.assign({},np.td);np.moving=false}if(!np.wp)np.wp=[];if(!np.weapons)np.weapons=[];if(!np.items)np.items=[];if(!np.rpi)np.rpi={};return np});
-  focus=P[o.focus]||P[cur];over=!!o.over;
+  focus=P[o.focus]||P[cur];over=!!o.over;playFx(o.fx);
   logs.length=0;(o.logs||[]).forEach(x=>logs.push(x));q$('#logbox').innerHTML=logs.map(x=>`<div>${x}</div>`).join('');
   const mine=o.prompt&&o.prompt.uid===ON.uid;
   if(!mine)q$('#status').innerHTML=o.status||'';
@@ -111,10 +117,10 @@ function clientApply(o,ts){
 }
 function clientPrompt(pr){
   const mine=pr&&pr.uid===ON.uid,b=q$('#rollBtn');
-  if(!mine){if(ON.shown){ON.shown=0;hide()}if(ON.rollPid){ON.rollPid=0;canUse=false;b.disabled=true;q$('#upBtn').style.display='none'}return}
+  if(!mine){if(ON.shown){ON.shown=0;hide()}if(ON.rollPid){ON.rollPid=0;canUse=false;b.disabled=true;q$('#upBtn').style.display='none';q$('#shBtn').style.display='none'}return}
   if(ON.shown===pr.id)return;ON.shown=pr.id;
-  if(pr.kind==='roll'){ON.rollPid=pr.id;canUse=true;b.disabled=false;b.textContent='🎲 GOOI';const me=P.find(p=>p.remote===ON.uid);if(me)renderHotbar(me);q$('#upBtn').style.display='';say(`<b>${esc(ON.myName)}</b>, jij bent!<br>GOOI of gebruik een item.`);
-    b.onclick=()=>{b.disabled=true;canUse=false;ON.rollPid=0;q$('#upBtn').style.display='none';sendCmd({pid:pr.id,val:0})};try{beep(660,.12)}catch(e){};return}
+  if(pr.kind==='roll'){ON.rollPid=pr.id;canUse=true;b.disabled=false;b.textContent='🎲 GOOI';const me=P.find(p=>p.remote===ON.uid);if(me)renderHotbar(me);q$('#upBtn').style.display='';q$('#shBtn').style.display='';say(`<b>${esc(ON.myName)}</b>, jij bent!<br>GOOI of gebruik een item.`);
+    b.onclick=()=>{b.disabled=true;canUse=false;ON.rollPid=0;q$('#upBtn').style.display='none';q$('#shBtn').style.display='none';sendCmd({pid:pr.id,val:0})};try{beep(660,.12)}catch(e){};return}
   const pid=pr.id,f=pr.kind==='ask'?_ask(pr.title,pr.text,pr.labels):_menu(pr.title,pr.text,pr.labels);
   f.then(v=>{if(ON.shown===pid){sendCmd({pid,val:v})}})
 }
@@ -138,14 +144,14 @@ waitRoll=function(p){if(p.remote&&ON.mode==='host'){const r=remotePrompt(p,'roll
 
 function onCmds(sn){
   sn.docChanges().forEach(ch=>{if(ch.type==='removed')return;const uid=ch.doc.id,c=ch.doc.data();if(!c)return;if(ON.cmdSeen[uid]===c.n)return;ON.cmdSeen[uid]=c.n;
-    if(c.type==='item'||c.type==='up'){const e=Object.values(ON.pend).find(x=>x.pr.uid===uid&&x.pr.kind==='roll'&&x.pr.id===c.pid);if(!e||ON.busy[uid])return;ON.busy[uid]=1;const p=e.p;canUse=true;
-      Promise.resolve().then(()=>c.type==='up'?upgradeMenu(p):_useItem(p,c.i)).catch(x=>console.error(x)).finally(()=>{canUse=false;ON.busy[uid]=0;publish(true)});return}
+    if(c.type==='item'||c.type==='up'||c.type==='shop'){const e=Object.values(ON.pend).find(x=>x.pr.uid===uid&&x.pr.kind==='roll'&&x.pr.id===c.pid);if(!e||ON.busy[uid])return;ON.busy[uid]=1;const p=e.p;canUse=true;
+      Promise.resolve().then(()=>c.type==='up'?upgradeMenu(p):c.type==='shop'?shopHub(p):_useItem(p,c.i)).catch(x=>console.error(x)).finally(()=>{canUse=false;ON.busy[uid]=0;publish(true)});return}
     const e=ON.pend[c.pid];if(e&&e.pr.uid===uid){e.p.afkN=0;pdone(c.pid,e.pr.kind==='roll'?undefined:c.val)}});
 }
 
 /* ---------- host: de spelstand publiceren ---------- */
 function buildState(){
-  return{v:1,startDag,MODE,cur,round,MAXR,jackpot,cones,works,planOwner,mines,traps,zoneLvl,spaceBank,eigOwner,zoneOwner,genOwner,genStock,avatarOwner,intBank,extBank,spawns,golems,weer:WEERS.indexOf(weer),NDICE,over,focus:P.indexOf(focus),logs:logs.slice(),status:q$('#status').innerHTML,
+  return{v:1,startDag,MODE,cur,round,MAXR,jackpot,cones,works,planOwner,mines,traps,zoneLvl,spaceBank,eigOwner,zoneOwner,genOwner,genStock,avatarOwner,intBank,extBank,spawns,golems,weer:WEERS.indexOf(weer),NDICE,over,focus:P.indexOf(focus),logs:logs.slice(),fx:(ON.fx||[]).slice(),status:q$('#status').innerHTML,
     prompt:ON.prompt?{id:ON.prompt.id,uid:ON.prompt.uid,kind:ON.prompt.kind,title:ON.prompt.title,text:ON.prompt.text,labels:ON.prompt.labels}:null,
     fin:over&&q$('#over').style.display==='flex'?q$('#modal').innerHTML:'',P}
 }
