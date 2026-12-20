@@ -1636,6 +1636,14 @@ async function taxiRide(p){if(!p.wp.includes('Taxichauffeur')||p.pos<1||p.pos>16
   pay(p,null,1000);log(`🚕 Taxichauffeur ${p.name} rijdt naar Checkpoint ${to} (€1K)`);
   if(pas){const a=pay(pas,p,1000);log(`🚕 ${pas.name} rijdt mee en betaalt ${eur(a)} aan ${p.name}`);fxAt(p,'up')}
   await jump(p,to,900);if(pas)await jump(pas,to,900);if(pas){const sa=p.shield,sb=pas.shield;p.shield=Math.max(sa,1);pas.shield=Math.max(sb,1);await landEffect(p,true);await landEffect(pas,true);p.shield=sa;pas.shield=sb}else await landEffect(p,true);updateCards()}
+async function swimTurn(p){if(!p.wp.includes('Zwemmer')||p.out||p.loc||p.pos<1||p.pos>164||p.swR===round)return;
+  const free=GENS.filter(g=>genOwner[g]===undefined||genOwner[g]===P.indexOf(p));if(!free.length)return;
+  let g=null;if(p.human){const o=free.slice(0,3),r=await ask('🏊 Zwemmer','Je mag 1x per ronde gratis naar een generator zwemmen (voorstel).',[...o.map(x=>'🏊 '+x),'Nee']);if(r>=o.length||r<0)return;g=o[r]}else{if(Math.random()>.35)return;g=pick(free)}
+  p.swR=round;log(`🏊 Zwemmer ${p.name} zwemt gratis naar ${g}`);await sailTo(p,g,0);updateCards()}
+async function heliTurn(p){if(!p.wp.includes('Piloot')||p.out||p.loc||p.pos<1||p.pos>164||p.heliR===round||p.money<4000)return;
+  const to=CPS.find(c=>c>p.pos);if(to===undefined)return;const free=!p.heliFree;
+  if(p.human){const r=await ask('🚁 Helikopter',`Vlieg naar het Checkpoint op vakje ${to} voor ${free?'<b>gratis</b> (eerste keer)':'€2K'}. (voorstel)`,['🚁 Vliegen','Nee']);if(r!==0)return}else if(Math.random()>.4)return;
+  p.heliR=round;p.heliFree=true;if(!free)pay(p,null,2000);log(`🚁 Piloot ${p.name} vliegt naar Checkpoint ${to}${free?' (gratis)':' (€2K)'}`);fxAt(p,'up');await jump(p,to,900);await landEffect(p,true);updateCards()}
 const FISHT=new Set(['lucky','bless','grab1','grab2','grab3']);
 async function fishTurn(p){if(!p.wp.includes('Visser')||!p.items.includes('Vishengel 🎣')||p.pos<1||p.pos>164||p.out)return;
   if(p.fishR!==round){p.fishR=round;p.fishAt=[]}
@@ -1654,7 +1662,7 @@ async function playTurn(p){
   if(round===1)p.shield=Math.max(p.shield,1);
   if(p.sp!==undefined){await spaceTurn(p);return}
   p.st.alive++;let n=0;{const vi=p.items.indexOf('Vishengel 🎣');if(p.wp.includes('Visser')){if(vi<0&&p.items.length<5){p.items.push('Vishengel 🎣');log(`🎣 Visser ${p.name} krijgt een Vishengel`)}}else if(vi>=0)p.items.splice(vi,1)}if(p.wp.includes('Sprinter')&&!p.out){p.tsExtra=true;log(`🏃 Sprinter ${p.name} mag deze ronde 2x gooien`)}
-  if(!p.human||p.wp.includes('Taxichauffeur'))await taxiRide(p);await fishTurn(p);
+  if(!p.human||p.wp.includes('Taxichauffeur'))await taxiRide(p);await fishTurn(p);await swimTurn(p);await heliTurn(p);
   do{p.extra=false;
     if(p.human){say(`<b style="color:${p.color}">${p.name}</b>, jij bent!<br>GOOI of gebruik een item.`);await waitRoll(p);if(p.sp!==undefined)return}
     else{say(`🤖 <b style="color:${p.color}">${p.name}</b> denkt na...`);await sleep(700);await botItems(p)}
@@ -1795,7 +1803,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;if(!d.werkpassen.some(w=>w[
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797744546';
+const BUILD='1797744613';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
