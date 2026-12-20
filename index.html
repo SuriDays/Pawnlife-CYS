@@ -241,6 +241,7 @@ const EVC={launch:'#ff9100',grab1:'#ffd600',grab2:'#ffd600',grab3:'#ffd600',luck
 const TCOL={launch:'#ff9100',start:'#4fc23a',leeg:'#a8a8a0',grab1:'#d9b53a',grab2:'#d9b53a',grab3:'#d9b53a',lucky:'#5ec06a',bless:'#f5c542',tele:'#6a2fbd',bank:'#bfc7cf',bbegin:'#9b6b3c',bend:'#9b6b3c',deur:'#d86a5a',deurpost:'#b63a3a',jailbtn:'#b02a2a',gevangenis:'#6a6a70',casino:'#a82a8a',comeet:'#e8651a',temple:'#d8c38a',dpb:'#7a2fd0',hotel:'#4a90d9',rps:'#e03a3a',golem:'#8a8f8a',check:'#27b6a8',hosp:'#f4f4f4'};
 function tileOf(id){if(LAUNCH.has(id))return{t:'launch',d:''};if(id>=1&&id<=165){const r=DATA.ring[id-1];return{t:r[0],d:r[1]}}if(id>=166){const r=DATA.lane[id];return{t:r[0],d:r[1]}}return{t:'start0',d:''}}
 const ZONEPRICE=n=>({'Dark Purple Zone':3000,'Tree House':3000,'Mansion':5000,'Kasteel':5000,'Temple':5000,'Roze Zone':4000,'Gold Cream Zone':4000,'K-Zone':4000}[n]||2000);
+const OWNF={'PotionLab':5,'Ability Store':2,'Property Shop':2};
 const EIGSTART={'Deurwaarder':1500,'Black Smith':1500,'Casino':1500,'Gevangenis':4000,'Teleport':1500,'Save Zone':2000,'Begraafplaats':1000,'Ziekenhuis':2000,'Checkpointstation':3000,'PotionLab':5000,'Ability Store':5000,'Bank':5000,'Property Shop':5000,'Brug':1500,'Arbeidsmarkt':2000,'Animal Care':1000,'Stadshuis':2000,'Gym':1500,'Restaurant':2000};
 const ZRENT=n=>/^(Dark Purple Zone|Tree House)$/.test(n)?1000:/^(Mansion|Temple|Kasteel)$/.test(n)?2000:500,ZMAX=n=>/^(Dark Purple Zone|Tree House|Mansion|Temple|Kasteel)$/.test(n)?4:5;
 const zoneFee=(n,owner)=>{let f=ZRENT(n);const ids=DATA.zones[n]||[];if(owner!==undefined&&ids.length&&ids.every(i=>zoneOwner[i]===owner))f*=2;return f};
@@ -999,7 +1000,7 @@ const CATI={'Geld':'💰','Reis / teleport':'🧭','Werkpas / rol':'💼','Zone 
 const CATC={'Geld':'#ffe58a','Reis / teleport':'#b9e3ff','Werkpas / rol':'#c9f0c0','Zone / eigendom':'#ffd0a8','Item / RP':'#d8c4ff','Overig':'#dcdcdc','Gevangenis':'#c8c8d0','Dood / gevaar':'#ff9a9a','Iedereen':'#ffc8ee','Beweging':'#bff0e8','Ability':'#fff0a0'};
 function wpick(arr){let s=0;arr.forEach(a=>s+=a[2]);let r=Math.random()*s;for(const a of arr){r-=a[2];if(r<=0)return a}return arr[arr.length-1]}
 async function spinWheel(p,wname,depth=0){
-  p.st.spins++;
+  p.st.spins++;if(/^Big Money Lottery/.test(wname)){const co=eigOwner['Casino'];if(co!==undefined&&P[co]&&P[co]!==p){gain(P[co],1000);P[co].st.eigInc+=1000;log(`🎰 ${P[co].name} (eigenaar Casino) krijgt €1K van de BigMoneyLottery`)}}
   const arr=DATA.wheels[wname];if(!arr||!arr.length){log(`(wiel ${wname} niet gevonden)`);return}
   const res=wpick(arr);const strip=[];const N=34,FIN=28;for(let i=0;i<N;i++)strip.push(i===FIN?res:wpick(arr));
   const card=(a)=>`<div class="rc" style="background:${CATC[a[1]]||'#ddd'}"><b>${CATI[a[1]]||'❓'}</b>${String(a[0]).replace(/^#\d+\s*/,'').slice(0,34)}</div>`;
@@ -1243,7 +1244,7 @@ async function toHospital(p){if(cityOn('peace')){return}if(p.hosp>0){await die(p
   p.bed=bed;p.hosp=p.items.includes('Grand Priest')?1:3;p.skip=1;p.shield=2;
   try{await jump(p,179,800)}catch(e){}
   floatTxt(p,fee?'🏥 kamer '+eur(fee):'🏥 eigenaarskamer','#fff');log(`🏥 ${p.name} ligt in het Ziekenhuis (${bed===8?'eigenaarskamer, gratis':'kamer '+eur(fee)+' betaald'}), ❌ 2 beurten, loopt daarna via vakje 179 de Brug op`)}
-async function toJail(p){if(p.items.includes('Vrijkaart Gevangenis')){p.items.splice(p.items.indexOf('Vrijkaart Gevangenis'),1);log(`🎫 ${p.name} gebruikt vrijkaart`);return}if(eigOwner['Politiebureau']!==undefined&&P[eigOwner['Politiebureau']]!==p){gain(P[eigOwner['Politiebureau']],1000);P[eigOwner['Politiebureau']].st.eigInc+=1000}await jump(p,138,700);p.jail=2;p.skip=1;sBad();floatTxt(p,'⛓️ Gevangenis','#ccc');log(`⛓️ ${p.name} zit in de Gevangenis (2 beurten, of borg €2K)`);P.forEach(q=>{if(q!==p)['FBI','Rechter','Politieman','Beveiliging','Advocaat'].forEach(w=>{if(q.wp.includes(w)){const a=({FBI:4000,Rechter:3000,Politieman:1000,Beveiliging:1000,Advocaat:2000})[w];gain(q,a);q.st.eigInc+=a;log(`💼 ${w} ${q.name}: +${eur(a)} (${p.name} in de gevangenis)`)}})})}
+async function toJail(p){if(p.items.includes('Vrijkaart Gevangenis')){p.items.splice(p.items.indexOf('Vrijkaart Gevangenis'),1);log(`🎫 ${p.name} gebruikt vrijkaart`);return}{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],4000);P[jo].st.eigInc+=4000;log(`⛓️ ${P[jo].name} (eigenaar Gevangenis) krijgt €4K van de Externe Bank`)}}await jump(p,138,700);p.jail=2;p.skip=1;sBad();floatTxt(p,'⛓️ Gevangenis','#ccc');log(`⛓️ ${p.name} zit in de Gevangenis (2 beurten, of borg €2K)`);P.forEach(q=>{if(q!==p)['FBI','Rechter','Politieman','Beveiliging','Advocaat'].forEach(w=>{if(q.wp.includes(w)){const a=({FBI:4000,Rechter:3000,Politieman:1000,Beveiliging:1000,Advocaat:2000})[w];gain(q,a);q.st.eigInc+=a;log(`💼 ${w} ${q.name}: +${eur(a)} (${p.name} in de gevangenis)`)}})})}
 async function comeet(p){const ri=p.items.indexOf('Reverse Playcard');if(ri>=0){p.items.splice(ri,1);floatTxt(p,'Reverse Playcard!','#fff3a0');log(`🔄 ${p.name} ontwijkt Comeet met Reverse Playcard`);return}
   floatTxt(p,'☄️ COMEET','#ff8a3a');try{fxAt(p,'meteor')}catch(e){}await sleep(900);sBad();log(`☄️ ${p.name} raakt de Comeet: alles kwijt behalve RP`);await die(p,'Comeet')}
 async function heist(p){if(cityOn('kluis')){log('🔒 Gesloten Kluizen: geen heist');return}wpGain('Journalist',2000,'Bank Heist',null);modal(`<h2>🏦 BANK HEIST</h2><p>${p.name} probeert de Interne Bank (${eur(intBank)}) te beroven...</p><p id="hr">🎲</p>`);await sleep(900);const a=d6()+d6();$('#hr').innerHTML=`Je gooit <b>${a}</b> (9 of meer = gelukt)`;await sleep(900);
@@ -1309,6 +1310,7 @@ async function shopMenu(p,shop){
     if(o.k==='sp'){payExt(p,o.price);if(o.n==='suit')p.suit=true;if(o.n==='ticket')p.ticket=true;if(o.n==='ufo')p.ufo=true;if(o.n==='fuel')p.fuel=(p.fuel||0)+3;sCoin();log(`🚀 ${p.name} koopt ${o.l.split(' · ')[0]}`);updateCards();continue}
     if(shop==='RPS Shop'&&p.wp.includes('RPS Worker')&&o.row&&o.price<o.row[2])p.rpsR=round;
     {const WK={'Property Shop':'Makelaar','PotionLab':'Professor','RPS Shop':'RPS Worker','Ability Store':'Ability store worker','Black Smith':'Black Smith (werkpas)'};if(WK[shop]&&o.price>=1000)wpGain(WK[shop],500,shop,p)}
+    if(OWNF[shop]&&eigOwner[shop]===P.indexOf(p)&&o.price>0&&o.k!=='heal'&&o.k!=='bail'){const u=(p.ofree=p.ofree||{});if((u[shop]||0)<OWNF[shop]){u[shop]=(u[shop]||0)+1;o.price=0;log(`🎁 ${p.name} pakt gratis als eigenaar van ${shop} (${u[shop]}/${OWNF[shop]})`)}}
     if(o.k==='heal'||o.k==='bail'){payTo(p,o.k==='heal'?'Ziekenhuis':'Borgkantoor',o.price)}else pay(p,null,o.price);extBank+=0;sCoin();
     if(o.k==='wp'&&wpTaken(o.n,p)){log(`💼 ${o.n} is al van iemand anders`)}else if(o.k==='wp'){wpGain('Arbeidsmarkt eigenaar',500,'werkpas gekocht',p);if(p.wp.length>=2)p.wp.shift();p.wp.push(o.n);if(o.n==='Dief'&&!p.weapons.includes('Pistool'))p.weapons.push('Pistool');if(o.n==='Soldaat'&&!p.weapons.includes('Sniper'))p.weapons.push('Sniper');if(o.n==='Straatpas'&&!p.weapons.includes('Pistool'))p.weapons.push('Pistool');log(`💼 ${p.name} koopt werkpas ${o.n}`)}
     else if(o.k==='zone'){const id=freeZone(o.n);claim(p,id);makelaarBonus(p,id);log(`🏠 ${p.name} koopt ${o.n} (vakje ${id}) via Property Shop`)}
@@ -1477,9 +1479,10 @@ async function visitShopHere(p,shop){await visitShop(p,shop,0)}
 async function heistAsk(p){if(DDN()==='Middag'){log('☀️ Middag: er is geen Bank Heist mogelijk');return}let go=true;if(p.human)go=(await ask('🏦 Bank',`De Interne Bank heeft <b>${eur(intBank)}</b>. Probeer een Bank Heist (gooi 9+, anders de gevangenis)?`,['🏦 Beroof de bank','Laat maar']))===0;else go=intBank>15000;if(go)await heist(p)}
 const TELE=[['PotionLab',2000],['Black Smith',2000],['Ability Store',2000],['RPS Shop',5000],['Arbeidsmarkt',2000],['Property Shop',2000],['Ziekenhuis',2000],['Ruimteshop',2000],['Arena',2000],['Gym',2000]];
 async function teleMenu(p){
+  const own=eigOwner['Teleport']===P.indexOf(p);if(p.teleR!==round){p.teleR=round;p.teleC=0}if(p.teleC>=(own?2:1)){floatTxt(p,'Teleport al gebruikt deze ronde','#fff');log(`🌀 ${p.name} heeft Teleport al ${own?'2x':'1x'} gebruikt deze ronde`);return}
   let ch=-1;if(p.human){const opts=TELE.map(t=>({l:`${t[0]} · ${eur(t[1])}`,dis:p.money<t[1]}));ch=await menu('🌀 Teleport spot',`Reis naar een winkel in Haven-stad. Je komt na je bezoek terug op dit vakje. Je hebt ${eur(p.money)}.`,opts)}
   else{const want=p.money>12000?pick(TELE.filter(t=>['Black Smith','PotionLab','RPS Shop','Property Shop','Arbeidsmarkt'].includes(t[0]))):p.hosp?TELE[6]:null;ch=want?TELE.indexOf(want):-1;if(want&&p.money<want[1]+3000)ch=-1}
-  if(ch>=0){const t=TELE[ch];await visitShop(p,t[0],t[1])}}
+  if(ch>=0){const t=TELE[ch];p.teleC++;const ow=eigOwner['Teleport'];await visitShop(p,t[0],own?0:t[1]);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2))}}
 async function bridgeMenu(p,id){
   const L=BRUGBEGIN[id];let ch=-1;const free=p.wp.includes('Brugwacht');
   const ships=Object.entries(DATA.ship);
@@ -1686,7 +1689,7 @@ async function playTurn(p){
   if(p.out)return;
   if(p.wp.includes('Verkeersregelaar')&&p.pos>=1&&p.pos<=160){const cid=p.pos+1+rnd(5);Object.keys(cones).forEach(k=>{if(cones[k].o===P.indexOf(p))delete cones[k]});cones[cid]={o:P.indexOf(p),r:round};log(`🔶 ${p.name} (Verkeersregelaar) zet een pion op vakje ${cid}`)}
   focus=p;updateCards();
-  if(p.jail>0){p.jail--;if(p.money>=2000&&p.jail===1&&!p.human){pay(p,null,2000);p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}}
+  if(p.jail>0){{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],2000);P[jo].st.eigInc+=2000}}p.jail--;if(p.money>=2000&&p.jail===1&&!p.human){pay(p,null,2000);p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}}
   if(p.skip>0){p.skip--;if(p.skip<=0){if(p.bed){log(`🚪 ${p.name} loopt het Ziekenhuis uit (vakje 179): kamer vrij, de rest schuift door`);bedFree(p)}p.grave=false}say(`💤 ${p.name} slaat een beurt over`);log(`💤 ${p.name} slaat een beurt over`);await sleep(1000);if(p.hosp>0&&p.skip<=0)p.hosp--;return}
   if(p.shield>0)p.shield--;if(p.hosp>0&&Math.random()<.34)p.hosp--;
   if(round===1)p.shield=Math.max(p.shield,1);
@@ -1833,7 +1836,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;if(!d.prijzen.some(r=>r[1]=
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797784474';
+const BUILD='1797784567';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
