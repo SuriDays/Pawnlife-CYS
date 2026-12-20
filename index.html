@@ -1452,7 +1452,7 @@ async function landEffect(p,teleported){
     case 'rps':await visitShopHere(p,'RPS Shop');break;
     case 'golem':break;
   }
-  const gl=golems.find(g=>g.pos===id);if(gl)await golemFight(p,gl);
+  const gl=golems.find(g=>g.pos===id);if(gl)await golemFight(p,gl);else if((id===232||id===233)&&!p.out)await golemActivate(p);
   updateCards();await sleep(250)}
 async function visitShopHere(p,shop){await visitShop(p,shop,0)}
 async function heistAsk(p){if(DDN()==='Middag'){log('☀️ Middag: er is geen Bank Heist mogelijk');return}let go=true;if(p.human)go=(await ask('🏦 Bank',`De Interne Bank heeft <b>${eur(intBank)}</b>. Probeer een Bank Heist (gooi 9+, anders de gevangenis)?`,['🏦 Beroof de bank','Laat maar']))===0;else go=intBank>15000;if(go)await heist(p)}
@@ -1473,12 +1473,19 @@ async function bridgeMenu(p,id){
 async function golemFight(p,g){
   modal(`<h2>🗿 GOLEM!</h2><p id="gr">${p.name} komt oog in oog met een Golem...</p>`);sBad();await sleep(900);
   const a=d6()+d6()+weaponBonus(p),b=d6()+d6();$('#gr').innerHTML+=`<br>${p.name}: <b>${a}</b> &nbsp; Golem: <b>${b}</b>`;await sleep(1000);
-  if(a>b||(a===b&&gpOf(p)>0)){const k=50000;gain(p,k);addKill(p,1);p.st.golemK++;if(round>=5)p.bp+=0;g.pos=232;g.wait=1;$('#gr').innerHTML+=`<br>🏆 Golem verslagen! +${eur(k)}`;sWin();floatTxt(p,'Golem kill +€50K','#ffd23f');log(`🗿 ${p.name} verslaat een Golem: +€50K`);await sleep(1300);hide()}
+  if(a>b||(a===b&&gpOf(p)>0)){const k=50000;gain(p,k);addKill(p,1);p.st.golemK++;if(round>=5)p.bp+=0;g.pos=232;g.stad=false;g.wait=1;$('#gr').innerHTML+=`<br>🏆 Golem verslagen! +${eur(k)}`;sWin();floatTxt(p,'Golem kill +€50K','#ffd23f');log(`🗿 ${p.name} verslaat een Golem: +€50K`);await sleep(1300);hide()}
   else{$('#gr').innerHTML+='<br>💀 De Golem verplettert je!';await sleep(1100);hide();await die(p,'Golem')}}
+async function moveGolem(g,depth=0){
+  const lane=LANES.C;let steps,dbl=false;
+  if(g.stad){const ds=[...Array(5)].map(d6);steps=ds.reduce((x,y)=>x+y,0);const np=g.pos+steps;if(np>164){g.stad=false;g.pos=232;log('🗿 Een Golem loopt terug de Brug op')}else g.pos=np}
+  else{const x=d6(),y=d6();steps=x+y;dbl=x===y;let i=lane.indexOf(g.pos);if(i<0)i=0;i+=steps;if(i>=lane.length){g.stad=true;g.pos=Math.max(1,i-lane.length+1);log('🗿 Een Golem loopt de Stad in (5 dobbelstenen)')}else g.pos=lane[i]}
+  const victim=P.find(p=>p.pos===g.pos&&!p.out&&!p.loc&&!p.jail);if(victim){focus=victim;await golemFight(victim,g);return}
+  if(dbl&&depth<2){log('🗿 Golem gooit dubbel op de Brug: extra beurt');await moveGolem(g,depth+1)}}
 async function golemsMove(){
   if(round<5)return;if(!golems.length)golems=[{pos:234,wait:0},{pos:235,wait:0}];
-  for(const g of golems){if(g.wait>0){g.wait--;continue}const lane=LANES.C;let i=lane.indexOf(g.pos);if(i<0)i=0;const steps=d6()+d6();i=(i+steps)%lane.length;g.pos=lane[i];
-    const victim=P.find(p=>p.pos===g.pos&&!p.out&&!p.loc);if(victim){focus=victim;await golemFight(victim,g)}}}
+  for(const g of golems){if(g.wait>0){g.wait--;continue}await moveGolem(g)}}
+async function golemActivate(p){if(round<5||!golems.length)return;const idle=golems.filter(g=>g.wait>0);if(!idle.length)return;
+  log(`🗿 ${p.name} landt op een Golem-startplek en activeert de Golems (voorstel)`);floatTxt(p,'🗿 Golems actief','#ffb86a');idle.forEach(g=>g.wait=0);for(const g of idle)await moveGolem(g)}
 function spawnCrates(){const leeg=[];for(let i=1;i<=165;i++)if(tileOf(i).t==='leeg'&&!spawns[i])leeg.push(i);for(let k=0;k<3&&leeg.length;k++){const id=leeg.splice(rnd(leeg.length),1)[0];spawns[id]=1}log('📦 Er verschijnen 3 Random Spawn-blokken op het bord!')}
 /* ===== items gebruiken ===== */
 async function useItem(p,i){
@@ -1803,7 +1810,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;if(!d.werkpassen.some(w=>w[
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797744613';
+const BUILD='1797744705';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
