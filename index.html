@@ -1898,6 +1898,7 @@ async function spaceTurn(p){
     let dir=1;if(p.human)dir=(await ask('Richting','Welke kant op?',['➡️ Rechtsom','⬅️ Linksom']))===0?1:-1;else dir=Math.random()<.5?1:-1;
     for(let s=0;s<k;s++){p.sp=(p.sp+dir+40)%40;const c=SPN[p.sp];await moveTween(p,p.d.x,p.d.y,c[0],c[1],200,10);sStep()}
     if(p.sp%5===0)await onPlanet(p,p.sp);else{await spinWheel(p,'Space Event')}
+    if(p.human&&!p.out&&p.sp!==undefined)await actionMenu(p);
     if(p.spExtra&&p.sp!==undefined&&p.loc==='space'){p.spExtra=false;again=true}
   }
   p.spExtra=false}
@@ -1972,10 +1973,10 @@ async function actionMenu(p){
   await sellIdle();
   for(let g=0;g<12&&!p.out&&!over;g++){
     const rows=zoneRows(p),canUp=rows.length>0&&rows.some(r=>r.lv<r.mx&&p.money>=upCost(p,r.lv));
-    const gi=p.items.indexOf('Granaat 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotR!==round;
+    const gi=p.items.indexOf('Granaat 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotR!==round&&p.sp===undefined;
     const abs=[...new Set(p.items.filter(i=>ABUSE[i]&&!ABUSE[i].passive))];
     const veh=[...new Set(p.items.filter(i=>i==='Car'||i==='Brandweerauto'))];const heli=p.wp.includes('Piloot')&&p.heliR!==round&&p.pos>=1&&p.pos<=164&&p.money>=2000;
-    const opts=[{l:'⬆️ Upgraden'+(canUp?'':' (niets te upgraden)'),dis:!canUp},{l:'🔫 Wapens gebruiken'+(canShoot?'':' (geen wapen/kogels of al geschoten)'),dis:!canShoot},{l:'🧙 Abilities gebruiken'+(abs.length?'':' (geen)'),dis:!abs.length},{l:'🚗 Voertuigen gebruiken'+((veh.length||heli)?'':' (geen)'),dis:!(veh.length||heli)},{l:'✅ Klaar, beurt afronden'}];
+    const opts=[{l:'⬆️ Upgraden'+(canUp?'':' (niets te upgraden)'),dis:!canUp},{l:'🔫 Wapens gebruiken'+(canShoot?'':' (geen wapen/kogels, al geschoten of in de ruimte)'),dis:!canShoot},{l:'🧙 Abilities gebruiken'+(abs.length?'':' (geen)'),dis:!abs.length},{l:'🚗 Voertuigen gebruiken'+((veh.length||heli)?'':' (geen)'),dis:!(veh.length||heli)},{l:'✅ Klaar, beurt afronden'}];
     const i=await menu('🎯 Wat doe je nu?',`Je staat op vakje ${p.pos}. Je hebt ${eur(p.money)}. Kies een actie (of rond af).`,opts);
     if(i<0||i===4)return;
     if(i===0)await upgradeFlow(p);
@@ -2210,7 +2211,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797855474';
+const BUILD='1797856107';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
