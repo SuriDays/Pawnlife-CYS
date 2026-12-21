@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797890481';
+const BUILD='1797892760';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2624,6 +2624,13 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v187: Dier-acties (voorstel van Claude 24 okt, nog niet door Ricky bevestigd): 1 per beurt Patrouille/Jagen/Bewaken/Verkennen/Rust; Veteraan na 3 gewonnen gevechten (+1 GP, max 3); Bang na 2 verloren op rij (1 ronde -1 GP) ===== */
+const DACT=[['🐾 Patrouille','+€300 per dier'],['🎯 Jagen','+1 op je volgende gevechtsworp'],['🛡️ Bewaken','+1 Guard Point tot je volgende beurt'],['🔭 Verkennen','+€500 buit van het veld'],['😴 Rust','gratis genezen uit 🏥']];
+{const _pda=playTurn;playTurn=async function(p){if((p.dieren||[]).length&&!p.out&&round>0){let k=-1;if(p.human){try{k=await ask('🐾 Dier-actie','Kies 1 actie voor je dieren (alles is voorstel):',[...DACT.map(a=>a[0]+' – '+a[1]),'Niets doen'])}catch(e){}}else k=Math.floor(Math.random()*5);if(k>=0&&k<5){const n=p.dieren.length;if(k===0){gain(p,300*n)}else if(k===1){p.jag=round}else if(k===2){p.guard=round}else if(k===3){gain(p,500)}else{if(p.hosp>0){p.hosp=0;log(`😴 ${p.name}: dier-rust, genezen uit 🏥`)}}log(`🐾 ${p.name}: ${DACT[k][0]}`)}}return _pda.apply(this,arguments)}}
+{const _wb=weaponBonus0;weaponBonus0=function(p){let b=_wb.apply(this,arguments);if(p.jag===round)b+=1;return b}}
+{const _gdd=gpOf;gpOf=function(p){let v=_gdd.apply(this,arguments);if(p.guard===round||p.guard===round-1)v=Math.min(3,v+1);if(p.vet)v=Math.min(3,v+1);if(p.bang&&p.bang>=round)v=Math.max(0,v-1);return v}}
+{const _fdv=fight;fight=async function(a,b,why){const sn=q=>(q.st.deaths||0)+(q.st.hosp||0);const A=sn(a),B=sn(b);const r=await _fdv.apply(this,arguments);try{[[a,b,A,B],[b,a,B,A]].forEach(([x,y,sx,sy])=>{if(!(x.dieren||[]).length)return;if(sn(y)>sy&&sn(x)===sx){x.dwin=(x.dwin||0)+1;x.dlose=0;if(x.dwin>=3&&!x.vet){x.vet=true;log(`🎖️ ${x.name}: de dieren worden Veteraan (+1 GP, max 3)`)}}else if(sn(x)>sx&&sn(y)===sy){x.dlose=(x.dlose||0)+1;x.dwin=0;if(x.dlose>=2){x.bang=round+1;x.dlose=0;log(`😨 ${x.name}: de dieren zijn Bang (1 ronde -1 GP)`)}}})}catch(e){}return r}}
 
 /* ===== v186: Bank-hack event (1 ronde: eerste bezoeker pakt de hele Interne Bank, geen heist-battle; Interne Bank = voorstel) + Bankpas (Stadshuis €5K; voorstel-voordeel: bij dood blijft de helft van je geld) ===== */
 let HACK=null;
