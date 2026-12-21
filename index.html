@@ -1103,8 +1103,8 @@ async function destMove(p,text){
   if(dest===-2){await toHospital(p);return'naar het ziekenhuis'}
   if(dest===-3){await toJail(p);return'naar de gevangenis'}
   if(dest===null){return'(bestemming nog niet gedigitaliseerd)'}
-  if(dest>=1&&dest<=165&&p.pos>=1&&p.pos<=165&&dest<=p.pos){let st=0,c=p.pos;do{c=nextNode(c);st++}while(c!==dest&&st<400);log(`🔄 ${p.name} is er al voorbij: een hele ronde naar vakje ${dest}, over Start (net als Monopoly)`);await moveBy(p,st);if(!p.out)await landEffect(p,true);return'hele ronde naar vakje '+dest+' (over Start)'}
-  await jump(p,dest,900);await landEffect(p,true);return'verplaatst naar vakje '+dest
+  if(dest>=1&&dest<=165&&p.pos>=1&&p.pos<=165&&dest<=p.pos){log(`🔄 ${p.name} is er al voorbij: teleport een hele ronde naar vakje ${dest} en gaat over Start (net als Monopoly)`);p.rounds++;p.st.laps++;await overStart(p,false);if(p.out)return'uitgeschakeld'}
+  await jump(p,dest,550);await landEffect(p,true);return'geteleporteerd naar vakje '+dest
 }
 const SPECW=['Atoombom (zones)','Ga naar eigendom','Werkpas Event','Stadsoordeel','Can You Survive?? Game-Modes','Dark Purple Game Modes','Start-dag','Partner-karakter','Opdracht (partner)','Block Rain (Blocks)'];
 async function applyOutcome(p,text,cat,depth){
@@ -2107,7 +2107,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797853300';
+const BUILD='1797853338';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
