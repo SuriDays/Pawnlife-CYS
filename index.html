@@ -1519,12 +1519,12 @@ async function landEffect(p,teleported){
   updateCards();await sleep(250)}
 async function visitShopHere(p,shop){await visitShop(p,shop,0)}
 async function heistAsk(p){if(DDN()==='Middag'){log('☀️ Middag: er is geen Bank Heist mogelijk');return}let go=true;if(p.human)go=(await ask('🏦 Bank',`De Interne Bank heeft <b>${eur(intBank)}</b>. Probeer een Bank Heist (gooi 9+, anders de gevangenis)?`,['🏦 Beroof de bank','Laat maar']))===0;else go=intBank>15000;if(go)await heist(p)}
-const TELE=[['PotionLab',2000],['Black Smith',2000],['Ability Store',2000],['RPS Shop',5000],['Arbeidsmarkt',2000],['Property Shop',2000],['Ziekenhuis',2000],['Ruimteshop',2000],['Arena',2000],['Gym',2000]];
+const TELE=[['PotionLab',2000],['Black Smith',2000],['Ability Store',2000],['RPS Shop',5000],['Arbeidsmarkt',2000],['Property Shop',2000],['Ziekenhuis',2000],['Ruimteshop',2000],['Arena',2000],['Gym',2000],['Bank',5000],['Casino',2000]];
 async function teleMenu(p){
   const own=eigOwner['Teleport']===P.indexOf(p);if(p.teleR!==round){p.teleR=round;p.teleC=0}if(p.teleC>=(own?2:1)){floatTxt(p,'Teleport al gebruikt deze ronde','#fff');log(`🌀 ${p.name} heeft Teleport al ${own?'2x':'1x'} gebruikt deze ronde`);return}
   let ch=-1;if(p.human){const opts=TELE.map(t=>({l:`${t[0]} · ${eur(t[1])}`,dis:p.money<t[1]}));ch=await menu('🌀 Teleport spot',`Reis naar een winkel in Haven-stad. Je komt na je bezoek terug op dit vakje. Je hebt ${eur(p.money)}.`,opts)}
   else{const want=p.money>12000?pick(TELE.filter(t=>['Black Smith','PotionLab','RPS Shop','Property Shop','Arbeidsmarkt'].includes(t[0]))):p.hosp?TELE[6]:null;ch=want?TELE.indexOf(want):-1;if(want&&p.money<want[1]+3000)ch=-1}
-  if(ch>=0){const t=TELE[ch];p.teleC++;const ow=eigOwner['Teleport'];await visitShop(p,t[0],own?0:t[1]);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2))}}
+  if(ch>=0){const t=TELE[ch];p.teleC++;const ow=eigOwner['Teleport'];if(t[0]==='Casino'||t[0]==='Bank'){const fee=own?0:t[1];if(fee&&p.money<fee)return;if(fee)pay(p,null,fee);log(`🌀 ${p.name} teleporteert naar de ${t[0]}`);if(t[0]==='Casino')await casinoGame(p);else{const bo=eigOwner['Bank'];if(bo!==undefined&&P[bo]===p){const g=intBank;if(g>0){intBank=0;p.money+=g;p.st.earned+=g;sCoin();log(`🏦 ${p.name} pakt ${eur(g)} uit de Interne Bank`)}}else await heistAsk(p)}}else await visitShop(p,t[0],own?0:t[1]);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2))}}
 async function bridgeMenu(p,id){
   const L=BRUGBEGIN[id];let ch=-1;const free=p.wp.includes('Brugwacht');
   const ships=Object.entries(DATA.ship);
@@ -1878,7 +1878,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797845719';
+const BUILD='1797845776';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
