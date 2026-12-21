@@ -1250,6 +1250,9 @@ async function applyOutcome2(p,text,cat,depth){const t=text.replace(/^#\d+\s*/,'
   if(/dark purple/.test(low)&&/(your turn|!!!)/.test(low)&&depth<3){await spinWheel(p,'Dark Purple Button (RP Select)',depth+1);return'Dark Purple Button'}
   if(/boxring|boksring/i.test(low)){const o=eigOwner['Boksring'];if(o!==undefined&&o!==me)await eigFx(p,P[o],'Boksring');return'Boksring'}
   if(/activate golems/i.test(low)){golemsOff=false;if(round>=5&&golems.length){for(const g of golems){if(g.wait>0)g.wait=0;await moveGolem(g)}}return'Golems staan AAN en lopen nu'}
+  if(/^everybody is free from ja/i.test(low)){P.forEach(q=>{q.jail=0;q.skip=0});return'iedereen uit de gevangenis (afgekapte tekst, voorstel)'}
+  if(/^if you have a zone you lo/i.test(low)){const my=Object.keys(zoneOwner).filter(i=>zoneOwner[i]===me);my.forEach(i=>{delete zoneOwner[i];delete zoneLvl[i]});return my.length?'zone met upgrades kwijt (afgekapte tekst, voorstel)':'je had geen zone'}
+  if(/^send someone to your z/i.test(low)){const my=Object.keys(zoneOwner).filter(i=>zoneOwner[i]===me).map(Number);const tg=P.filter(q=>q!==p&&!q.out&&q.pos>=1&&q.pos<=165);if(!my.length||!tg.length)return'geen zone of geen speler om te sturen';const v=pick(tg),id=pick(my);log(`📨 ${p.name} stuurt ${v.name} naar ${tileOf(id).d} (afgekapte tekst, voorstel)`);await jump(v,id,900);await landEffect(v,true);return v.name+' gestuurd naar jouw zone'}
   if(/everybody is free from jail|everybody from jail/i.test(low)){P.forEach(q=>{q.jail=0;q.skip=0});return'iedereen uit de gevangenis'}
   if(/death ?battle/i.test(low)){const v=await pickOther(p,'Tegen wie duel je?');if(!v)return'niemand';const a=d6()+d6(),b=d6()+d6();if(a>b){await die(v,'Duel');addKill(p);return`duel ${a}-${b}: ${v.name} dood`}if(b>a){await die(p,'Duel');addKill(v);return`duel ${a}-${b}: jij dood`}return`duel gelijk ${a}-${b}`}
   if(/all cards in game/i.test(low)){live.forEach(q=>giveItem(q,pick(['Skip-Payment Card','Trapcard','Shield','Landmine'])));return'iedereen een random item'}
@@ -1972,7 +1975,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797851443';
+const BUILD='1797851535';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
