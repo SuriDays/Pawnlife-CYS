@@ -102,6 +102,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 .card.act{transform:skewX(-5deg) scale(1.05);border-color:#000;border-left-color:var(--gold);animation:actPulse 1.1s ease-in-out infinite;background:linear-gradient(100deg,rgba(60,48,6,.95),rgba(90,20,10,.92))}
 @keyframes actPulse{50%{box-shadow:0 0 22px var(--gold),inset 0 0 0 2px var(--gold)}}
 #rotFab{position:fixed;right:8px;top:42%;z-index:12;display:none;flex-direction:column;gap:8px}#rotFab button{width:52px;height:52px;font-size:26px;border:3px solid #000;background:rgba(20,20,30,.78);color:#fff;border-radius:50%;box-shadow:0 0 0 2px #ffd23f,0 3px 8px rgba(0,0,0,.6);padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}#rotFab button:active{background:#ffd23f;color:#000}
+#cardsBar{display:flex;gap:6px;align-items:center;margin-bottom:2px;touch-action:none}#cardsBar button,#cardsBar .cbDrag{font-family:'VT323',monospace;font-size:20px;border:3px solid #000;background:rgba(20,20,30,.9);color:#fff;padding:3px 9px;cursor:pointer;line-height:1;-webkit-tap-highlight-color:transparent}#cardsBar .cbDrag{flex:1;text-align:center;cursor:grab;background:linear-gradient(100deg,#2a2a40,#4a1a22);box-shadow:inset 0 0 0 2px #ffd23f;user-select:none}#cardsBar button:active{background:#ffd23f;color:#000}#cardsFab{position:fixed;left:8px;top:46%;z-index:13;width:52px;height:52px;border-radius:50%;border:3px solid #000;background:rgba(20,20,30,.85);color:#fff;font-size:24px;box-shadow:0 0 0 2px #ffd23f;display:none;padding:0}
 #vs{position:fixed;inset:0;z-index:60;display:none;pointer-events:none;overflow:hidden}
 #vs .l,#vs .r{position:absolute;top:0;bottom:0;width:62%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;text-shadow:4px 4px 0 #000;text-align:center;padding:0 4%}
 #vs .l{left:-4%;clip-path:polygon(0 0,100% 0,70% 100%,0 100%);animation:vsL .45s cubic-bezier(.2,1.4,.4,1) both}
@@ -131,7 +132,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 </div>
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
-<div id="vig"></div><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="vs"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
+<div id="vig"></div><button id="cardsFab" title="Spelers tonen">👥</button><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="vs"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
 <div id="setup"><div class="mc">
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Blokkenwereld 2: het echte bord, echte zones, generators, winkels en wielen uit je sheet.</small>
@@ -887,7 +888,7 @@ STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]});
 function saveOn(){try{localStorage.setItem('pl_stats',JSON.stringify(statOn))}catch(e){}}
 function updateCards(){
   const compact=P.length>6;
-  $('#cards').innerHTML=P.map((p,i)=>[p,i]).sort((x,y)=>rkCmp(x[0],y[0])).map(([p,i])=>{const a=aniOf(p.animal);const on=STATS.filter(x=>statOn[x[0]]);
+  $('#cards').innerHTML=(typeof CARDSBAR==='string'?CARDSBAR:'')+P.map((p,i)=>[p,i]).sort((x,y)=>rkCmp(x[0],y[0])).map(([p,i])=>{const a=aniOf(p.animal);const on=STATS.filter(x=>statOn[x[0]]);
     const flags=`${p.avatar?AVATARS[p.avatar][2]:''}${p.skip?' 💤':''}${p.grave?' 💀🪦✖️':''}${p.bed?' 🛏️':''}${p.shield?' ❌':''}${p.hosp?' 🏥':''}${p.jail?' ⛓️':''}${p.schuld>0?' 💸':''}`;
     const rk=[...P].sort((x,y)=>rkCmp(x,y)).indexOf(p)+1;const core=`<div class="st big"><b class="rk">#${rk}</b> ${P.length>1&&motm()===p?'⭐MVP ':''}<span title="Rating" style="color:#ffd23f">★${liveRating(p).toFixed(1)}</span> 💰${eur(p.money)} 💎${eur(rpTotal(p))}${p.stars?' ⭐'+p.stars:''}</div><div class="st">⚔️${p.kills} 💀${p.st.deaths} 🏥${p.st.hosp} · 🏠${nZ(p)} ⚡${nG(p)} 🏢${nE(p)} · 🎒${p.items.length} 🔫${p.weapons.length}${p.bp?' · BP'+p.bp:''}</div>${p.wp.length?'<div class="st wpl">'+wpChips(p)+'</div>':''}`;
     const lines=core+(on.length?'<div class="st">'+on.filter(x=>x[0]!=='geld'&&x[0]!=='rp').slice(0,compact?3:40).map(x=>`<span class="chip">${x[5]} ${x[3](p)}</span>`).join(' ')+'</div>':'');
@@ -2106,7 +2107,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797853096';
+const BUILD='1797853300';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2119,7 +2120,7 @@ const BUILD='1797853096';
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Kaart aan/uit';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
-  const c=document.createElement('button');c.className='btn';c.id='cardsMB';c.textContent='👥 Spelers aan/uit';c.onclick=()=>{const k=$('#cards');k.style.display=k.style.display==='none'?'':'none'};P_.appendChild(c);
+  const c=document.createElement('button');c.className='btn';c.id='cardsMB';c.textContent='👥 Spelers aan/uit';c.onclick=()=>hideCards(!CPOS.hidden);P_.appendChild(c);
   const u=document.createElement('button');u.className='btn';u.id='upMB';u.textContent='🏗️ Zones upgraden';u.onclick=()=>{P_.style.display='none';$('#upBtn').click()};P_.appendChild(u);const sh=document.createElement('button');sh.className='btn';sh.id='shMB';sh.textContent='🛒 Winkels';sh.onclick=()=>{P_.style.display='none';$('#shBtn').click()};P_.appendChild(sh)}
  // rest in menu
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
@@ -2188,6 +2189,19 @@ function openBoss(){const L=BOSSLOG,esc=x=>String(x).replace(/[<>&]/g,'');const 
 {const b=document.createElement('button');b.className='btn';b.id='bbB';b.textContent='👑 BOSS BATTLES';const mp=document.getElementById('menuP');const first=mp?[...mp.querySelectorAll('button')][0]:null;if(mp)mp.insertBefore(b,first);else $('#ctl').appendChild(b);b.onclick=()=>{openBoss();const m2=document.getElementById('menuP');if(m2)m2.style.display='none'}}
 {const b=document.createElement('button');b.className='btn';b.id='arB';b.textContent='📚 SHEET-ARCHIEF';const mp=document.getElementById('menuP');const first=mp?[...mp.querySelectorAll('button')][0]:null;if(mp)mp.insertBefore(b,first);else $('#ctl').appendChild(b);b.onclick=()=>{openArchief();const m2=document.getElementById('menuP');if(m2)m2.style.display='none'}}
 
+
+/* ===== spelers-paneel verschuiven en weghalen (v123) ===== */
+const CARDSBAR='<div id="cardsBar"><button data-cb="l" title="Naar links">◀</button><div class="cbDrag" data-cb="drag" title="Sleep het paneel">👥 ↔ sleep</div><button data-cb="r" title="Naar rechts">▶</button><button data-cb="x" title="Paneel weghalen">✕</button></div>';
+let CPOS={dx:0,dy:0,hidden:false};try{CPOS=Object.assign(CPOS,JSON.parse(localStorage.getItem('pl_cardspos')||'{}'))}catch(e){}
+const saveCpos=()=>{try{localStorage.setItem('pl_cardspos',JSON.stringify(CPOS))}catch(e){}};
+function applyCpos(){try{const c=$('#cards');if(!c)return;const w=c.offsetWidth||290;CPOS.dx=Math.max(-8,Math.min(innerWidth-60-10,CPOS.dx));CPOS.dy=Math.max(-120,Math.min(innerHeight-160,CPOS.dy));c.style.left=(10+CPOS.dx)+'px';c.style.marginTop=CPOS.dy+'px';c.style.display=CPOS.hidden?'none':'';const f=$('#cardsFab');if(f)f.style.display=(CPOS.hidden&&started&&!over)?'block':'none'}catch(e){}}
+function hideCards(h){CPOS.hidden=h;saveCpos();applyCpos()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cb]');if(!b)return;const k=b.dataset.cb;if(k==='l'){CPOS.dx-=80;saveCpos();applyCpos();e.stopPropagation()}else if(k==='r'){CPOS.dx+=80;saveCpos();applyCpos();e.stopPropagation()}else if(k==='x'){hideCards(true);e.stopPropagation()}},true);
+$('#cardsFab').onclick=()=>hideCards(false);
+{let dr=null;document.addEventListener('pointerdown',e=>{const d=e.target.closest&&e.target.closest('.cbDrag');if(!d)return;dr={x:e.clientX,y:e.clientY,dx:CPOS.dx,dy:CPOS.dy};try{d.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+ document.addEventListener('pointermove',e=>{if(!dr)return;CPOS.dx=dr.dx+(e.clientX-dr.x);CPOS.dy=dr.dy+(e.clientY-dr.y);applyCpos()});
+ const end=()=>{if(dr){dr=null;saveCpos()}};document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)}
+setInterval(applyCpos,600);setTimeout(applyCpos,300);
 function layoutCards(){try{const c=$('#cards'),tp=$('#top'),b=$('#bottom');if(!c||!tp)return;let bot=0;for(const el of tp.children){const r=el.getBoundingClientRect();if(r.left<innerWidth*.45&&r.height)bot=Math.max(bot,r.bottom)}
  c.style.top=(bot+6)+'px';const bh=b?b.getBoundingClientRect().height:0;const br=b?b.getBoundingClientRect():null,cr=c.getBoundingClientRect();const lim=(br&&br.height&&br.left<cr.right+4)?br.top-6:innerHeight-6;c.style.maxHeight=Math.max(70,lim-bot-6)+'px';c.style.overflowY='auto';c.style.overflowX='hidden';c.style.pointerEvents='auto'}catch(e){}}
 addEventListener('resize',layoutCards);setInterval(layoutCards,1000);setTimeout(layoutCards,200);
