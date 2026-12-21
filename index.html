@@ -1379,26 +1379,34 @@ async function sailTo(p,g,price){
   const origin={x:p.d.x,y:p.d.y};if(price>0){pay(p,null,price);wpGain('Kapitein',500,'overtocht',p);wpGain('Matroos',300,'overtocht',p)}if(p.wp.includes('Visser')){const hg=p.items.includes('Vishengel 🎣');gain(p,hg?1000:500);log(`🎣 Visser ${p.name} vangt vis onderweg${hg?' met zijn Vishengel':''}: +${hg?'€1K':'€500'}`)}
   const d=GDOCK[g];p.loc=g;log(`⛵ ${p.name} vaart naar ${g}`);await moveTween(p,origin.x,origin.y,d[0],d[1],1500,6,true);focus=p;
   await genVisit(p,g);await sleep(300);if(p.out||p.grave&&p.pos===0){p.loc=null;updateCards();return}log(`⛵ ${p.name} vaart terug`);p.loc=null;await moveTween(p,p.d.x,p.d.y,origin.x,origin.y,1500,6,true);updateCards()}
+function genRefill(g){try{if(round<=18){genStock[g]=DATA.gen.find(x=>x[0]===g)[5]}}catch(e){}}
+const NOSTEAL=['Ruler','Terminator','Rambo','Gangmember','Suspect'];
 async function genHeist(p,ow,g,info){
-  let h=0,e=0;const rows=[];for(let r=0;r<3;r++){const ng=1+rnd(6),a=d6();if(a===ng)h++;const ng2=1+rnd(6),b=d6();if(b===ng2)e++;rows.push(`${a===ng?'✅':'❌'}${b===ng2?'✅':'❌'}`)}
-  log(`🥷 Generator Heist op ${g}: ${p.name} ${h} - ${e} ${ow.name} (${rows.join(' ')})`);modal(`<h2>🥷 Generator Heist</h2><p>${g}<br>${p.name}: <b>${h}</b> goed · ${ow.name}: <b>${e}</b> goed</p>`);await sleep(1600);hide();
-  if(h===0&&e===0){floatTxt(p,'Heist mislukt','#ffb86a');log(`🥷 Niemand raadt iets goed: ${p.name} gaat terug naar de Brug (niet dood)`);return}
-  if(h===e){const a=d6()+d6()+weaponBonus(p),b=d6()+d6()+weaponBonus(ow);log(`⚔️ Gevecht tot de dood om ${g}: ${p.name} ${a} tegen ${ow.name} ${b}`);
-    if(a>b||(a===b&&gpOf(p)>gpOf(ow))){const m=pay(ow,p,ow.money);genOwner[g]=P.indexOf(p);if(!avatarOwner[info[3]]&&!p.avatar&&AVATARS[info[3]]){p.avatar=info[3];avatarOwner[info[3]]=1}log(`🏆 ${p.name} wint, pakt ${eur(m)} en de generator ${g}; ${ow.name} gaat dood`);addKill(p,1);await die(ow,'Generator Heist')}
-    else{log(`💀 ${ow.name} wint en ${p.name} gaat dood`);addKill(ow,1);await die(p,'Generator Heist')}return}
-  if(h>e){let left=genStock[g]||0,got=0;for(let k=0;k<h&&left>0;k++){const r=d6(),t=Math.min(r,left);left-=t;got+=t}genStock[g]=left;if(got>0)addRP(p,genItem(g,info[4]),got);sCoin();floatTxt(p,'Heist gelukt +'+got+' '+genItem(g,info[4]),'#5ee6d6');log(`💎 ${p.name} pakt ${got}x ${genItem(g,info[4])} van ${g}`);return}
-  log(`💀 ${ow.name} is voor: ${p.name} wordt direct gedood`);await die(p,'Generator Heist')}
+  /* Generator battle (voorstel-uitwerking van Ricky's regel): om en om 3 dobbelstenen, eerst een getal kiezen */
+  let h=0,e=0;const rows=[];
+  for(let r=0;r<3;r++){let ng;if(p.human){ng=1+await ask('⚔️ Generator Battle · worp '+(r+1)+'/3',`${g}: kies een getal (1-6) en gooi. Goed geraden = 1 punt. Stand ${h}-${e}.`,[1,2,3,4,5,6].map(n=>'🎯 '+n))}else ng=1+rnd(6);const a=d6();if(a===ng)h++;
+    const ng2=1+rnd(6),b=d6();if(b===ng2)e++;rows.push(`🎲${a}${a===ng?'✅':'❌'} · 🎲${b}${b===ng2?'✅':'❌'}`)}
+  log(`⚔️ Generator Battle op ${g}: ${p.name} ${h} - ${e} ${ow.name} (${rows.join(' | ')})`);modal(`<h2>⚔️ Generator Battle</h2><p>${g}</p><div style="text-align:left;font-size:16px">${rows.map((x,i)=>`Worp ${i+1}: ${x}`).join('<br>')}</div><p>${p.name}: <b>${h}</b> goed · ${ow.name}: <b>${e}</b> goed</p>`);await sleep(p.human?2200:1500);hide();
+  if(h===0&&e===0){floatTxt(p,'Niks gebeurd','#ffb86a');log(`⚔️ Niemand raadt iets goed: niemand gaat dood en er wordt niets gepakt`);return}
+  if(h===e){const a=d6()+d6()+weaponBonus(p),b=d6()+d6()+weaponBonus(ow);log(`⚔️ Gelijke stand ${h}-${e}: gevecht om ${g}: ${p.name} ${a} tegen ${ow.name} ${b}`);
+    if(a>b||(a===b&&gpOf(p)>gpOf(ow))){const bothAv=!!p.avatar&&!!ow.avatar;genOwner[g]=P.indexOf(p);if(ow.avatar===info[3]){ow.avatar=null;if(!p.avatar)p.avatar=info[3]}else if(!avatarOwner[info[3]]&&!p.avatar&&AVATARS[info[3]]){p.avatar=info[3];avatarOwner[info[3]]=1}
+      log(`🏆 ${p.name} wint het gevecht en neemt generator ${g} over (de items blijven op de generator liggen; ${p.name} moet ze zelf ophalen)`);addKill(p,1);
+      if(bothAv){log(`💀 Beide spelers hadden een avatar: ${ow.name} gaat direct dood`);await die(ow,'Generator Battle')}else{log(`🏥 ${ow.name} gaat naar het ziekenhuis`);await toHospital(ow)}}
+    else{log(`💀 ${ow.name} wint en ${p.name} gaat dood`);addKill(ow,1);await die(p,'Generator Battle')}return}
+  if(h>e){let got=0;const cap=genStock[g]||0;for(let k=0;k<h&&got<cap;k++){let r=d6();while(r===6)r=d6();const t=r===5?cap-got:Math.min(r,cap-got);got+=t;log(`🎲 Buitworp ${k+1}: ${r}${r===5?' = alle items':''} → ${t} item(s)`)}
+    genStock[g]=cap-got;if(got>0)addRP(p,genItem(g,info[4]),got);sCoin();floatTxt(p,'Overval gelukt +'+got+' '+genItem(g,info[4]),'#5ee6d6');log(`💎 ${p.name} pleegt een Generator Overval en pakt ${got}x ${genItem(g,info[4])} van ${g}`);genRefill(g);return}
+  log(`☠️ Generator Verdediging: ${ow.name} wint met ${e}-${h}, ${p.name} gaat dood`);if(ow.avatar&&!NOSTEAL.includes(ow.avatar)&&p.money>0){const m=pay(p,ow,p.money);log(`💰 Avatar ${ow.avatar} steelt ${eur(m)} van ${p.name}`)}await die(p,'Generator Battle')}
 async function genVisit(p,g){
   const info=DATA.gen.find(x=>x[0]===g),pi=P.indexOf(p),o=genOwner[g],st=genStock[g]||0;
   if(o===undefined){
     const can=p.money>=info[1];let buy=false;
     if(can){buy=true;if(p.human)log(`🏭 ${p.name} komt op ${g}: de generator is nu van jou (${eur(info[1])}, ${eur(info[2])} bij elke Start, avatar ${info[3]} als die vrij is)`)}
-    if(buy){pay(p,null,info[1]);genOwner[g]=pi;genLvl[g]=1;sCoin();log(`🏭 ${p.name} koopt generator ${g}`);if(!avatarOwner[info[3]]&&!p.avatar&&AVATARS[info[3]]){p.avatar=info[3];avatarOwner[info[3]]=1;log(`👑 ${p.name} krijgt avatar ${info[3]}`)}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])}`)}}
+    if(buy){pay(p,null,info[1]);genOwner[g]=pi;genLvl[g]=1;sCoin();log(`🏭 ${p.name} koopt generator ${g}`);if(!avatarOwner[info[3]]&&!p.avatar&&AVATARS[info[3]]){p.avatar=info[3];avatarOwner[info[3]]=1;log(`👑 ${p.name} krijgt avatar ${info[3]}`)}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])}`);genRefill(g)}}
     else log(`${p.name} bezoekt ${g} maar koopt niet`)
-  }else if(o===pi){if(GLV[g]){const L=GLV[g],lv=genLvl[g]||1;if(lv<L.length){const c=MINIS.includes(g)?L[lv][1]:L[lv][1];let up=false;if(p.human)up=(await ask('⬆️ '+g+' upgraden',`Level ${lv} naar ${lv+1} voor <b>${eur(c)}</b>: je krijgt dan ${L[lv][0]} uit deze generator.`,['⬆️ Upgraden','Nee']))===0&&p.money>=c;else up=p.money>c+(c>30000?c/2:4000);if(up){pay(p,null,c);genLvl[g]=lv+1;sCoin();log(`⬆️ ${p.name} upgradet ${g} naar level ${lv+1} (${L[lv][0]})`)}}}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;floatTxt(p,'+'+st+' '+genItem(g,info[4]),'#5ee6d6');log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])} uit eigen generator`)}else log(`${p.name}: generator ${g} is leeg`)}
+  }else if(o===pi){if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;sCoin();floatTxt(p,'+'+st+' '+genItem(g,info[4]),'#5ee6d6');try{confettiAt(p.d.x,p.d.y,30)}catch(e){}log(`💎 ${p.name} COLLECT: pakt ${st}x ${genItem(g,info[4])} uit eigen generator (daarna pas upgraden)`);genRefill(g);if(round>18)log(`🔒 Ronde ${round}: de items komen niet meer terug`)}if(GLV[g]){const L=GLV[g],lv=genLvl[g]||1;if(lv<L.length){const c=MINIS.includes(g)?L[lv][1]:L[lv][1];let up=false;if(p.human)up=(await ask('⬆️ '+g+' upgraden',`Level ${lv} naar ${lv+1} voor <b>${eur(c)}</b>: je krijgt dan ${L[lv][0]} uit deze generator.`,['⬆️ Upgraden','Nee']))===0&&p.money>=c;else up=p.money>c+(c>30000?c/2:4000);if(up){pay(p,null,c);genLvl[g]=lv+1;sCoin();log(`⬆️ ${p.name} upgradet ${g} naar level ${lv+1} (${L[lv][0]})`)}}}if(st<=0)log(`${p.name}: generator ${g} is leeg`)}
   else{
     let fee=g==='Eiland'?5000:0;if(fee){const a=pay(p,P[o],fee);log(`💸 ${p.name} betaalt ${eur(a)} aan ${P[o].name} (Eiland)`)}
-    let go=false;if(p.human)go=(await ask('🥷 Generator Heist (De Landing)',`${g} is van ${P[o].name}. Jullie gooien om en om met 3 dobbelstenen en raden eerst een getal. Eigenaar voor = jij dood. Gelijk = gevecht tot de dood. Jij voor = je gooit voor RP-items (nu ${st}x ${genItem(g,info[4])}).`,['🥷 Heist doen','Laat maar']))===0;else go=Math.random()<.45;
+    let go=false;if(p.human)go=(await ask('⚔️ Generator Battle (De Landing)',`${g} is van ${P[o].name}. Jullie gooien om en om 3 dobbelstenen en kiezen eerst een getal. Meer goed = jij wint: buitworpen voor RP-items (nu ${st}x ${genItem(g,info[4])}). Eigenaar voor = jij dood. Gelijke stand = gevecht om de generator. 0-0 = niks.`,['⚔️ Battle doen','Laat maar']))===0;else go=Math.random()<.45;
     if(go)await genHeist(p,P[o],g,info);}
   updateCards()
 }
@@ -1848,7 +1856,7 @@ async function gameLoop(){
     GENS.forEach(g=>{const m=DATA.gen.find(x=>x[0]===g)[5];if(round<=18)genStock[g]=Math.min(m,(genStock[g]||0)+1)});
     if(round===5||round===10||round===15)spawnCrates();
     await golemsMove();updateCards();
-    if(round>MAXR){await finish();return}
+    if(round>MAXR){try{GENS.forEach(g=>{const o=genOwner[g],n=genStock[g]||0;if(o!==undefined&&P[o]&&n>0){addRP(P[o],genItem(g,DATA.gen.find(x=>x[0]===g)[4]),n);genStock[g]=0;log(`🏁 Eind: ${n}x ${genItem(g,DATA.gen.find(x=>x[0]===g)[4])} van ${g} komt bij ${P[o].name} bovenop zijn RP`)}})}catch(e){}await finish();return}
     log(`— Ronde ${round} · ${dagName()} —`);try{showBanner('RONDE '+round);const f=P.find(q=>!q.out);if(f){confettiAt(f.d.x,f.d.y,60);jingle(JG.round,.12,.12,.7)}}catch(e){}try{if(round>=3&&round%3===0)jingle(JG.mini,.11)}catch(e){}await partyMini();if(round%4===0){moveStar();log('⭐ De Ster is verhuisd naar vakje '+starTile)}cur=0;saveGame()}}
 let starTile=0;const STARP=5000,STARV=10000;
 function moveStar(){let t;do{t=1+rnd(164)}while(tileOf(t).t==='comeet'||SAVEZ.includes(t));starTile=t}
@@ -1917,7 +1925,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797849420';
+const BUILD='1797849523';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
