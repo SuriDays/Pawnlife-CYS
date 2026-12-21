@@ -2270,7 +2270,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797867449';
+const BUILD='1797869108';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2444,6 +2444,8 @@ window.RULES={AB,AV,GN,EV};
 <script>(()=>{const _sw=spinWheel;spinWheel=async function(p,n){const m0=p&&p.money;const r=await _sw.apply(this,arguments);try{if(p&&p.st){const d=p.money-m0;p.st.wD=(p.st.wD||0)+d;if(d>(p.st.wBest||0))p.st.wBest=d;if(d<(p.st.wWorst||0))p.st.wWorst=d}}catch(e){}return r};
 STATS.push(['wluk','Wiel-geluk (netto geld uit wielen)','Overig',p=>eur(p.st.wD||0),0,'🍀'],['wbest','Beste wiel-uitkomst (geld)','Overig',p=>eur(p.st.wBest||0),0,'🍀+'],['wslecht','Slechtste wiel-uitkomst (geld)','Overig',p=>eur(p.st.wWorst||0),0,'🍀−']);STATS.push(['tscore','Team-score (som van je team, alleen Teammode)','Overig',p=>MODE==='team'?eur(P.filter(q=>(q.team||0)===(p.team||0)).reduce((s,q)=>s+score(q),0)):'–',0,'👥'],['tchem','Team-chemie (jouw aandeel in teamscore)','Overig',p=>{if(MODE!=='team')return'–';const t=P.filter(q=>(q.team||0)===(p.team||0)).reduce((s,q)=>s+Math.max(0,score(q)),0);return t?Math.round(Math.max(0,score(p))/t*100)+'%':'–'},0,'👥%']);STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]})})()</script>
 <script>(()=>{const _rp=ratingParts,RC=new Map();ratingParts=function(p){const t=performance.now(),c=RC.get(p);if(c&&t-c.t<1200)return c.v;const v=_rp(p);RC.set(p,{t,v});return v}})()</script>
+<script>(()=>{const _u=window.updateCards;let T=0,Q=0;window.updateCards=function(){if(!P||P.length<=12)return _u.apply(this,arguments);const n=performance.now();if(n-T>600){T=n;return _u.apply(this,arguments)}if(!Q)Q=setTimeout(()=>{Q=0;T=performance.now();try{_u()}catch(e){}},600)};
+const _s=score,SC=new Map();score=function(p){if(!P||P.length<=12||over)return _s(p);const t=performance.now(),c=SC.get(p);if(c&&t-c.t<800)return c.v;const v=_s(p);SC.set(p,{t,v});return v}})()</script>
 <script src="peer.js"></script>
 <script src="online.js"></script>
 </body>
