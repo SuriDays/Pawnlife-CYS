@@ -17,7 +17,7 @@
 :root{--g1:#c6c6c6;--green:#5aa832;--gold:#f5c542}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#2a6fd1;font-family:'VT323',monospace;font-size:22px;color:#fff;user-select:none}
-canvas#world{position:fixed;inset:0;display:block}
+canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(1.06) brightness(1.03)}
 .mc{background:var(--g1);color:#222;border:4px solid;border-color:#fff #555 #555 #fff;box-shadow:0 0 0 3px #000}
 .dk{background:rgba(20,20,20,.84);color:#fff;border:3px solid #000;box-shadow:inset 0 0 0 2px #555}
 .btn{font-family:'Press Start 2P',monospace;font-size:10px;padding:10px 12px;background:var(--g1);color:#222;border:3px solid;border-color:#fff #555 #555 #fff;cursor:pointer;box-shadow:0 0 0 2px #000;line-height:1.3}
@@ -631,7 +631,7 @@ function drawFx(t){drawAmbient(t);
   rings=rings.filter(r=>t-r.t0<.9);rings.forEach(r=>{const a=(t-r.t0)/.9,cx=isoX(r.x,r.y)-cam.x+W/2,cy=isoY(r.x,r.y)-cam.y+H/2+TH/2;ctx.globalAlpha=1-a;ctx.strokeStyle=r.c;ctx.lineWidth=4*(1-a)+1;ctx.beginPath();ctx.ellipse(cx,cy,(10+a*70*r.big),(10+a*70*r.big)*TH/TW,0,0,6.3);ctx.stroke()});
   pillars=pillars.filter(q=>t-q.t0<1.4);pillars.forEach(q=>{const a=(t-q.t0)/1.4,cx=isoX(q.x,q.y)-cam.x+W/2,cy=isoY(q.x,q.y)-cam.y+H/2+TH/2,h=170*Math.min(1,a*4),g=ctx.createLinearGradient(0,cy-h,0,cy);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,q.c);ctx.globalAlpha=(1-a)*.85;ctx.fillStyle=g;ctx.fillRect(cx-14*(1-a*.6),cy-h,28*(1-a*.6),h)});
   rainM=rainM.filter(r=>t-r.t0<1.6);rainM.forEach(r=>{const a=t-r.t0;if(a<0)return;const cx=isoX(r.x,r.y)-cam.x+W/2,cy=isoY(r.x,r.y)-cam.y+H/2-260+a*300;ctx.globalAlpha=Math.max(0,1-a/1.6);ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(r.e,cx,cy)});ctx.globalAlpha=1;
-  if(banner){const a=t-banner.t0;if(a>2.2)banner=null;else{const k=a<.3?a/.3:a>1.7?(2.2-a)/.5:1;ctx.globalAlpha=Math.max(0,k);ctx.font='bold 54px "Press Start 2P",monospace';ctx.textAlign='center';ctx.lineWidth=8;ctx.strokeStyle='#000';const y=H*.3-(1-k)*30;ctx.strokeText(banner.s,W/2,y);ctx.fillStyle=banner.c;ctx.fillText(banner.s,W/2,y);ctx.globalAlpha=1}}
+  if(banner){const a=t-banner.t0;if(a>2.2)banner=null;else{const k=a<.3?a/.3:a>1.7?(2.2-a)/.5:1;ctx.globalAlpha=Math.max(0,k);const fs=Math.max(12,Math.min(54,Math.floor((W-24)/Math.max(4,banner.s.length+1))));ctx.font='bold '+fs+'px "Press Start 2P",monospace';ctx.textAlign='center';ctx.lineWidth=Math.max(4,fs/7);ctx.strokeStyle='#000';const y=H*.3-(1-k)*30;ctx.strokeText(banner.s,W/2,y);ctx.fillStyle=banner.c;ctx.fillText(banner.s,W/2,y);ctx.globalAlpha=1}}
   /* weer-overlay */
   const w=weer?weer[0]:'',n=nightness();
   if(w.includes('Regen')||w.includes('Onweer')||w.includes('Storm')){ctx.strokeStyle='rgba(190,215,255,.45)';ctx.lineWidth=1.2;const k=w.includes('Storm')?260:w.includes('Onweer')?200:120;ctx.beginPath();for(let i=0;i<k;i++){const x=((i*97.3+t*(w.includes('Storm')?900:500))%(W+80))-40,y=((i*53.7+t*700)%(H+40))-20,l=w.includes('Storm')?20:12;ctx.moveTo(x,y);ctx.lineTo(x-(w.includes('Storm')?9:3),y+l)}ctx.stroke();ctx.fillStyle='rgba(20,30,60,.12)';ctx.fillRect(0,0,W,H);if(Math.random()<.04)sRain()}
@@ -1734,7 +1734,7 @@ async function fishTurn(p){if(!p.wp.includes('Visser')||!p.items.includes('Vishe
 async function playTurn(p){
   if(p.out)return;
   if(p.wp.includes('Verkeersregelaar')&&p.pos>=1&&p.pos<=160){const cid=p.pos+1+rnd(5);Object.keys(cones).forEach(k=>{if(cones[k].o===P.indexOf(p))delete cones[k]});cones[cid]={o:P.indexOf(p),r:round};log(`🔶 ${p.name} (Verkeersregelaar) zet een pion op vakje ${cid}`)}
-  focus=p;updateCards();
+  focus=p;updateCards();try{showBanner(p.name.toUpperCase()+' ▶',p.color);fxAt(p,'zone')}catch(e){}
   if(p.jail>0){{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],2000);P[jo].st.eigInc+=2000}}p.jail--;if(p.money>=2000&&p.jail===1&&!p.human){pay(p,null,2000);p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}}
   if(p.skip>0){p.skip--;if(p.skip<=0){if(p.bed){log(`🚪 ${p.name} loopt het Ziekenhuis uit (vakje 179): kamer vrij, de rest schuift door`);bedFree(p)}p.grave=false}say(`💤 ${p.name} slaat een beurt over`);log(`💤 ${p.name} slaat een beurt over`);await sleep(1000);if(p.hosp>0&&p.skip<=0)p.hosp--;return}
   if(p.shield>0)p.shield--;if(p.hosp>0&&Math.random()<.34)p.hosp--;
@@ -1900,7 +1900,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797847490';
+const BUILD='1797848343';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
