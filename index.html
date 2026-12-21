@@ -2269,7 +2269,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797866046';
+const BUILD='1797866405';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2440,6 +2440,8 @@ document.getElementById('rgq').oninput=draw;document.getElementById('rgx').oncli
 const b=document.createElement('button');b.className='btn';b.id='rgB';b.textContent='📖 REGELS';b.onclick=()=>{ov.style.display='flex';draw()};document.getElementById('ctl').insertBefore(b,document.getElementById('jailB').nextSibling);
 window.RULES={AB,AV,GN,EV};
 })()</script>
+<script>(()=>{const _sw=spinWheel;spinWheel=async function(p,n){const m0=p&&p.money;const r=await _sw.apply(this,arguments);try{if(p&&p.st){const d=p.money-m0;p.st.wD=(p.st.wD||0)+d;if(d>(p.st.wBest||0))p.st.wBest=d;if(d<(p.st.wWorst||0))p.st.wWorst=d}}catch(e){}return r};
+STATS.push(['wluk','Wiel-geluk (netto geld uit wielen)','Overig',p=>eur(p.st.wD||0),0,'🍀'],['wbest','Beste wiel-uitkomst (geld)','Overig',p=>eur(p.st.wBest||0),0,'🍀+'],['wslecht','Slechtste wiel-uitkomst (geld)','Overig',p=>eur(p.st.wWorst||0),0,'🍀−']);STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]})})()</script>
 <script src="peer.js"></script>
 <script src="online.js"></script>
 </body>
