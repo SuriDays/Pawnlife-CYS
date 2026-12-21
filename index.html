@@ -1058,7 +1058,7 @@ function liquidate(p,need){if(!p||p.out||p.noLiq)return 0;let got=0;const pi=P.i
     if(gg.length){const g=gg[0],d=DATA.gen.find(x=>x[0]===g),v=Math.round((d?d[1]:10000)/2);delete genOwner[g];cash(v);sold.push(`generator ${g} (${eur(v)})`);continue}
     // 5. RP-items: kleinste eerst (grote RP-items blijven zo lang mogelijk bewaard)
     const rk=Object.keys(p.rpi).filter(k=>p.rpi[k]>0&&(RPV[k]||0)>0).sort((a,b)=>RPV[a]-RPV[b]);
-    if(rk.length){const k=rk[0],v=Math.round(RPV[k]/2);p.rpi[k]--;cash(v);sold.push(`RP-item ${k} (${eur(v)})`);if(GJ){const gr=P.find(q=>q!==p&&!q.out&&q.items.includes('Grimm Reaper'));if(gr){addRP(gr,k,1);gain(gr,1000);log(`👻 Grimm Reaper ${gr.name} krijgt ${k} + €1K van de Begraafplaats`)}}continue}
+    if(rk.length){const k=rk[0],v=Math.round(RPV[k]/2);p.rpi[k]--;cash(v);sold.push(`RP-item ${k} (${eur(v)})`);{let zn='';try{zn=tileOf(p.pos).d||''}catch(e){}const sm=P.find(q=>q!==p&&!q.out&&q.smog&&(q.smog.z===zn||q.smog.e===zn)&&zn);if(sm){addRP(sm,k,1);log(`🌫️ ${sm.name} krijgt ${k} van ${p.name} (Smoggg???)`)}}if(GJ){const gr=P.find(q=>q!==p&&!q.out&&q.items.includes('Grimm Reaper'));if(gr){addRP(gr,k,1);gain(gr,1000);log(`👻 Grimm Reaper ${gr.name} krijgt ${k} + €1K van de Begraafplaats`)}}continue}
     break}
   if(sold.length){log(`📉 ${p.name} kan niet betalen en verkoopt voor 50%: ${sold.join(', ')}`);floatTxt(p,'📉 verkoopt voor 50%','#ffb86a');try{fxAt(p,'boom')}catch(e){}p.st.forced=(p.st.forced||0)+sold.length;try{sellFx(p,sold,got,need)}catch(e){}updateCards()}
   return got}
@@ -2241,7 +2241,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797862840';
+const BUILD='1797862878';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
