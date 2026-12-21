@@ -1972,7 +1972,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797851017';
+const BUILD='1797851035';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2087,8 +2087,7 @@ addEventListener('resize',()=>{clamp();apply();try{layoutCards()}catch(e){}});ap
  sel.addEventListener('change',()=>{manual=true;upd()});document.addEventListener('change',e=>{if(e.target&&/^on\d+$/.test(e.target.id))upd()});
  const rb=document.createElement('button');rb.className='btn';rb.style.cssText='padding:1px 8px;font-size:14px;margin-left:6px';rb.textContent='Auto';rb.onclick=()=>{manual=false;upd()};hint.after(rb);setTimeout(upd,300)}
 </script>
-<script src="peer.js"></script>
-<script src="online.js">
+<script>
 /* ===== instellingen blijven bewaard (v107) ===== */
 (function(){const K='pl_prefs_v1',NM='PLPREFS:';
  const get=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!o){try{if((window.name||'').startsWith(NM))o=JSON.parse(window.name.slice(NM.length))}catch(e){}}return o};
@@ -2109,6 +2108,8 @@ addEventListener('resize',()=>{clamp();apply();try{layoutCards()}catch(e){}});ap
  document.addEventListener('change',put);document.addEventListener('click',()=>setTimeout(put,50));
 })();
 </script>
+<script src="peer.js"></script>
+<script src="online.js"></script>
 </body>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
