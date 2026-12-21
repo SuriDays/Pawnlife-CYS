@@ -1057,7 +1057,7 @@ function findWP(t){const n=ns(t);for(const[a,w]of Object.entries(WPALIAS))if(n.i
 function freeZone(name){const ids=DATA.zones[name]||[];return ids.find(i=>zoneOwner[i]===undefined)}
 function wpTaken(w,p){return P.some(q=>q!==p&&!q.out&&q.wp.includes(w))}
 function claim(p,id){zoneOwner[id]=P.indexOf(p);try{fxAt(p,'zone')}catch(e){}return tileOf(id).d}
-async function instantUp(p,zn){try{const row=zoneRows(p).find(r=>r.n===zn);if(!row||row.lv>=row.mx)return;const c=upCost(p,row.lv);if(p.money<c)return;let up=false;if(p.human)up=(await ask('⬆️ Meteen upgraden?',`Je hebt ${zn} net gekocht. Level ${row.lv} naar ${row.lv+1} voor <b>${eur(c)}</b>. Geld: ${eur(p.money)}.`,['⬆️ Meteen upgraden','Nee']))===0;else{const G=p.g||{cush:1,aggr:1,upg:1};up=p.money>c+[2500,1200,300][p.lvl??1]*G.upg}if(up)doUpgrade(p,row)}catch(e){}}
+async function instantUp(p,zn){try{const row=zoneRows(p).find(r=>r.n===zn);if(!row||row.lv>=row.mx)return;const c=upCost(p,row.lv);if(p.money<c)return;let up=false;if(p.human)up=(await ask('⬆️ Meteen upgraden?',`Je hebt ${zn} net gekocht. Level ${row.lv} naar ${row.lv+1} voor <b>${eur(c)}</b>. Geld: ${eur(p.money)}.`,['⬆️ Meteen upgraden','Nee']))===0;else up=false;if(up)doUpgrade(p,row)}catch(e){}}
 function makelaarBonus(p,id){return;if(!p.wp.includes('Makelaar')||(zoneLvl[id]||0)>0)return;zoneLvl[id]=1;try{bAnim(id,1)}catch(e){}log(`🏘️ Makelaar ${p.name} krijgt een gratis upgrade op vakje ${id} (voorstel)`)}
 async function destMove(p,text){
   const n=ns(text);let dest=null;
@@ -1972,7 +1972,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797850769';
+const BUILD='1797850778';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
