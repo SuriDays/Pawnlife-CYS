@@ -1855,11 +1855,15 @@ async function starBuy(p){try{if(p.out||!starTile||p.pos!==starTile)return;if(p.
   let buy=false;if(p.human)buy=(await ask('⭐ STER!',`Een Ster kost <b>${eur(STARP)}</b> en telt als <b>${eur(STARV)}</b> mee in je eindscore. Je hebt nu ${p.stars||0} ster(ren).`,['⭐ Koop de Ster','Nee']))===0;else buy=p.money>=STARP+(p.lvl===0?4000:p.lvl===1?2000:500);
   if(!buy)return;pay(p,null,STARP);p.stars=(p.stars||0)+1;p.st.stars=(p.st.stars||0)+1;try{showBanner('⭐ '+p.name.toUpperCase()+' PAKT EEN STER!',p.color);confettiAt(p.d.x,p.d.y,100);sWin()}catch(e){}log(`⭐ ${p.name} koopt een Ster (nu ${p.stars})`);moveStar();log('⭐ De Ster staat nu op vakje '+starTile)}catch(e){}}
 async function partyMini(){try{if(round<3||round%3!==0||round>MAXR)return;const al=P.filter(q=>!q.out);if(al.length<2)return;
-  const hu=al.filter(q=>q.human),kind=(Math.floor(round/3)-1)%3;
+  const hu=al.filter(q=>q.human),kind=(Math.floor(round/3)-1)%4;
   if(kind===1){const w=d6(),pk={};for(const q of al){if(q.human){const i=await ask('🎉 MINIGAME · Gok het getal',`${aniOf(q.animal).e} <b>${q.name}</b>, welk getal (1-6) wordt gegooid? Exact goed = <b>€5K</b>, het dichtstbij = <b>€2K</b>.`,[1,2,3,4,5,6].map(n=>'🎯 '+n));pk[q.name]=i+1}else pk[q.name]=1+rnd(6)}
     const ds=al.map(q=>({q,g:pk[q.name],d:Math.abs(pk[q.name]-w)})),mn=Math.min(...ds.map(x=>x.d));
     modal(`<h2>🎉 MINIGAME · Gok het getal</h2><div style="font-size:22px;margin:6px">De dobbelsteen: <b>🎲 ${w}</b></div><div style="text-align:left;font-size:17px">${ds.slice(0,10).map(x=>`${aniOf(x.q.animal).e} <b>${x.q.name}</b> gokte ${x.g}${x.d===0?' · 🎯 exact +€5K':x.d===mn?' · 👍 dichtbij +€2K':''}`).join('<br>')}</div>`);
     ds.forEach(x=>{if(x.d===0){gain(x.q,5000);floatTxt(x.q,'+€5K','#ffd23f')}else if(x.d===mn){gain(x.q,2000);floatTxt(x.q,'+€2K','#ffd23f')}});log(`🎉 Minigame Gok het getal: dobbelsteen ${w}`);try{confettiAt(al[0].d.x,al[0].d.y,70);sWin()}catch(e){}await sleep(hu.length?2800:1500);hide();return}
+  if(kind===3){const a=d6(),pk={};for(const q of al){if(q.human){const i=await ask('🎉 MINIGAME · Hoger of lager',`${aniOf(q.animal).e} <b>${q.name}</b>, de dobbelsteen toont <b>🎲 ${a}</b>. Wordt de volgende worp hoger of lager? Goed = <b>€3K</b>, fout = <b>-€1K</b>, gelijk = niks.`,['⬆️ Hoger','⬇️ Lager']);pk[q.name]=i===0}else pk[q.name]=a<=3?true:a>=4?false:Math.random()<.5}
+    const b=d6();
+    modal(`<h2>🎉 MINIGAME · Hoger of lager</h2><div style="font-size:22px;margin:6px">🎲 ${a} ➜ <b>🎲 ${b}</b></div><div style="text-align:left;font-size:17px">${al.slice(0,10).map(q=>{const ok=b===a?0:(pk[q.name]===(b>a))?1:-1;return`${aniOf(q.animal).e} <b>${q.name}</b> koos ${pk[q.name]?'⬆️':'⬇️'}${ok>0?' · ✅ +€3K':ok<0?' · ❌ -€1K':' · 🤝 gelijk'}`}).join('<br>')}</div>`);
+    al.forEach(q=>{if(b===a)return;if(pk[q.name]===(b>a)){gain(q,3000);floatTxt(q,'+€3K','#ffd23f')}else{pay(q,null,1000);floatTxt(q,'-€1K','#ff6a6a')}});log(`🎉 Minigame Hoger of lager: ${a} ➜ ${b}`);try{confettiAt(al[0].d.x,al[0].d.y,70);sWin()}catch(e){}await sleep(hu.length?2800:1500);hide();return}
   if(kind===2){const kist=[5000,3000,2000,1000,0,-2000].sort(()=>Math.random()-.5),used=[],got={};for(const q of al.slice(0,6)){let i;if(q.human){const fr=[0,1,2,3,4,5].filter(k=>!used.includes(k));const r=await ask('🎉 MINIGAME · Pak de kist',`${aniOf(q.animal).e} <b>${q.name}</b>, kies een kist! Er zit <b>€5K</b>, €3K, €2K, €1K, niks of een <b>💣 bom (-€2K)</b> in.`,fr.map(k=>'📦 Kist '+(k+1)));i=fr[r]}else{const fr=[0,1,2,3,4,5].filter(k=>!used.includes(k));i=pick(fr)}used.push(i);got[q.name]=kist[i]}
     modal(`<h2>🎉 MINIGAME · Pak de kist</h2><div style="text-align:left;font-size:17px">${al.slice(0,6).map(q=>`${aniOf(q.animal).e} <b>${q.name}</b>: ${got[q.name]<0?'💣 BOEM -€2K':got[q.name]?'💰 +'+eur(got[q.name]):'📭 leeg'}`).join('<br>')}</div>`);
     al.slice(0,6).forEach(q=>{const v=got[q.name];if(v>0){gain(q,v);floatTxt(q,'+'+eur(v),'#ffd23f')}else if(v<0){pay(q,null,2000);floatTxt(q,'💣 -€2K','#ff6a6a')}});log('🎉 Minigame Pak de kist gespeeld');try{confettiAt(al[0].d.x,al[0].d.y,70);sWin()}catch(e){}await sleep(hu.length?2800:1500);hide();return}
@@ -1909,7 +1913,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797848507';
+const BUILD='1797848565';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
