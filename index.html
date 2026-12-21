@@ -1061,7 +1061,7 @@ async function instantUp(p,zn){try{const row=zoneRows(p).find(r=>r.n===zn);if(!r
 function makelaarBonus(p,id){return;if(!p.wp.includes('Makelaar')||(zoneLvl[id]||0)>0)return;zoneLvl[id]=1;try{bAnim(id,1)}catch(e){}log(`🏘️ Makelaar ${p.name} krijgt een gratis upgrade op vakje ${id} (voorstel)`)}
 async function destMove(p,text){
   const n=ns(text);let dest=null;
-  for(const zn of Object.keys(DATA.zones)){if(n.includes(ns(zn))||(zn==='Roze Zone'&&n.includes('rozezone'))){const ids=DATA.zones[zn];dest=ids[rnd(ids.length)];break}}
+  for(const zn of Object.keys(DATA.zones)){if(n.includes(ns(zn))||(zn==='Roze Zone'&&n.includes('rozezone'))){const ids=DATA.zones[zn];const fw=i=>{let c=p.pos,k=0;if(p.pos<1||p.pos>165||i>165)return 0;while(c!==i&&k<400){c=nextNode(c);k++}return k||999};dest=ids.filter(i=>!zoneOwner[i]||true).sort((x,y)=>fw(x)-fw(y))[0];break}}
   if(dest===null){const map=[['begraafplaats',-1],['ziekenhuis',-2],['gevangenis|jail',-3],['comeet',132],['casino',121],['brug',26],['start',1],['deurwaarder',97],['bank',79],['hotel',51],['temple|tempel',58],['darkpurple',78],['grabmoney',2],['teleport',12]];for(const[k,v]of map){if(new RegExp(k).test(n)){dest=v;break}}}
   const shops={potionlab:'PotionLab',blacksmith:'Black Smith',abilitystore:'Ability Store',rpsshop:'RPS Shop',arbeidsmarkt:'Arbeidsmarkt',propertyshop:'Property Shop'};
   for(const k in shops)if(n.includes(k)){await visitShop(p,shops[k],0);return 'bezocht '+shops[k]}
@@ -1069,6 +1069,7 @@ async function destMove(p,text){
   if(dest===-2){await toHospital(p);return'naar het ziekenhuis'}
   if(dest===-3){await toJail(p);return'naar de gevangenis'}
   if(dest===null){return'(bestemming nog niet gedigitaliseerd)'}
+  if(dest>=1&&dest<=165&&p.pos>=1&&p.pos<=165&&dest<=p.pos){let st=0,c=p.pos;do{c=nextNode(c);st++}while(c!==dest&&st<400);log(`🔄 ${p.name} is er al voorbij: een hele ronde naar vakje ${dest}, over Start (net als Monopoly)`);await moveBy(p,st);if(!p.out)await landEffect(p,true);return'hele ronde naar vakje '+dest+' (over Start)'}
   await jump(p,dest,900);await landEffect(p,true);return'verplaatst naar vakje '+dest
 }
 const SPECW=['Atoombom (zones)','Ga naar eigendom','Werkpas Event','Stadsoordeel','Can You Survive?? Game-Modes','Dark Purple Game Modes','Start-dag','Partner-karakter','Opdracht (partner)','Block Rain (Blocks)'];
@@ -1971,7 +1972,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797850526';
+const BUILD='1797850769';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
