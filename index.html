@@ -187,10 +187,11 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 'use strict';
 const $=s=>document.querySelector(s);
 const cv=$('#world'),ctx=cv.getContext('2d'),mm=$('#mini'),mctx=mm.getContext('2d');
+const SPD=()=>speed*((typeof P!=='undefined'&&P&&P.length>12)?(P.length>30?4:2.5):1);
 let W=0,H=0,S=1,dpr=Math.min(2,window.devicePixelRatio||1),speed=1,muted=false,DATA=null;
 function resize(){cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';W=innerWidth/S;H=innerHeight/S}
 addEventListener('resize',resize);resize();
-let PAUSED=false;const sleep=async ms=>{await new Promise(r=>setTimeout(r,ms/speed));while(PAUSED)await new Promise(r=>setTimeout(r,120))};
+let PAUSED=false;const sleep=async ms=>{await new Promise(r=>setTimeout(r,ms/SPD()));while(PAUSED)await new Promise(r=>setTimeout(r,120))};
 const fr=v=>v-Math.floor(v);
 {const P2=CanvasRenderingContext2D.prototype,A=P2.arc,E=P2.ellipse;P2.arc=function(x,y,r,...q){return A.call(this,x,y,Math.max(0,r),...q)};P2.ellipse=function(x,y,rx,ry,...q){return E.call(this,x,y,Math.max(0,rx),Math.max(0,ry),...q)}}
 const hash=(x,y)=>fr(Math.sin(x*127.1+y*311.7)*43758.5453);
@@ -1105,7 +1106,7 @@ function addRP(p,name,n=1){p.rpi[name]=(p.rpi[name]||0)+n}
 let ABN=null;function abTaken(n){if(!ABN)ABN=new Set(DATA.prijzen.filter(r=>r[3]==='Ability').map(r=>r[1]));return ABN.has(n)&&P.some(q=>q.items.includes(n))}
 function giveItem(p,name){if(p.items.length>=5)return false;if(abTaken(name)){log(`🔒 ${name} bestaat maar 1x en is al van iemand`);return false}p.items.push(name);p.st.itemsGot=(p.st.itemsGot||0)+1;(p.st.itemLog=p.st.itemLog||[]).push(round+':'+name);return true}
 function hasWP(p,n){return p.wp.includes(n)}
-function moveTween(p,x0,y0,x1,y1,dur,arc=0,sail=false){return new Promise(res=>{const t0=performance.now();p.moving=true;p.sail=sail;(function f(now){const k=Math.min(1,(now-t0)*speed/dur);p.d.x=x0+(x1-x0)*k;p.d.y=y0+(y1-y0)*k;p.d.hop=Math.sin(Math.PI*k)*arc;if(k<1)requestAnimationFrame(f);else{p.d.x=x1;p.d.y=y1;p.d.hop=0;p.moving=false;p.sail=false;res()}})(performance.now())})}
+function moveTween(p,x0,y0,x1,y1,dur,arc=0,sail=false){return new Promise(res=>{const t0=performance.now();p.moving=true;p.sail=sail;(function f(now){const k=Math.min(1,(now-t0)*SPD()/dur);p.d.x=x0+(x1-x0)*k;p.d.y=y0+(y1-y0)*k;p.d.hop=Math.sin(Math.PI*k)*arc;if(k<1)requestAnimationFrame(f);else{p.d.x=x1;p.d.y=y1;p.d.hop=0;p.moving=false;p.sail=false;res()}})(performance.now())})}
 function setPos(p,id){p.pos=id;p.d.x=path[id][0];p.d.y=path[id][1]}
 async function jump(p,id,dur=600){const [x,y]=path[id];await moveTween(p,p.d.x,p.d.y,x,y,dur,26);p.pos=id}
 const BRUGBEG={A:25,B:26,C:27};
@@ -2269,7 +2270,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797867301';
+const BUILD='1797867449';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
