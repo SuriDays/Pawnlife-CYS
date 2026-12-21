@@ -317,7 +317,7 @@ const ZONEPRICE=n=>({'Dark Purple Zone':3000,'Tree House':3000,'Mansion':5000,'K
 const OWNF={'PotionLab':5,'Ability Store':2,'Property Shop':2};
 const SAVEZ=[7,19,37,51,67,81,90];
 const EIGSTART={'Deurwaarder':1500,'Black Smith':1500,'Casino':1500,'Gevangenis':4000,'Teleport':1500,'Save Zone':2000,'Begraafplaats':1000,'Ziekenhuis':2000,'Checkpointstation':3000,'PotionLab':5000,'Ability Store':5000,'Bank':5000,'Property Shop':5000,'Brug':1500,'Arbeidsmarkt':2000,'Animal Care':1000,'Stadshuis':2000,'Gym':1500,'Restaurant':2000};
-const ZRENT=n=>/^(Dark Purple Zone|Tree House)$/.test(n)?1000:/^(Mansion|Temple|Kasteel)$/.test(n)?2000:500,ZMAX=n=>/^(Dark Purple Zone|Tree House|Mansion|Temple|Kasteel)$/.test(n)?4:5,ZLIM=(n,p)=>ZMAX(n)+(p&&p.permits&&p.permits[n]?2:0),permitPrice=n=>(DATA.zones[n]||[]).some(i=>i>165)?10000:20000,zRent=(n,o,lv)=>{const f=zoneFee(n,o),m=ZMAX(n);return lv<=m?f*(1+lv):f*(1+m+2*(lv-m))};
+const ZRENT=n=>/^(Dark Purple Zone|Tree House)$/.test(n)?1000:/^(Mansion|Temple|Kasteel)$/.test(n)?2000:500,ZMAX=n=>/^(Dark Purple Zone|Tree House|Mansion|Temple|Kasteel)$/.test(n)?4:5,ZLIM=(n,p)=>ZMAX(n)+(p&&p.permits&&p.permits[n]?2:0),permitPrice=n=>(DATA.zones[n]||[]).some(i=>i>165)?10000:20000,zRent=(n,o,lv)=>{const sm=(P[o]&&P[o].smog&&P[o].smog.z===n)?2:1,f=zoneFee(n,o)*sm,m=ZMAX(n);return lv<=m?f*(1+lv):f*(1+m+2*(lv-m))};
 const zoneFee=(n,owner)=>{let f=ZRENT(n);const ids=DATA.zones[n]||[];if(owner!==undefined&&ids.length&&ids.every(i=>zoneOwner[i]===owner))f*=2;return f};
 function tileLabel(id){const t=tileOf(id);return t.t==='zone'?t.d:({start:'Start',leeg:'Leeg vakje',grab1:'Grab Money',grab2:'Grab Money 2x',grab3:'Grab Money 3x',lucky:'Lucky Hand',bless:'Blessing?',tele:'Teleport spot',launch:'Launch Pad',bank:'Bank',bbegin:'Brug-begin '+t.d,bend:'Brug-einde '+t.d,deur:'Deurwaarder',deurpost:'Deurwaarder-post',jailbtn:'Jail button',gevangenis:'Gevangenis',casino:'Casino',comeet:'COMEET',temple:'Temple button',dpb:'Dark Purple Button',hotel:'Hotel',rps:'RPS Shop',golem:'Golem-spot',check:'Checkpoint',hosp:'Ziekenhuis-uitloop',start0:'Start'}[t.t]||t.t)}
 function tileTop(id){const t=tileOf(id);return t.t==='zone'?(ZCOL[t.d]||'#999'):(TCOL[t.t]||'#999')}
@@ -1789,7 +1789,7 @@ async function useItem(p,i){
     if(SH[it]){p.items.splice(i,1);canUse=false;updateCards();try{hide()}catch(e){}await visitShop(p,SH[it],0);canUse=true;updateCards();return}}
   if(it==='Touw'){if(p.jail>0||p.hosp>0){p.items.splice(i,1);p.jail=0;p.skip=0;p.hosp=0;floatTxt(p,'🪢 Touw: ontsnapt!','#fff');log(`🪢 ${p.name} ontsnapt met een Touw`);updateCards()}else floatTxt(p,'Touw: bruikbaar in gevangenis of ziekenhuis','#fff');return}
   if(it==='Benzine Plus'){p.items.splice(i,1);p.carBoost=true;floatTxt(p,'⛽ Benzine Plus: +6 stappen volgende worp','#fff');updateCards();return}
-  if(it==='Smoggg???'){p.items.splice(i,1);P.forEach(q=>{if(q!==p&&!q.out)q.skip=Math.max(q.skip||0,1)});floatTxt(p,'🌫️ iedereen slaat 1 beurt over','#fff');log(`🌫️ ${p.name} gebruikt Smoggg???: iedereen slaat 1 beurt over (eigen aanname)`);updateCards();return}
+  if(it==='Smoggg???'){const zs=Object.keys(zonesOf(p)),es=Object.keys(eigOwner).filter(k=>eigOwner[k]===P.indexOf(p));const opts=[...zs.map(n=>({z:n,l:'🏠 Zone '+n})),...es.map(n=>({e:n,l:'🏢 '+n}))];if(!opts.length){floatTxt(p,'Smoggg: je hebt geen zone of eigendom','#fff');return}p.items.splice(i,1);let c=p.human?opts[Math.max(0,Math.min(opts.length-1,await ask('🌫️ Smoggg???','Kies 1 zone of eigendom: wie daar komt betaalt 2x. <small>(RP-item-buit nog niet gebouwd)</small>',opts.slice(0,6).map(x=>x.l))))]:pick(opts);p.smog=c;floatTxt(p,'🌫️ Smoggg: 2x op '+(c.z||c.e),'#fff');log(`🌫️ ${p.name} legt Smoggg??? op ${c.z||c.e}: bezoekers betalen 2x`);updateCards();return}
   if(/Ticket$/.test(it)){floatTxt(p,'Ticket: gebruik bij het bijbehorende wiel/winkel','#fff');return}
   if(it==='Shield'||it==='Max Shield'){floatTxt(p,'Passief: vangt 1 aanval op','#fff');return}
   if(it==='Rps 50%'){floatTxt(p,'Passief: korting bij RPS Shop','#fff');return}
@@ -1848,7 +1848,7 @@ async function botItems(p){try{if(round>=3&&Math.random()<.5){for(const tx of ['
 
 /* ===== Outer Space ===== */
 function payTo(p,name,amt){if(name==='Deurwaarder'){p.debtOK=true;try{return payTo2(p,name,amt)}finally{p.debtOK=false}}return payTo2(p,name,amt)}
-function payTo2(p,name,amt){const o=eigOwner[name];if(o!==undefined&&P[o]!==p){const a=pay(p,P[o],amt);P[o].st.eigInc+=a;return a}return pay(p,null,amt)}
+function payTo2(p,name,amt){const o=eigOwner[name];if(o!==undefined&&P[o]!==p){if(P[o].smog&&P[o].smog.e===name)amt*=2;const a=pay(p,P[o],amt);P[o].st.eigInc+=a;return a}return pay(p,null,amt)}
 function payExt(p,amt){const a=Math.max(0,Math.min(p.money,amt));p.money-=a;p.st.lost+=a;p.st.pEx=(p.st.pEx||0)+a;if(a>p.st.bigSpend)p.st.bigSpend=a;extBank+=a;trackMoney(p);return a}
 function paySpace(p,amt){const a=Math.max(0,Math.min(p.money,amt));p.money-=a;p.st.lost+=a;if(a>p.st.bigSpend)p.st.bigSpend=a;spaceBank+=a;if(spaceBank>500000){extBank+=spaceBank-500000;spaceBank=500000}trackMoney(p);return a}
 const hasSuit=p=>p.suit||hasWP(p,'Astronaut');
@@ -2240,7 +2240,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797861720';
+const BUILD='1797861770';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
