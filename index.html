@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797889919';
+const BUILD='1797890481';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2624,6 +2624,13 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v186: Bank-hack event (1 ronde: eerste bezoeker pakt de hele Interne Bank, geen heist-battle; Interne Bank = voorstel) + Bankpas (Stadshuis €5K; voorstel-voordeel: bij dood blijft de helft van je geld) ===== */
+let HACK=null;
+{const _lh=landEffect;landEffect=async function(p,t){if(HACK===round&&HACK!==-1&&!p.out&&tileOf(p.pos).t==='bank'&&intBank>0){const a=intBank;intBank=0;HACK=-1;gain(p,a);log(`💻 Bank-hack: ${p.name} is de eerste op de bank en pakt de hele Interne Bank: ${eur(a)}`);try{showBanner('💻 '+p.name+' pakt '+eur(a))}catch(e){}}return _lh.apply(this,arguments)}}
+{const _phk=playTurn;playTurn=async function(p){if(p===P[0]&&[7,12,17].includes(round)&&!window['HK'+round]){window['HK'+round]=1;HACK=round;log(`💻 BANK GEHACKT! Een hacker heeft de bank gehackt: wie deze ronde als eerste op de Bank landt pakt de hele Interne Bank (${eur(intBank)})`);try{showBanner('💻 De bank is gehackt!')}catch(e){}}return _phk.apply(this,arguments)}}
+{const _dpas=die;die=async function(p,wat){if(p.pas&&!p.out&&round>0&&!(p.shield>0)){const keep=Math.floor(p.money/2);const r=await _dpas.apply(this,arguments);if(keep>0&&!p.out){p.money+=keep;log(`💳 Bankpas: ${p.name} houdt ${eur(keep)} (helft van het geld)`)}return r}return _dpas.apply(this,arguments)}}
+{const _sps=sponShop;sponShop=async function(p){await _sps.apply(this,arguments);if(!p.pas&&p.money>=5000){let b=false;if(p.human)b=(await ask('💳 Bankpas','Vraag een bankpas aan voor <b>€5K</b>. Voordeel (voorstel): bij je dood houd je de helft van je geld.',['💳 Aanvragen','Nee']))===0;else b=Math.random()<.2;if(b){pay(p,null,5000);p.pas=true;log(`💳 ${p.name} vraagt een bankpas aan bij het Stadshuis (€5K)`)}}}}
 
 /* ===== v185: The Chosen Alter (TCA) + Voorspellingen (weging uit doc 18 okt: rating 30, MVP 25, resultaat 20, Perfect-proxy 10, comeback-proxy 10, fair play 5; proxies = voorstel) ===== */
 {const _pvs=playTurn;playTurn=async function(p){if(!window.VSEED&&p.human&&round>=1&&P.length>3){window.VSEED=1;try{const o=P.filter(q=>q!==p).sort(()=>Math.random()-.5).slice(0,3);const r=await ask('🔮 Voorspelling','Wie wint deze game? Je score wordt bijgehouden.',[...o.map(q=>q.name),'🙋 Ik zelf','Geen voorspelling']);if(r<=3){window.VOORSP=r<3?o[r].name:p.name;log(`🔮 ${p.name} voorspelt: ${window.VOORSP} wint`)}}catch(e){}}return _pvs.apply(this,arguments)}}
