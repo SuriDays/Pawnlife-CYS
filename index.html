@@ -1719,7 +1719,7 @@ async function landEffect(p,teleported){
   if(cones[id]&&cones[id].o!==pi&&round-cones[id].r<=1){if(['Politieman','FBI','Beveiliging','Advocaat'].some(w=>p.wp.includes(w))){log(`🔶 ${p.name} is vrijgesteld van de afzetting`)}else{const a=pay(p,null,2000);floatTxt(p,'🔶 boete −'+eur(a),'#ffb86a');sBad();log(`🔶 ${p.name} landt op een afgezet vakje: boete ${eur(a)}`)}}
   if(FLIT.includes(id)&&p.dbl){const a=pay(p,null,2000);floatTxt(p,'📸 flitsboete −'+eur(a),'#ffb86a');sBad();log(`📸 ${p.name} wordt geflitst (dubbel gegooid): boete ${eur(a)}`)}
   if(works&&works.id===id&&round-works.r<=0&&!p.shield){p.skip=1;floatTxt(p,'🚧 Wegwerkzaamheden','#ffb86a');log(`🚧 ${p.name} zit vast in de wegwerkzaamheden: 1 beurt over`)}
-  if(mines[id]!==undefined&&mines[id]!==pi){delete mines[id];if(p.shield>0){log(`💣 ${p.name} loopt op een Landmine maar ❌ beschermt`)}else{floatTxt(p,'💣 LANDMINE!','#ff6a6a');fxAt(p,'boom');log(`💣 ${p.name} loopt op een Landmine!`);await toHospital(p)}}
+  if(mines[id]!==undefined&&mines[id]!==pi){const mo=P[mines[id]];delete mines[id];if(p.shield>0){log(`💣 ${p.name} loopt op een Landmine maar ❌ beschermt`)}else{floatTxt(p,'💣 LANDMINE!','#ff6a6a');fxAt(p,'boom');log(`💣 ${p.name} loopt op een Landmine!`);if(mo&&mo.avatar&&!NOSTEAL.includes(mo.avatar)&&p.money>0){const m=pay(p,mo,p.money);log(`💣💰 Avatar ${mo.avatar} van ${mo.name} pakt al het geld (${eur(m)}) en ${p.name} gaat direct dood`);addKill(mo,1);await die(p,'Landmine')}else await toHospital(p)}}
   if(traps[id]!==undefined&&traps[id]!==pi){delete traps[id];floatTxt(p,'🪤 Trapcard!','#ffb0b0');log(`🪤 ${p.name} loopt in een Trapcard: 1 beurt over`);p.skip=1}
   for(const q of P.filter(q=>q!==p&&q.pos===id&&!q.out&&!q.loc))await fight(p,q);
   if(spawns[id]){delete spawns[id];log(`📦 ${p.name} pakt een Random Spawn`);wpGain('Postbode',1000,'gepakte spawn',null);await spinWheel(p,'Random Spawn (R.S)')}
@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797880637';
+const BUILD='1797884208';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
