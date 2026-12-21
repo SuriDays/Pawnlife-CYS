@@ -93,6 +93,20 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 @media (max-height:520px){#info{font-size:13px;padding:4px 8px;line-height:1.05}.card .st{font-size:12px}}
 
 /* ===== strijdveld / Smash-look (v120) ===== */
+#over{background:radial-gradient(circle at 50% 40%,rgba(40,20,80,.55),rgba(0,0,0,.78));backdrop-filter:blur(3px)}
+#modal{background:linear-gradient(160deg,#2b2350,#171233 60%,#0f0b24);color:#fff;border:4px solid #ffd23f;border-radius:6px;box-shadow:0 0 0 3px #000,0 0 40px rgba(255,210,63,.45),inset 0 0 40px rgba(120,80,255,.25);animation:mdIn .28s cubic-bezier(.2,1.5,.4,1) both;position:relative}
+#modal:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(135deg,#ffd23f 0 10px,#c0392b 10px 20px)}
+#modal h2{color:#ffd23f;text-shadow:3px 3px 0 #000;font-size:13px;margin-top:8px;letter-spacing:.5px}
+#modal p{color:#eef;text-shadow:2px 2px 0 #000}
+#modal .btn{background:linear-gradient(#5b4bd6,#3a2fa0);color:#fff;border-color:#9a8cff #1b1560 #1b1560 #9a8cff;text-shadow:2px 2px 0 #000;transition:transform .1s,filter .15s}
+#modal .btn:hover{filter:brightness(1.3);transform:translateY(-2px) scale(1.03);background:linear-gradient(#7a6bff,#4a3fd0)}
+#modal .btn:active{transform:scale(.97)}
+#modal .btn:disabled{filter:grayscale(1) brightness(.6);transform:none;cursor:not-allowed}
+#modal .grid .btn{border-left:6px solid #ffd23f;text-align:left}
+#modal .btn.pri,#modal #btns .btn:first-child{background:linear-gradient(#ffd23f,#e08a00);color:#2a1500;text-shadow:none;border-color:#fff3a0 #8a4f00 #8a4f00 #fff3a0}
+#modal select{background:#fff;color:#111}
+@keyframes mdIn{from{transform:scale(.7) translateY(30px);opacity:0}}
+#lite{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:soft-light;background:radial-gradient(ellipse at 18% 8%,rgba(255,236,170,.75),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(90,60,200,.45),transparent 55%)}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 140px 20px rgba(10,0,20,.62),inset 0 -90px 120px -30px rgba(160,20,60,.35);background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 14px)}
 .card.dk{transform:skewX(-5deg);border:3px solid #000;border-left:9px solid var(--pc,#fff);background:linear-gradient(100deg,rgba(8,8,20,.94),rgba(48,10,16,.9));box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,255,255,.12)}
 .card.dk>*{transform:skewX(5deg)}
@@ -144,7 +158,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 </div>
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
-<div id="vig"></div><button id="cardsFab" title="Spelers tonen">👥</button><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="vs"></div><div id="vic"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
+<div id="vig"></div><button id="cardsFab" title="Spelers tonen">👥</button><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="lite"></div><div id="vs"></div><div id="vic"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
 <div id="setup"><div class="mc">
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Blokkenwereld 2: het echte bord, echte zones, generators, winkels en wielen uit je sheet.</small>
@@ -773,7 +787,7 @@ document.addEventListener('keydown',e=>{if((e.key==='u'||e.key==='U')&&!/INPUT|S
 let AUTO=false;{const ab=$('#autoB');const setA=on=>{AUTO=on;ab.textContent='🤖 Auto: '+(on?'aan':'uit');ab.style.background=on?'#7dff9a':'';P.forEach(q=>{if(on){if(q.human){q._h=true;q.human=false}}else if(q._h){q.human=true;q._h=false}});try{updateCards()}catch(e){}};ab.onclick=()=>setA(!AUTO);
 setInterval(()=>{if(!AUTO||!started||over)return;const rb=$('#rollBtn');if(rb&&!rb.disabled&&rb.offsetParent!==null){rb.click();return}if($('#over').style.display==='flex'){const m=$('#modal');if(m.querySelector('#fr')||m.querySelector('#fx'))return;const b=m.querySelector('button[data-i="0"]')||m.querySelector('button[data-i="-1"]')||m.querySelector('button:not([disabled])');if(b&&!/stand|opnieuw|nieuw/i.test(b.textContent))b.click()}},700)}
 {const b=$('#followB'),upd=()=>{b.textContent='🎥 Volg beurt: '+(FOLLOW?'aan':'uit');b.style.background=FOLLOW?'#7dff9a':''};upd();
- b.onclick=()=>{FOLLOW=!FOLLOW;try{localStorage.setItem('pl_follow',FOLLOW?'1':'0')}catch(e){}if(FOLLOW){camFree=false;viewP=null;lastCur=null}upd()};
+ b.onclick=()=>{if(FOLLOW&&(camFree||viewP||(P[cur]&&lastCur!==P[cur]))){camFree=false;viewP=null;lastCur=null;try{$('#folB').style.display='none'}catch(e){}try{showBanner('🎥 Camera terug naar '+P[cur].name,P[cur].color)}catch(e){}updateCards();return}FOLLOW=!FOLLOW;try{localStorage.setItem('pl_follow',FOLLOW?'1':'0')}catch(e){}if(FOLLOW){camFree=false;viewP=null;lastCur=null}upd()};
  document.addEventListener('keydown',e=>{if(e.key==='v'||e.key==='V')b.click()})}
 /* ===== kijkhoek: kantelen + vrij draaien ===== */
 {const TL=[[32,'📐 Normaal'],[20,'📐 Laag'],[44,'📐 Steil'],[54,'📐 Van boven']];let ti=0;
@@ -2124,7 +2138,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797853755';
+const BUILD='1797854017';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
