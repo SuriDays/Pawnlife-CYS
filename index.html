@@ -1538,6 +1538,7 @@ async function genVisit(p,g){
     else log(`${p.name} bezoekt ${g} maar koopt niet`)
   }else if(o===pi){if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;sCoin();floatTxt(p,'+'+st+' '+genItem(g,info[4]),'#5ee6d6');try{confettiAt(p.d.x,p.d.y,30)}catch(e){}log(`💎 ${p.name} COLLECT: pakt ${st}x ${genItem(g,info[4])} uit eigen generator (daarna pas upgraden)`);genRefill(g);if(round>18)log(`🔒 Ronde ${round}: de items komen niet meer terug`)}if(GLV[g]){const L=GLV[g],lv=genLvl[g]||1;if(lv<L.length){const c=MINIS.includes(g)?L[lv][1]:L[lv][1];let up=false;if(p.human)up=(await ask('⬆️ '+g+' upgraden',`Level ${lv} naar ${lv+1} voor <b>${eur(c)}</b>: je krijgt dan ${L[lv][0]} uit deze generator.`,['⬆️ Upgraden','Nee']))===0&&p.money>=c;else up=p.money>c+(c>30000?c/2:4000);if(up){pay(p,null,c);genLvl[g]=lv+1;sCoin();log(`⬆️ ${p.name} upgradet ${g} naar level ${lv+1} (${L[lv][0]})`)}}}if(st<=0)log(`${p.name}: generator ${g} is leeg`)}
   else{
+    if(g==='Kokoshima'&&p.wp.includes('Guardian')&&st>0){const it=genItem(g,info[4]);addRP(p,it,1);genStock[g]=st-1;floatTxt(p,'🛡️ Guardian +1 '+it,'#5ee6d6');log(`🛡️ Guardian ${p.name} pakt 1x ${it} uit Kokoshima zonder gevecht`)}
     let fee=g==='Eiland'?5000:0;if(fee){const a=pay(p,P[o],fee);log(`💸 ${p.name} betaalt ${eur(a)} aan ${P[o].name} (Eiland)`)}
     let go=false;if(p.human)go=(await ask('⚔️ Generator Battle (De Landing)',`${g} is van ${P[o].name}. Jullie gooien om en om 3 dobbelstenen en kiezen eerst een getal. Meer goed = jij wint: buitworpen voor RP-items (nu ${st}x ${genItem(g,info[4])}). Eigenaar voor = jij dood. Gelijke stand = gevecht om de generator. 0-0 = niks.`,['⚔️ Battle doen','Laat maar']))===0;else go=Math.random()<.45;
     if(go)await genHeist(p,P[o],g,info);}
@@ -2218,7 +2219,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797858290';
+const BUILD='1797858381';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
