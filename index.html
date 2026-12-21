@@ -890,6 +890,8 @@ const STATS=[
 ['hok','Heists gelukt','Gevaar',p=>p.st.heistOk,0,'H✔'],
 ['hfl','Heists mislukt','Gevaar',p=>p.st.heistFail,0,'H✖'],
 ['wst','Wanted-sterren gekregen','Gevaar',p=>p.st.stars||0,0,'⭐'],
+['npc','NPC-bezoekers inkomen','Geld',p=>p.st.npc||0,0,'🚶'],
+['rev','Revenge-kills','Gevaar',p=>p.st.rev||0,0,'⚔️'],
 ['zones','Zones','Bezit',p=>nZ(p),1,'🏠'],
 ['gens','Generators','Bezit',p=>nG(p),1,'🏭'],
 ['wp','Werkpassen','Bezit',p=>p.wp.join(', ')||'–',0,'💼'],
@@ -2290,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797878056';
+const BUILD='1797880637';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2581,6 +2583,17 @@ async function spBank(p){
   for(let g=0;g<4;g++){const k=await ask('💼 Extra',`Lening en ruilen. Je hebt ${eur(p.money)}${p.loan?` · lening ${eur(p.loan.owe)} voor ronde ${p.loan.due}`:''}.`,['➡️ Verder','🤝 Ruilen met een speler',p.loan?'🏦 Lening terugbetalen':'🏦 Lening aanvragen']);if(k===2)await loanMenu(p);else if(k===1)await tradeMenu(p);else return;updateCards()}}
 {const _am=actionMenu;actionMenu=async function(p){if(p.human&&!p.out&&round>=1){try{await spBank(p)}catch(e){}}return _am.apply(this,arguments)}}
 {const _pt3=playTurn;playTurn=async function(p){try{spLoanRound()}catch(e){}return _pt3.apply(this,arguments)}}
+
+/* ===== v171: NPC-bezoekers (4-19 spelers) en Revenge-stat ===== */
+const NPCINC=[0,2000,3000,4500,7000,10000];
+function npcStr(){const n=P.filter(q=>!q.out).length;return n<=7?1:n<=11?.8:n<=15?.6:n<=19?.4:0}
+async function spNpc(p){
+  if(!spInit()||p.out||round<1||p.npcR===round)return;p.npcR=round;const st=npcStr();if(st<=0)return;
+  let tot=0;const Z=zonesOf(p);for(const n in Z){const lv=Math.min(...Z[n]);tot+=NPCINC[Math.min(5,lv)]||0}
+  const pi=P.indexOf(p);DATA.eig.forEach(e=>{if(eigOwner[e[0]]===pi)tot+=NPCINC[1]});
+  tot=Math.round(Math.min(tot*st,10000*st)/100)*100;if(tot<=0)return;gain(p,tot);p.st.eigInc+=tot;p.st.npc=(p.st.npc||0)+tot;floatTxt(p,'🚶 NPC +'+eur(tot),'#9be7ff');log(`🚶 NPC-bezoekers: ${p.name} krijgt ${eur(tot)} (sterkte ${Math.round(st*100)}%, ${P.filter(q=>!q.out).length} spelers)`)}
+{const _cw2=claimWanted;claimWanted=function(w,l){try{if(w&&l&&w!==l){if(w.killedBy===l){w.st.rev=(w.st.rev||0)+1;log(`⚔️ Revenge! ${w.name} wreekt zich op ${l.name}`);w.killedBy=null}l.killedBy=w}}catch(e){}return _cw2.apply(this,arguments)}}
+{const _pt4=playTurn;playTurn=async function(p){try{await spNpc(p)}catch(e){}return _pt4.apply(this,arguments)}}
 
 </script>
 <script src="peer.js"></script>
