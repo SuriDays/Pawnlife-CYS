@@ -1069,6 +1069,8 @@ function hasWP(p,n){return p.wp.includes(n)}
 function moveTween(p,x0,y0,x1,y1,dur,arc=0,sail=false){return new Promise(res=>{const t0=performance.now();p.moving=true;p.sail=sail;(function f(now){const k=Math.min(1,(now-t0)*speed/dur);p.d.x=x0+(x1-x0)*k;p.d.y=y0+(y1-y0)*k;p.d.hop=Math.sin(Math.PI*k)*arc;if(k<1)requestAnimationFrame(f);else{p.d.x=x1;p.d.y=y1;p.d.hop=0;p.moving=false;p.sail=false;res()}})(performance.now())})}
 function setPos(p,id){p.pos=id;p.d.x=path[id][0];p.d.y=path[id][1]}
 async function jump(p,id,dur=600){const [x,y]=path[id];await moveTween(p,p.d.x,p.d.y,x,y,dur,26);p.pos=id}
+const BRUGBEG={A:25,B:26,C:27};
+function prevNode(id){for(const L of ['A','B','C']){const a=LANES[L],i=a.indexOf(id);if(i>=0)return i===0?BRUGBEG[L]:id-1}return id}
 function nextNode(id){if(id===0)return 1;if(id<=164)return id+1;if(id===165)return 1;for(const L of ['A','B','C']){const a=LANES[L],i=a.indexOf(id);if(i>=0)return i===a.length-1?BRUGEND[L]:id+1}return 1}
 function prevNode(id){if(id<=1)return 165;if(id<=165)return id-1;for(const L of ['A','B','C']){const a=LANES[L],i=a.indexOf(id);if(i>=0)return i===0?({A:25,B:26,C:27})[L]:id-1}return 1}
 const CAPAV=()=>new Set(P.map(p=>p.avatar).filter(Boolean));
@@ -1085,9 +1087,9 @@ async function overStart(p,landing){
   P.forEach(q=>q.wp.forEach(w=>{const b=DATA.startAny[w];if(b){gain(q,b)}}));
 }
 /* ===== bewegen ===== */
-async function moveBy(p,n){p.entered=true;
+async function moveBy(p,n){p.entered=true;p.noBend=false;
   for(let s=1;s<=n;s++){
-    const from=p.pos,to=nextNode(from);
+    const from=p.pos,to=(p.rev&&from>=166&&from<=264)?prevNode(from):nextNode(from);if(to<166){p.rev=false;if(from>=166)p.noBend=true}
     await moveTween(p,path[from][0],path[from][1],path[to][0],path[to][1],190,12);sStep();p.pos=to;
     if(to===starTile&&s<n&&!p.out)await starBuy(p);
     if(from===165&&to===1){p.rounds++;p.st.laps++;await overStart(p,s===n)}
@@ -1633,7 +1635,8 @@ async function landEffect(p,teleported){
     case 'launch':await launchMenu(p);break;
     case 'bank':{const bo=eigOwner['Bank'];if(bo!==undefined&&P[bo]===p){const g=intBank;if(g>0){intBank=0;p.money+=g;p.st.earned+=g;sCoin();floatTxt(p,'🏦 +'+eur(g),'#ffd23f');log(`🏦 ${p.name} (eigenaar Bank) pakt ${eur(g)} uit de Interne Bank`)}else log(`🏦 ${p.name} staat veilig op zijn Bank`)}else await heistAsk(p);break}
     case 'tele':{try{fxAt(p,'warp')}catch(e){}await teleMenu(p);break}
-    case 'bbegin':await bridgeMenu(p,id);break;
+    case 'bbegin':if(p.noBend){p.noBend=false;break}await bridgeMenu(p,id);break;
+    case 'bend':if(p.noBend){p.noBend=false;break}await bridgeMenu(p,id,true);break;
     case 'rps':await visitShopHere(p,'RPS Shop');break;
     case 'golem':break;
   }
@@ -1667,13 +1670,13 @@ async function teleMenu(p){
   let ch=-1;if(p.human){const opts=TELE.map(t=>({l:`${t[0]} · ${eur(t[1])}`,dis:p.money<t[1]}));ch=await menu('🌀 Teleport spot',`Reis naar een winkel in Haven-stad. Je komt na je bezoek terug op dit vakje. Je hebt ${eur(p.money)}.`,opts)}
   else{const zs=ownedZones(p);const wz=zs.length&&p.zeR!==round&&p.money>5000;const want=wz?TELE[TELE.length-1]:p.money>12000?pick(TELE.filter(t=>['Black Smith','PotionLab','RPS Shop','Property Shop','Arbeidsmarkt'].includes(t[0]))):p.hosp?TELE[6]:null;ch=want?TELE.indexOf(want):-1;if(want&&p.money<want[1]+3000)ch=-1}
   if(ch>=0){const t=TELE[ch];p.teleC++;const ow=eigOwner['Teleport'];if(t[0].startsWith('🏢')){const un=DATA.eig.filter(e=>eigOwner[e[0]]===undefined);if(!un.length){p.teleC--;floatTxt(p,'Alle eigendommen zijn al gekocht','#fff');return}let e=null;if(p.human){const lst=un.slice(0,30);const i=await menu('🏢 Naar welk eigendom?','Eigendommen die van niemand zijn (eerste 30).',lst.map(x=>({l:`${x[0]} · ${eur(x[1])}${VEIG.has(x[0])?' (voorstel)':''}`})));if(i<0){p.teleC--;return}e=lst[i]}else{const aff=un.filter(x=>x[1]+3000<p.money);if(!aff.length){p.teleC--;return}e=pick(aff)}const fee=own?0:t[1];if(fee&&p.money<fee){p.teleC--;return}if(fee)pay(p,null,fee);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2));log(`🌀 ${p.name} teleporteert naar ${e[0]} (van niemand)`);await eigArrive(p,e[0]);return}if(t[0].startsWith('🏠')){const zs=ownedZones(p).filter(z=>zoneLevelOf(P.indexOf(p),z)>=1);if(!zs.length||p.zeR===round){p.teleC--;floatTxt(p,'Geen zone-event te claimen','#fff');log(`🌀 ${p.name}: geen zone met level 1+ of al geclaimd deze ronde`);return}let z=zs[0];if(p.human&&zs.length>1){const i=await menu('🏠 Welke zone?','Kies je zone voor het zone-event (claim 1x per ronde).',zs.map(n=>({l:`${n} · level ${zoneLevelOf(P.indexOf(p),n)}`})));z=zs[Math.max(0,i)]}else if(!p.human)z=zs.sort((a,b)=>zoneLevelOf(P.indexOf(p),b)-zoneLevelOf(P.indexOf(p),a))[0];const fee=own?0:t[1];if(fee&&p.money<fee){p.teleC--;return}if(fee)pay(p,null,fee);log(`🌀 ${p.name} teleporteert naar eigen zone ${z}`);await zoneEvent(p,z);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2));return}if(t[0]==='Casino'||t[0]==='Bank'){const fee=own?0:t[1];if(fee&&p.money<fee)return;if(fee)pay(p,null,fee);log(`🌀 ${p.name} teleporteert naar de ${t[0]}`);if(t[0]==='Casino')await casinoGame(p);else{const bo=eigOwner['Bank'];if(bo!==undefined&&P[bo]===p){const g=intBank;if(g>0){intBank=0;p.money+=g;p.st.earned+=g;sCoin();log(`🏦 ${p.name} pakt ${eur(g)} uit de Interne Bank`)}}else await heistAsk(p)}await eigArrive(p,t[0])}else{await visitShop(p,t[0],own?0:t[1]);await eigArrive(p,t[0])}if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2))}}
-async function bridgeMenu(p,id){
-  const L=BRUGBEGIN[id];let ch=-1;const free=p.wp.includes('Brugwacht');
+async function bridgeMenu(p,id,rv){
+  const L=rv?({109:'A',108:'B',107:'C'})[id]:BRUGBEGIN[id];let ch=-1;const free=p.wp.includes('Brugwacht');
   const ships=Object.entries(DATA.ship);
   if(p.human){const opts=[{l:`🌉 Neem de Brug (baan ${L}) · ${free?'gratis':'€2K'}`,dis:!free&&p.money<2000}].concat(ships.map(s=>({l:`⛵ Schip naar ${s[0]} · ${eur(s[1])}${p.items.includes('Ship Ticket '+s[0])?' (ticket)':''}`,dis:p.money<s[1]&&!p.items.includes('Ship Ticket '+s[0])}))).concat([{l:'🌀 Teleporteer naar winkel/eigendom (RPS Shop €5K, rest €2K)',dis:p.money<2000}]);
-    const i=await menu(`🌉 Brug-begin ${L}`,`Kies: over de Brug (korte route, andere vakjes), met het schip naar een generator, of gewoon doorlopen. Je hebt ${eur(p.money)}.`,opts);ch=i}
+    const i=await menu(`🌉 Brug-${rv?'einde (oostkant)':'begin'} ${L}`,`Kies: over de Brug (korte route, andere vakjes), met het schip naar een generator, of gewoon doorlopen. Je hebt ${eur(p.money)}.`,opts);ch=i}
   else{if(p.money>14000&&Math.random()<.25)ch=ships.length+1;else if(p.money>9000&&Math.random()<.55){const aff=ships.filter(s=>s[1]<=p.money-4000&&genOwner[s[0]]===undefined);ch=aff.length&&Math.random()<.6?1+ships.indexOf(pick(aff)):0}else if(Math.random()<.4)ch=0;if(ch===0&&!free&&p.money<2000)ch=-1}
-  if(ch===0){if(!free){const bo=eigOwner['Brug'];if(bo!==undefined&&P[bo]===p){pay(p,null,1000)}else if(bo!==undefined&&P[bo]){const a=pay(p,P[bo],2000);P[bo].st.eigInc+=a;log(`🌉 ${P[bo].name} (eigenaar Brug) ontvangt ${eur(a)} toll van ${p.name}`)}else pay(p,null,2000);wpGain('Railmaster',500,'Brug-toll',p)}const first={A:166,B:199,C:232}[L];await jump(p,first,700);log(`🌉 ${p.name} neemt de Brug (baan ${L})`)}
+  if(ch===0){if(!free){const bo=eigOwner['Brug'];if(bo!==undefined&&P[bo]===p){pay(p,null,1000)}else if(bo!==undefined&&P[bo]){const a=pay(p,P[bo],2000);P[bo].st.eigInc+=a;log(`🌉 ${P[bo].name} (eigenaar Brug) ontvangt ${eur(a)} toll van ${p.name}`)}else pay(p,null,2000);wpGain('Railmaster',500,'Brug-toll',p)}const first=rv?LANES[L][32]:{A:166,B:199,C:232}[L];p.rev=!!rv;await jump(p,first,700);log(`🌉 ${p.name} neemt de Brug (baan ${L})`)}
   else if(ch===ships.length+1){await teleMenu(p)}
   else if(ch>0){const s=ships[ch-1];const tk='Ship Ticket '+s[0];let price=s[1];if(p.items.includes(tk)){p.items.splice(p.items.indexOf(tk),1);price=0}await sailTo(p,s[0],price)}
 }
@@ -2140,7 +2143,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797854107';
+const BUILD='1797854477';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
