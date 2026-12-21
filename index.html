@@ -242,6 +242,7 @@ const TCOL={launch:'#ff9100',start:'#4fc23a',leeg:'#a8a8a0',grab1:'#d9b53a',grab
 function tileOf(id){if(LAUNCH.has(id))return{t:'launch',d:''};if(id>=1&&id<=165){const r=DATA.ring[id-1];return{t:r[0],d:r[1]}}if(id>=166){const r=DATA.lane[id];return{t:r[0],d:r[1]}}return{t:'start0',d:''}}
 const ZONEPRICE=n=>({'Dark Purple Zone':3000,'Tree House':3000,'Mansion':5000,'Kasteel':5000,'Temple':5000,'Roze Zone':4000,'Gold Cream Zone':4000,'K-Zone':4000}[n]||2000);
 const OWNF={'PotionLab':5,'Ability Store':2,'Property Shop':2};
+const SAVEZ=[7,19,37,51,67,81,90];
 const EIGSTART={'Deurwaarder':1500,'Black Smith':1500,'Casino':1500,'Gevangenis':4000,'Teleport':1500,'Save Zone':2000,'Begraafplaats':1000,'Ziekenhuis':2000,'Checkpointstation':3000,'PotionLab':5000,'Ability Store':5000,'Bank':5000,'Property Shop':5000,'Brug':1500,'Arbeidsmarkt':2000,'Animal Care':1000,'Stadshuis':2000,'Gym':1500,'Restaurant':2000};
 const ZRENT=n=>/^(Dark Purple Zone|Tree House)$/.test(n)?1000:/^(Mansion|Temple|Kasteel)$/.test(n)?2000:500,ZMAX=n=>/^(Dark Purple Zone|Tree House|Mansion|Temple|Kasteel)$/.test(n)?4:5;
 const zoneFee=(n,owner)=>{let f=ZRENT(n);const ids=DATA.zones[n]||[];if(owner!==undefined&&ids.length&&ids.every(i=>zoneOwner[i]===owner))f*=2;return f};
@@ -1433,6 +1434,10 @@ async function eigFx(p,ow,n){
       case 'Money Transfer':gain(p,500);fx.push('+€500 overgemaakt');break;
     }}
   if(fx.length){log(`🏛️ ${p.name} bij ${n}: ${fx.join(', ')}`);updateCards();await sleep(500)}}
+async function checkStation(p,id,teleported,rp){if(rp){addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} pakt een Checkpoint`)}
+  const co=eigOwner['Checkpointstation'];if(co===undefined||!P[co])return;
+  if(P[co]===p&&!teleported){const cks=CPS.filter(q=>q!==id);let go=false;if(p.human)go=(await ask('🚩 Checkpointstation (eigenaar)','Gratis reizen naar een ander Checkpoint?',['🚩 Reizen','Blijven']))===0;else go=Math.random()<.3;if(go){const to=pick(cks);log(`🚩 ${p.name} reist gratis naar Checkpoint ${to}`);await jump(p,to,800);await landEffect(p,true)}}
+  else if(P[co]!==p){gain(P[co],1500);P[co].st.eigInc+=1500;log(`🚩 ${P[co].name} (eigenaar Checkpointstation) krijgt €1,5K`)}}
 async function landEffect(p,teleported){
   const id=p.pos,T=tileOf(id),pi=P.indexOf(p);
   if(id===0)return;try{fxAt(p,'land')}catch(e){}
@@ -1444,6 +1449,11 @@ async function landEffect(p,teleported){
   if(traps[id]!==undefined&&traps[id]!==pi){delete traps[id];floatTxt(p,'🪤 Trapcard!','#ffb0b0');log(`🪤 ${p.name} loopt in een Trapcard: 1 beurt over`);p.skip=1}
   for(const q of P.filter(q=>q!==p&&q.pos===id&&!q.out&&!q.loc))await fight(p,q);
   if(spawns[id]){delete spawns[id];log(`📦 ${p.name} pakt een Random Spawn`);wpGain('Postbode',1000,'gepakte spawn',null);await spinWheel(p,'Random Spawn (R.S)')}
+  if(CPS.includes(id)&&T.t!=='check'&&!p.out)await checkStation(p,id,teleported,false);
+  if(SAVEZ.includes(id)&&!p.out&&!teleported){const so=eigOwner['Save Zone'];if(so!==undefined&&P[so]){const ow=P[so];
+    if(ow===p){let k=0;if(p.human){const r=await ask('🛡️ Je Save Zone','Je mag 1 tot 5 extra stappen zetten of blijven staan.',['Blijven','1 stap','2 stappen','3 stappen','5 stappen']);k=[0,1,2,3,5][r]||0}else k=Math.random()<.3?1+rnd(3):0;if(k>0){log(`🛡️ ${p.name} (eigenaar Save Zone) zet ${k} extra stap(pen)`);await jump(p,Math.min(164,id+k),600);await landEffect(p,true);return}}
+    else{if(p.money>=2000){const a=pay(p,ow,2000);ow.st.eigInc+=a;log(`🛡️ ${p.name} betaalt ${eur(a)} aan ${ow.name} voor de Save Zone`);let k=0;if(p.human){const r=await ask('🛡️ Save Zone betaald','Blijven staan, of 1-3 extra stappen zetten (risico op een gevecht).',['Blijven','1 stap','2 stappen','3 stappen']);k=r>0?r:0}else k=Math.random()<.25?1+rnd(3):0;if(k>0){await jump(p,Math.min(164,id+k),600);await landEffect(p,true);return}}
+      else{log(`🛡️ ${p.name} kan de Save Zone niet betalen en zet 1 stap terug`);await jump(p,Math.max(1,id-1),600);await landEffect(p,true);return}}}}
   switch(T.t){
     case 'zone':{const o=zoneOwner[id],price=ZONEPRICE(T.d);
       if(o===undefined){let buy=false;if(p.money>=price){if(p.human)buy=(await ask(`${T.d} (vakje ${id})`,`Nog van niemand. Kopen voor <b>${eur(price)}</b>? Wie hier landt betaalt jou ${eur(zoneFee(T.d,pi))}${DATA.zstart[T.d]?` en je krijgt ${eur(DATA.zstart[T.d])} bij elke Start`:''}.<br>Alle ${(DATA.zones[T.d]||[]).length} vakjes van de zone = dubbele huur.`,['🏠 Kopen','Laat staan']))===0;else{const G=p.g||{cush:1,aggr:1,upg:1},lv=p.lvl??1,base=p.money>=price+[6000,3000,0][lv]*G.cush?1:Math.min(.95,Math.max(.02,[.1,.3,.6][lv]*G.aggr));buy=Math.random()<blendP('zone',p.money/price,base)}if(p.human)learnObs('zone',p.money/price,buy)}
@@ -1457,7 +1467,7 @@ async function landEffect(p,teleported){
     case 'lucky':await spinWheel(p,'Lucky Hand');break;
     case 'bless':await spinWheel(p,'Blessing?');break;
     case 'dpb':await spinWheel(p,'Dark Purple Button (RP Select)');break;
-    case 'check':addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} pakt een Checkpoint`);break;
+    case 'check':await checkStation(p,id,teleported,true);break
     case 'hosp':p.extra=true;floatTxt(p,'🏥 geen plek: opnieuw gooien','#fff');log(`🏥 ${p.name} landt op het uitloopvakje van het Ziekenhuis (179) en mag er niet blijven staan: opnieuw gooien`);break;
     case 'temple':addRP(p,'Checkpoint');addRP(p,'Kroontje');floatTxt(p,'Tempel-zegen +5K RP','#ffe680');log(`🏛️ ${p.name} drukt op de Temple button: Checkpoint + Kroontje`);break;
     case 'start':if(!teleported){}break;
@@ -1836,7 +1846,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;[['Black Smith',10000],['Po
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797786187';
+const BUILD='1797827753';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
