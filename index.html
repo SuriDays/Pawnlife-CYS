@@ -924,6 +924,15 @@ const STATS=[
 ['vis','Bezoeken (vakjes gelopen)','Overig',p=>p.st.visits,0,'👣'],
 ['end','Endurer (beurten overleefd)','Overig',p=>Math.max(0,p.st.alive-p.st.deaths*3),0,'End'],
 ['plek','Eindplek (live)','Overig',p=>1+[...P].sort((a,b)=>rkCmp(a,b)).indexOf(p),0,'#'],
+['verw','Verwachte plek (Sterkte via CS)','Overig',p=>1+[...P].sort((a,b)=>csOf(b)-csOf(a)).indexOf(p),0,'Verw'],
+['upset','Verschil verwacht − werkelijk (+ = beter dan verwacht)','Overig',p=>{const v=1+[...P].sort((a,b)=>csOf(b)-csOf(a)).indexOf(p),w=1+[...P].sort((a,b)=>rkCmp(a,b)).indexOf(p);const d=v-w;return(d>0?'+':'')+d},0,'Δ'],
+['aeff','Aanval-efficiëntie (gewonnen ÷ gevechten)','Gevecht',p=>(p.st.fw+p.st.fl)?Math.round(p.st.fw/(p.st.fw+p.st.fl)*100)+'%':'–',0,'AE'],
+['fdr','Eerste dood in ronde','Gevaar',p=>p.st.fd||'–',0,'1e☠'],
+['doodz','Doodsoorzaak (meest voorkomend)','Gevaar',p=>{const z=p.st.cz||{};const k=Object.keys(z).sort((x,y)=>z[y]-z[x])[0];return k?k+' ('+z[k]+'x)':'–'},0,'☠️?'],
+['fase','Fase (Opbouw/Stabiliteit/Oorlog/Endgame)','Overig',p=>round>=15?'Endgame':round>=10?'Oorlog':round>=5?'Stabiliteit':'Opbouw',0,'Fase'],
+['impact','Totale Impact (Kills+Att+Def)','Gevecht',p=>p.kills+p.st.attacked+p.st.defended,0,'Imp'],
+['rijk','Rijkste moment (hoogste Totale Waarde)','Geld',p=>eur(Math.max(p.st.maxMoney,p.money+rpTotal(p)+nw(p))),0,'Rijk'],
+['gdiv','Generator-inkomsten (Start via generators)','Geld',p=>eur(p.st.genInc||0),0,'🏭€'],
 ];
 let statOn={};try{statOn=JSON.parse(localStorage.getItem('pl_stats')||'null')||{}}catch(e){}
 STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]});
@@ -1105,7 +1114,7 @@ async function overStart(p,landing){
   let amt=500+(p.first?0:2000)+(weer[0]==='☀️ Zon'?500:0);if(cityOn('lonen'))amt=Math.round(amt*1.5);p.first=true;
   p.wp.forEach(w=>{const wp=DATA.werkpassen.find(x=>x[0]===w);if(wp)amt+=wp[1]});
   const zs=new Set();Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]===P.indexOf(p)){const n=tileOf(+id).d;zs.add(n)}});zs.forEach(n=>amt+=DATA.zstart[n]||0);
-  GENS.forEach(g=>{if(genOwner[g]===P.indexOf(p)){const gg=DATA.gen.find(x=>x[0]===g);amt+=gg?gg[2]:0}});
+  GENS.forEach(g=>{if(genOwner[g]===P.indexOf(p)){const gg=DATA.gen.find(x=>x[0]===g);amt+=gg?gg[2]:0;p.st.genInc=(p.st.genInc||0)+(gg?gg[2]:0)}});
   if(landing)amt+=2000;{const pi=P.indexOf(p);let es=0;Object.keys(eigOwner).forEach(k=>{if(eigOwner[k]===pi)es+=(EIGSTART[k]!==undefined?EIGSTART[k]:250)});amt+=es}if(p.partner)amt+=300;
   gain(p,amt);sCoin();floatTxt(p,'+'+eur(amt)+' Start','#7dff7d');log(`⭐ ${p.name} over Start: +${eur(amt)}`);
   p.wp.forEach(w=>{const it=DATA.rpw[w];if(it){addRP(p,it);floatTxt(p,'+'+it,'#5ee6d6');log(`💼 ${w}: +${it} (RP)`)}});
@@ -1386,7 +1395,7 @@ async function die(p,wat){
   if(round!==0&&wat!=='Ninja'&&wat!=='Boss battle'){try{koFx('☠️ K.O.!')}catch(e){}}
   if(round===0){floatTxt(p,'Ronde 0: niemand kan dood','#fff');log(`0️⃣ Ronde 0: ${p.name} kan niet dood`);return}
   if(cityOn('peace')&&wat!=='Comeet'){log(`🕊️ Vredesronde: ${p.name} kan niet dood`);return}
-  {const k=p.st.dt=p.st.dt||{};k[p.pos]=(k[p.pos]||0)+1}
+  {const k=p.st.dt=p.st.dt||{};k[p.pos]=(k[p.pos]||0)+1}{if(!p.st.fd)p.st.fd=round;const z=p.st.cz=p.st.cz||{};z[wat||'Gevecht']=(z[wat||'Gevecht']||0)+1}
   if(p.items.includes('Onsterfelijk')&&wat!=='Comeet'){p.items.splice(p.items.indexOf('Onsterfelijk'),1);floatTxt(p,'♾️ Onsterfelijk!','#fff');log(`♾️ ${p.name} gebruikt Onsterfelijk en overleeft (kaart weg)`);p.shield=2;updateCards();return}
   if(p.shield>0){floatTxt(p,'❌ beschermd','#fff');log(`${p.name} is beschermd door ❌`);return}
   p.sp=undefined;if(p.loc==='space')p.loc=null;if(p.wp.length){log(`💼 ${p.name} verliest zijn werkpassen bij de dood`);p.wp=[]}wpGain('Dominee',2000,'speler op de Begraafplaats',p);wpGain('Rapper',1500,'speler op de Begraafplaats',p);wpGain('Zanger',2000,'speler op de Begraafplaats',p);wpGain('Uitvaartverzorger',2000,'speler op de Begraafplaats',p);if(wat==='Comeet')wpGain('Brandweerman',2000,'Comeet-dood',p);p.st.deaths++;p.st.streak=0;p.gpw=0;p.gymGP=0;if(wat==='Comeet')p.st.comeetD++;if(wat==='Golem')p.st.golemD++;const a=await graveJudge(p,wat);p.items=[];p.weapons=[];if(p.avatar){delete avatarOwner[p.avatar];p.avatar=null}
@@ -2222,7 +2231,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797860469';
+const BUILD='1797860551';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
