@@ -1340,12 +1340,13 @@ async function botShop(p,shop){
   await sleep(500);if(Math.random()>shopW(shop)*.85&&shop!=='Ziekenhuis'&&shop!=='Begraafplaats'&&shop!=='Black Smith')return;
   if(shop==='Black Smith'&&p.weapons.some(w=>KOGEL[w]&&ammoOf(p,w)<2)&&p.money>4000){const w=p.weapons.find(x=>KOGEL[x]&&ammoOf(p,x)<2),pr=bsPrice(p,KOGEL[w])*2;if(p.money>pr+1500){payBS(p,pr);p.ammo[w]+=2;log(`🔸 ${p.name} koopt 2 kogels voor ${w}`)}}
   else if(shop==='Black Smith'&&p.money>5000&&!p.weapons.length&&Math.random()<Math.min(1,.7*fightBoost())){const w=pick(['Pistool','Sword','Sniper']);const pr=bsPrice(p,DATA.prijzen.find(r=>r[1]===w)[2]);if(p.money>=pr){payBS(p,pr);p.weapons.push(w);log(`🔫 ${p.name} koopt ${w}`)}if(p.money>9000&&p.items.length<5){payBS(p,bsPrice(p,2000));giveItem(p,'Shield');log(`🛡️ ${p.name} koopt Shield`)}}
+  else if(shop==='Black Smith'&&p.money>13000&&p.items.length<5&&p.items.includes('Shield')&&!p.items.includes('Max Shield')){payBS(p,bsPrice(p,5000));giveItem(p,'Max Shield');log(`🛡️ ${p.name} koopt Max Shield`)}
   else if(shop==='Black Smith'&&p.weapons.length&&p.money>7000&&p.items.length<5&&!p.items.includes('Shield')&&!p.items.includes('Max Shield')){payBS(p,bsPrice(p,2000));giveItem(p,'Shield');log(`🛡️ ${p.name} koopt Shield (slim: eerst beschermen)`)}
   else if(shop==='RPS Shop'&&p.money>(round>=17?2000:8000)){const cand=DATA.prijzen.filter(r=>r[3]==='RP'&&r[2]<=p.money-(round>=17?0:3000));if(cand.length){const r=cand[cand.length-1];pay(p,null,r[2]);addRP(p,r[1]);log(`💎 ${p.name} koopt ${r[1]}`)}}
   else if(shop==='PotionLab'&&p.money>4000&&p.items.length<5){const c=DATA.prijzen.filter(r=>r[0]==='PotionLab'&&r[2]<=Math.min(4000,p.money-2000));if(c.length){const r=pick(c);pay(p,null,r[2]);giveItem(p,r[1]);log(`🛒 ${p.name} koopt ${r[1]}`)}}
   else if(shop==='Ability Store'&&p.money>25000&&!p.avatar&&!avatarOwner['Alien']){pay(p,null,40000>p.money?0:40000);if(p.money>=0){p.avatar='Alien';avatarOwner['Alien']=1;log(`👑 ${p.name} koopt Alien`)}}
   else if(shop==='Arbeidsmarkt'&&p.wp.length<2&&p.money>5000){const c=DATA.werkpassen.filter(w=>w[1]<=3000&&!p.wp.includes(w[0])&&!wpTaken(w[0],p));if(!c.length)return;const w=pick(c);pay(p,null,w[1]);p.wp.push(w[0]);log(`💼 ${p.name} koopt werkpas ${w[0]}`)}
-  else if(shop==='Gym'&&p.money>9000&&(p.gymGP||0)<1){pay(p,null,5000);p.gymGP=1;log(`🏋️ ${p.name} koopt 1 GP in de Gym`)}
+  else if(shop==='Gym'&&p.money>(p.gymGP?16000:9000)&&(p.gymGP||0)<3){pay(p,null,5000);p.gymGP=1;log(`🏋️ ${p.name} koopt 1 GP in de Gym`)}
   else if(shop==='Ruimteshop'&&p.money>65000&&!p.suit){payExt(p,50000);p.suit=true;p.ticket=true;log(`🚀 ${p.name} koopt Ruimtepak + Raket Ticket`)}
   else if(shop==='Property Shop'&&p.money>12000&&Math.random()<.5){const c=DATA.eig.filter(e=>eigOwner[e[0]]===undefined&&e[1]+4000<p.money);if(c.length){const e=pick(c);pay(p,null,e[1]);eigOwner[e[0]]=P.indexOf(p);log(`🏢 ${p.name} koopt eigendom ${e[0]}`)}}
   else if(shop==='Property Shop'&&p.money>12000){const fz=Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===undefined));if(fz.length){const z=pick(fz),pr=ZONEPRICE(z)*1.5*(p.wp.includes('Makelaar')?.5:1);if(p.money>pr+4000){pay(p,null,pr);const id=freeZone(z);claim(p,id);makelaarBonus(p,id);log(`🏠 ${p.name} koopt ${z}`)}}}
@@ -1863,7 +1864,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;[['Black Smith',10000],['Po
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797829535';
+const BUILD='1797829580';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
