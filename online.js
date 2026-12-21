@@ -171,7 +171,7 @@ startGame=function(){
   if(ON.mode!=='host')return _startGame();
   const uids=Object.keys(ON.seats);ON.hostSeats=uids;
   q$('#on0').checked=true;q$('#ty0').value='1';
-  let need=1+uids.length;const rows=[];for(let i=0;i<20;i++)if(q$('#on'+i).checked)rows.push(i);
+  let need=1+uids.length;const rows=[];for(let i=0;i<70;i++)if(q$('#on'+i)&&q$('#on'+i).checked)rows.push(i);
   for(let i=1;i<20&&rows.length<need;i++)if(!rows.includes(i)){q$('#on'+i).checked=true;rows.push(i)}
   rows.sort((a,b)=>a-b);const remRows=rows.filter(i=>i!==0).slice(0,uids.length);
   uids.forEach((u,k)=>{const i=remRows[k];if(i===undefined)return;q$('#nm'+i).value=ON.seats[u].name;if(ON.seats[u].animal)q$('#an'+i).value=ON.seats[u].animal;q$('#ty'+i).value='1'});

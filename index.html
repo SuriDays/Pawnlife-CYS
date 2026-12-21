@@ -282,7 +282,8 @@ const ANI=[
  {id:'maya',g:'f',e:'👩🏾',n:'Maya',skin:'#8d5524',hair:'#111',style:'braids'}
 ];
 const aniOf=id=>ANI.find(x=>x.id===id)||ANI[[...String(id||'')].reduce((a,c)=>a+c.charCodeAt(0),0)%ANI.length];
-const COLS=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00','#00bcd4','#ec407a','#8d6e63','#cddc39','#ff7043','#3949ab','#00897b','#c0ca33','#6d4c41','#d81b60','#039be5','#7cb342','#ffb300','#5e35b1'];
+const NMAXP=70;const COLS0=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00','#00bcd4','#ec407a','#8d6e63','#cddc39','#ff7043','#3949ab','#00897b','#c0ca33','#6d4c41','#d81b60','#039be5','#7cb342','#ffb300','#5e35b1'];
+const COLS=COLS0.concat([...Array(NMAXP)].map((_,k)=>'hsl('+((k*47+13)%360)+',70%,'+(45+(k%3)*8)+'%)')).slice(0,NMAXP);
 const AVATARS={ // naam: [GP, kleur, symbool]
  'Almighty':[4,'#ffd23f','👑'],'Alien':[3,'#7CFC00','👽'],'Pharoah':[2,'#e0c070','🏺'],'Holy Spirit':[2,'#ffffff','🕊️'],'Zeus':[2,'#9cf','⚡'],'Arch Angel':[2,'#fff3a0','😇'],'Killer Ghost':[2,'#cfd8ff','👻'],'Guardian':[2,'#c33','🛡️'],'Cyborg':[2,'#9ad','🤖'],'Space Marine':[3,'#6c6','🪖'],'Galaxy Commander':[3,'#c6f','🌌']};
 
@@ -2167,13 +2168,15 @@ function bonusStars(){const al=P.filter(q=>q.st);if(al.length<2)return'';const b
 function jingle(n,gap=.13,v=.16,dur=.9){if(muted||!MUS.on)return;try{const a=ac();if(!a)return;const t=a.currentTime+.03;n.forEach((m,i)=>{if(m>0)piano(m,t+i*gap,v,dur)})}catch(e){}}
 const JG={mini:[67,72,76,72,79,76,84],star:[72,76,79,84,88,91,96],round:[60,67,72],bad:[64,62,59,55],win:[67,67,71,74,79,79,83,86,91]};
 /* ===== setup ===== */
-const NAMES=['Ricky','Bot Zoë','Bot Kofi','Bot Amira','Bot Sem','Bot Naomi','Bot Dave','Bot Lena','Bot Tariq','Bot Sofia','Bot Rico','Bot Maya','Bot Jay 2','Bot Zoë 2','Bot Kofi 2','Bot Amira 2','Bot Sem 2','Bot Naomi 2','Bot Dave 2','Bot Lena 2'];
+const NAMES=['Ricky','Bot Zoë','Bot Kofi','Bot Amira','Bot Sem','Bot Naomi','Bot Dave','Bot Lena','Bot Tariq','Bot Sofia','Bot Rico','Bot Maya','Bot Jay 2','Bot Zoë 2','Bot Kofi 2','Bot Amira 2','Bot Sem 2','Bot Naomi 2','Bot Dave 2','Bot Lena 2'];for(let k=NAMES.length;k<NMAXP;k++)NAMES.push('Bot '+(k-9));
 $('#prows').innerHTML=NAMES.map((n,i)=>`<div class="prow"><input type="checkbox" id="on${i}" ${i<4?'checked':''}><span class="dot" style="background:${COLS[i]}"></span><input type="text" id="nm${i}" value="${n}" maxlength="28" list="splist"><select id="an${i}">${['m','f'].map(g=>`<optgroup label="${g==='m'?'👨 Man':'👩 Vrouw'}">${ANI.map((a,k)=>[a,k]).filter(([a])=>a.g===g).map(([a,k])=>`<option value="${a.id}" ${k===i%ANI.length?'selected':''}>${a.e} ${a.n}</option>`).join('')}</optgroup>`).join('')}</select><select id="ty${i}"><option value="1" ${i===0?'selected':''}>👤 Mens</option><option value="0" ${i>0?'selected':''}>🤖 Bot</option></select><select id="tm${i}" title="Team (alleen in Teammode)"><option value="0">👥 Auto</option>${[1,2,3,4].map(t=>`<option value="${t}">Team ${t}</option>`).join('')}</select></div>`).join('');
-function saveSetup(){try{const a=[];for(let i=0;i<20;i++)a.push({on:$('#on'+i).checked,nm:$('#nm'+i).value,an:$('#an'+i).value,ty:$('#ty'+i).value});localStorage.setItem('pl_setup_v1',JSON.stringify({a,botlv:$('#botlv').value,timer:$('#timer').value,rondes:$('#rondes').value,ndice:$('#ndice').value,modus:$('#modus').value,startgeld:$('#startgeld').value,sg2:1}))}catch(e){}}
+{const pr=$('#prows');const bar=document.createElement('div');bar.style.cssText='margin:6px 0;padding:6px;background:#0002;display:flex;gap:6px;align-items:center;flex-wrap:wrap';bar.innerHTML='<b>👥 Aantal spelers (1-70):</b><input type="number" id="nAll" min="1" max="70" value="4" style="width:70px;font:inherit;font-size:20px"><button class="btn" id="nAllB">Zet aan</button><small>Eerste = jij, rest bots. Je kunt een rij op 👤 Mens zetten voor meer mensen (hotseat) of online vrienden laten meedoen.</small>';pr.parentNode.insertBefore(bar,pr);
+$('#nAllB').onclick=()=>{const n=Math.max(1,Math.min(NMAXP,+$('#nAll').value||4));for(let i=0;i<NMAXP;i++){const c=$('#on'+i);if(c){c.checked=i<n;c.dispatchEvent(new Event('change'))}}}}
+function saveSetup(){try{const a=[];for(let i=0;i<NMAXP;i++)a.push({on:$('#on'+i).checked,nm:$('#nm'+i).value,an:$('#an'+i).value,ty:$('#ty'+i).value});localStorage.setItem('pl_setup_v1',JSON.stringify({a,botlv:$('#botlv').value,timer:$('#timer').value,rondes:$('#rondes').value,ndice:$('#ndice').value,modus:$('#modus').value,startgeld:$('#startgeld').value,sg2:1}))}catch(e){}}
 function loadSetup(){try{const o=JSON.parse(localStorage.getItem('pl_setup_v1')||'null');if(!o)return;o.a.forEach((x,i)=>{if(!$('#on'+i))return;$('#on'+i).checked=x.on;if(!/^Bot (Beer|Kikker|Wolf|Kat|Panda|Vos|Konijn|Leeuw|Schaap|Aap)/.test(x.nm||''))$('#nm'+i).value=x.nm;if(x.an){$('#an'+i).value=x.an;if(!$('#an'+i).value)$('#an'+i).selectedIndex=i%ANI.length}$('#ty'+i).value=x.ty});for(const k of['botlv','timer','rondes','modus','startgeld','ndice']){if(k==='startgeld'&&!o.sg2)continue;const e=$('#'+k);if(e&&o[k]!==undefined&&[...e.options].some(op=>op.value===o[k]))e.value=o[k]}}catch(e){}}
 loadSetup();document.querySelectorAll('#prows input,#prows select').forEach(e=>e.addEventListener('change',saveSetup));
 function startGame(){saveSetup();
-  golemsOff=false;P=[];for(let i=0;i<20;i++){if(!$('#on'+i).checked)continue;P.push({si:i,name:$('#nm'+i).value||('Speler '+(i+1)),animal:$('#an'+i).value,color:COLS[i],human:$('#ty'+i).value==='1',pos:0,d:{x:path[0][0],y:path[0][1],hop:0},money:START$,rpi:{},items:[],wp:[],weapons:[],avatar:null,kills:0,gpw:0,kp:0,bp:0,st:newSt(),skip:0,shield:0,hosp:0,jail:0,first:false,rounds:0,moving:false,lvl:+$('#botlv').value,afkN:0})}
+  golemsOff=false;P=[];for(let i=0;i<NMAXP;i++){if(!$('#on'+i).checked)continue;P.push({si:i,name:$('#nm'+i).value||('Speler '+(i+1)),animal:$('#an'+i).value,color:COLS[i],human:$('#ty'+i).value==='1',pos:0,d:{x:path[0][0],y:path[0][1],hop:0},money:START$,rpi:{},items:[],wp:[],weapons:[],avatar:null,kills:0,gpw:0,kp:0,bp:0,st:newSt(),skip:0,shield:0,hosp:0,jail:0,first:false,rounds:0,moving:false,lvl:+$('#botlv').value,afkN:0})}
   P.forEach(q=>{if(!q.human)q.g=newGenes()});TIMER=+$('#timer').value;REC=[];LOGALL=[];tv={};NDICE=+$('#ndice').value||2;buildDice();
   if(P.length<2){alert('Kies minstens 2 spelers.');return}
   ac();MUS.next=0;BOSSLOG=[];MODE=$('#modus').value;MAXR=+$('#rondes').value;startDag=rnd(7);setTimeout(()=>{try{log('🎡 Start-dag wiel: de game begint op <b>'+WD[startDag]+'</b>');showBanner('📅 '+WD[startDag].toUpperCase(),'#6ad7ff')}catch(e){}},400);if(MODE==='team'){{const ch=P.map(p=>{try{return+$('#tm'+p.si).value||0}catch(e){return 0}}),cnt=[0,0,0,0,0];ch.forEach(c=>{if(c)cnt[c]++});const manual=ch.some(c=>c);P.forEach((p,i)=>{if(ch[i])p.team=ch[i]-1});if(manual){P.forEach((p,i)=>{if(!ch[i]){let t=1;while(t<4&&cnt[t]>=5)t++;p.team=t-1;cnt[t]++}})}else P.forEach((p,i)=>p.team=Math.floor(i/5))}log('👥 Teammode (voorstel): vaste teams van 5 (je kunt per speler een team kiezen, anders automatisch in volgorde van de lijst). Teamgenoten vechten niet tegen elkaar. Het team met de meeste totale punten wint.')}else if(MODE!=='std')log(MODE==='solo'?'🗡️ Solo mode: alleen avatars en de Kickbokser starten met Guard Points, Sneak Attack: wie op andermans vakje landt valt aan.':'☠️ Survival Mode: Solo met 1 leven. Eén dood = uit het spel, laatste overlevende wint.');START$=+$('#startgeld').value;P.forEach(p=>{p.money=START$;trackMoney(p)});$('#setup').style.display='none';started=true;
@@ -2219,7 +2222,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797858381';
+const BUILD='1797858789';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2343,7 +2346,7 @@ addEventListener('resize',()=>{clamp();apply();try{layoutCards()}catch(e){}});ap
 
 {const sel=$('#ndice');let manual=false;const hint=document.createElement('small');hint.id='diceHint';hint.style.cssText='margin-left:6px;color:#ffd23f';sel.parentNode.insertBefore(hint,sel.nextSibling);
  const rec=n=>Math.max(2,Math.min(6,Math.round(n/4)));
- const upd=()=>{let n=0;for(let i=0;i<20;i++){const c=$('#on'+i);if(c&&c.checked)n++}const r=rec(n);hint.textContent=`Aanbevolen voor ${n} spelers: ${r} (spelers ÷ 4)`+(+sel.value===r?' ✔':'');if(!manual)sel.value=String(r)};
+ const upd=()=>{let n=0;for(let i=0;i<NMAXP;i++){const c=$('#on'+i);if(c&&c.checked)n++}const r=rec(n);hint.textContent=`Aanbevolen voor ${n} spelers: ${r} (spelers ÷ 4)`+(+sel.value===r?' ✔':'');if(!manual)sel.value=String(r)};
  sel.addEventListener('change',()=>{manual=true;upd()});document.addEventListener('change',e=>{if(e.target&&/^on\d+$/.test(e.target.id))upd()});
  const rb=document.createElement('button');rb.className='btn';rb.style.cssText='padding:1px 8px;font-size:14px;margin-left:6px';rb.textContent='Auto';rb.onclick=()=>{manual=false;upd()};hint.after(rb);setTimeout(upd,300)}
 </script>
@@ -2351,7 +2354,7 @@ addEventListener('resize',()=>{clamp();apply();try{layoutCards()}catch(e){}});ap
 /* ===== instellingen blijven bewaard (v107) ===== */
 (function(){const K='pl_prefs_v1',NM='PLPREFS:';
  const get=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!o){try{if((window.name||'').startsWith(NM))o=JSON.parse(window.name.slice(NM.length))}catch(e){}}return o};
- const snapP=()=>{const tm=[];for(let i=0;i<20;i++){const e=document.getElementById('tm'+i);tm.push(e?e.value:'0')}
+ const snapP=()=>{const tm=[];for(let i=0;i<NMAXP;i++){const e=document.getElementById('tm'+i);tm.push(e?e.value:'0')}
   let setup=null;try{setup=localStorage.getItem('pl_setup_v1')}catch(e){}return{speed,muted,mus:MUS.on,mapSz,S:+S.toFixed(3),tm,setup}};
  const put=()=>{try{const js=JSON.stringify(snapP());try{localStorage.setItem(K,js)}catch(e){}try{window.name=NM+js}catch(e){}}catch(e){}};
  let o=get();
