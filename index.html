@@ -1338,7 +1338,7 @@ async function botShop(p,shop){
   if(shop==='Black Smith'&&p.weapons.some(w=>KOGEL[w]&&ammoOf(p,w)<2)&&p.money>4000){const w=p.weapons.find(x=>KOGEL[x]&&ammoOf(p,x)<2),pr=bsPrice(p,KOGEL[w])*2;if(p.money>pr+1500){payBS(p,pr);p.ammo[w]+=2;log(`🔸 ${p.name} koopt 2 kogels voor ${w}`)}}
   else if(shop==='Black Smith'&&p.money>5000&&!p.weapons.length&&Math.random()<Math.min(1,.7*fightBoost())){const w=pick(['Pistool','Sword','Sniper']);const pr=bsPrice(p,DATA.prijzen.find(r=>r[1]===w)[2]);if(p.money>=pr){payBS(p,pr);p.weapons.push(w);log(`🔫 ${p.name} koopt ${w}`)}if(p.money>9000&&p.items.length<5){payBS(p,bsPrice(p,2000));giveItem(p,'Shield');log(`🛡️ ${p.name} koopt Shield`)}}
   else if(shop==='Black Smith'&&p.weapons.length&&p.money>7000&&p.items.length<5&&!p.items.includes('Shield')&&!p.items.includes('Max Shield')){payBS(p,bsPrice(p,2000));giveItem(p,'Shield');log(`🛡️ ${p.name} koopt Shield (slim: eerst beschermen)`)}
-  else if(shop==='RPS Shop'&&p.money>8000){const cand=DATA.prijzen.filter(r=>r[3]==='RP'&&r[2]<=p.money-3000);if(cand.length){const r=cand[cand.length-1];pay(p,null,r[2]);addRP(p,r[1]);log(`💎 ${p.name} koopt ${r[1]}`)}}
+  else if(shop==='RPS Shop'&&p.money>(round>=17?2000:8000)){const cand=DATA.prijzen.filter(r=>r[3]==='RP'&&r[2]<=p.money-(round>=17?0:3000));if(cand.length){const r=cand[cand.length-1];pay(p,null,r[2]);addRP(p,r[1]);log(`💎 ${p.name} koopt ${r[1]}`)}}
   else if(shop==='PotionLab'&&p.money>4000&&p.items.length<5){const c=DATA.prijzen.filter(r=>r[0]==='PotionLab'&&r[2]<=Math.min(4000,p.money-2000));if(c.length){const r=pick(c);pay(p,null,r[2]);giveItem(p,r[1]);log(`🛒 ${p.name} koopt ${r[1]}`)}}
   else if(shop==='Ability Store'&&p.money>25000&&!p.avatar&&!avatarOwner['Alien']){pay(p,null,40000>p.money?0:40000);if(p.money>=0){p.avatar='Alien';avatarOwner['Alien']=1;log(`👑 ${p.name} koopt Alien`)}}
   else if(shop==='Arbeidsmarkt'&&p.wp.length<2&&p.money>5000){const c=DATA.werkpassen.filter(w=>w[1]<=3000&&!p.wp.includes(w[0])&&!wpTaken(w[0],p));if(!c.length)return;const w=pick(c);pay(p,null,w[1]);p.wp.push(w[0]);log(`💼 ${p.name} koopt werkpas ${w[0]}`)}
@@ -1692,7 +1692,7 @@ async function taxiRide(p){if(!p.wp.includes('Taxichauffeur')||p.pos<1||p.pos>16
   pay(p,null,1000);log(`🚕 Taxichauffeur ${p.name} rijdt naar Checkpoint ${to} (€1K)`);
   if(pas){const a=pay(pas,p,1000);log(`🚕 ${pas.name} rijdt mee en betaalt ${eur(a)} aan ${p.name}`);fxAt(p,'up')}
   await jump(p,to,900);if(pas)await jump(pas,to,900);if(pas){const sa=p.shield,sb=pas.shield;p.shield=Math.max(sa,1);pas.shield=Math.max(sb,1);await landEffect(p,true);await landEffect(pas,true);p.shield=sa;pas.shield=sb}else await landEffect(p,true);updateCards()}
-async function botBuild(p){if(p.human||p.out)return;const G=p.g||{cush:1,aggr:1,upg:1},res=[2500,1200,300][p.lvl??1]*G.upg;let n=0;for(let g=0;g<3;g++){const rows=zoneRows(p).filter(r=>r.lv<r.mx);if(!rows.length)break;rows.sort((a,b)=>a.lv-b.lv||ZONEPRICE(b.n)-ZONEPRICE(a.n));const r=rows[0],c=upCost(p,r.lv);if(p.money<c+res||Math.random()<.1)break;if(!doUpgrade(p,r))break;n++}}
+async function botBuild(p){if(p.human||p.out)return;const G=p.g||{cush:1,aggr:1,upg:1},end=round>=17,res=end?0:[2500,1200,300][p.lvl??1]*G.upg;let n=0;for(let g=0;g<(end?6:3);g++){const rows=zoneRows(p).filter(r=>r.lv<r.mx);if(!rows.length)break;rows.sort((a,b)=>a.lv-b.lv||ZONEPRICE(b.n)-ZONEPRICE(a.n));const r=rows[0],c=upCost(p,r.lv);if(p.money<c+res||Math.random()<.1)break;if(!doUpgrade(p,r))break;n++}}
 async function swimTurn(p){if(!p.wp.includes('Zwemmer')||p.out||p.loc||p.pos<1||p.pos>164||p.swR===round)return;
   const free=GENS.filter(g=>genOwner[g]===undefined||genOwner[g]===P.indexOf(p));if(!free.length)return;
   let g=null;if(p.human){const o=free.slice(0,3),r=await ask('🏊 Zwemmer','Je mag 1x per ronde gratis naar een generator zwemmen (voorstel).',[...o.map(x=>'🏊 '+x),'Nee']);if(r>=o.length||r<0)return;g=o[r]}else{if(Math.random()>.35)return;g=pick(free)}
@@ -1860,7 +1860,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;[['Black Smith',10000],['Po
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797827866';
+const BUILD='1797829490';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
