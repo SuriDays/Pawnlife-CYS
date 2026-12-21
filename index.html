@@ -1115,6 +1115,7 @@ function prevNode(id){if(id<=1)return 165;if(id<=165)return id-1;for(const L of 
 const CAPAV=()=>new Set(P.map(p=>p.avatar).filter(Boolean));
 /* ===== over Start ===== */
 async function overStart(p,landing){
+  if(landing&&p.shield>0){const pl=P.find(q=>q!==p&&!q.out&&q.items.includes('Plant Of Life'));if(pl){gain(pl,2000);log(`🌱 ${pl.name} krijgt €2K (Plant of Life): ${p.name} landt met ❌ op Start`)}}
   if(!opened&&round>=1&&P.every(q=>q.out||q===p||q.entered||round>=2)){opened=true;gain(p,2000);floatTxt(p,'Game-opener +€2K','#ffd23f');log(`🔓 ${p.name} loopt als eerste over Start: de game is 100% open! +€2K opener-bonus`)}
   let amt=500+(p.first?0:2000)+(weer[0]==='☀️ Zon'?500:0);if(cityOn('lonen'))amt=Math.round(amt*1.5);p.first=true;
   p.wp.forEach(w=>{const wp=DATA.werkpassen.find(x=>x[0]===w);if(wp)amt+=wp[1]});
@@ -2240,7 +2241,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797861770';
+const BUILD='1797862840';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
