@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797884781';
+const BUILD='1797884827';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2624,6 +2624,11 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v179: Champions Mode: 1 Champion per block van 5 (loting), Champion Points (20 een Champion doden, 100 winnaar = handboek; 25 behouden/50 boven alle Champions = voorstel niet gebouwd) ===== */
+{const _ptc2=playTurn;playTurn=async function(p){if(MODE2==='champ'&&!window.CHSEED){window.CHSEED=1;const o=P.slice().sort(()=>Math.random()-.5);for(let i=0;i<o.length;i+=5){const c=o[i];c.crown=true;c.st.cp=0;log(`👑 ${c.name} is Champion van block ${i/5+1}`)}}return _ptc2.apply(this,arguments)}}
+{const _ak2=addKill;addKill=function(w,kp){const r=_ak2.apply(this,arguments);if(MODE2==='champ'){const v=P.find(q=>q!==w&&q.crown&&q.pos===w.pos&&(q.out||q.shield>0||q.hosp))||null;if(v&&!v.cdone){v.cdone=round;w.st.cp=(w.st.cp||0)+20;log(`👑 ${w.name} doodt Champion ${v.name}: +20 Champion Points`)}}return r}}
+{const _fi2=finish;finish=async function(){if(MODE2==='champ'){const w=[...P].sort(rkCmp)[0];if(w){w.st.cp=(w.st.cp||0)+(w.crown?100:0);log(`👑 Champion Points: ${P.filter(q=>q.st.cp).map(q=>q.name+' '+q.st.cp).join(', ')||'geen'}${w.crown?' (winnaar was Champion: +100)':''}`)}}return _fi2.apply(this,arguments)}}
 
 /* ===== v177: Creative Mode (voorstel: de draft wordt willekeurig i.p.v. keuze; echte draft-UI volgt) ===== */
 {const _ptcr=playTurn;playTurn=async function(p){if(MODE==='creative'&&!window.CRSEED){window.CRSEED=1;const ord=P.slice().sort(()=>Math.random()-.5);const n=ord.length;ord.forEach((q,i)=>{q.money=i<n/3?1000:i<2*n/3?2000:3000;q.cpick=i+1;try{const wps=Object.keys(WPRULE).filter(w=>!P.some(x=>x.wp.includes(w)));const w=wps[Math.floor(Math.random()*wps.length)];if(w){q.wp.push(w);log(`🎨 ${q.name} (pick ${i+1}) kiest werkpas ${w}, startgeld ${eur(q.money)}`)}}catch(e){}})}return _ptcr.apply(this,arguments)}}
