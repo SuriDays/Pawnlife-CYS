@@ -172,7 +172,12 @@ const GENS=['Piramide','Eiland','Paleis','Divine Dimension','Haunted House','Sec
 const MINIS=['Parra','Zento','Kuro','Lumo'],MLV=[['Checkpoint',5000],['Kroontje',8000],['Redstone',10000],['Diamond',15000],['Comeetstone',20000]],genLvl={};
 GENS.push(...MINIS);
 function addMinis(d){MINIS.forEach(m=>{if(!d.gen.find(x=>x[0]===m))d.gen.push([m,5000,5000,'-','Checkpoint',5]);d.ship[m]=5000;if(!d.prijzen.find(r=>r[1]===m+' Ticket'))d.prijzen.push(['PotionLab',m+' Ticket',5000,'Item',1])})}
-const genItem=(g,fb)=>MINIS.includes(g)?MLV[Math.min(4,(genLvl[g]||1)-1)][0]:fb;
+const T5=['Redstone','Diamond','Comeetstone','Sunstone','Earthstone'],T5b=['Earthstone','Survival Chip','Crystal','King Troffee','Edelsteen'];
+const GLV={Parra:MLV,Zento:MLV,Kuro:MLV,Lumo:MLV,
+ Piramide:T5.map((n,i)=>[n,10000*(i+1)]),Eiland:T5.map((n,i)=>[n,10000*(i+1)]),Paleis:T5.map((n,i)=>[n,10000*(i+1)]),
+ 'Divine Dimension':T5b.map((n,i)=>[n,[50000,60000,80000,100000,120000][i]]),'Haunted House':T5b.map((n,i)=>[n,[50000,60000,80000,100000,120000][i]]),
+ 'Secret Base':[['Angelic Chest',100000],['Universal Star',200000],['Dimension Block',300000]],'Gods Land':[['Cosmos Stone',400000],['Gods Matter',500000]]};
+const genItem=(g,fb)=>GLV[g]?GLV[g][Math.min(GLV[g].length,(genLvl[g]||1))-1][0]:fb;
 const GC={'Piramide':[-11,-11],'Eiland':[21,-12],'Paleis':[51,-11],'Divine Dimension':[54,21],'Haunted House':[51,51],'Secret Base':[21,54],'Gods Land':[-11,51],'Kokoshima':[-14,20],'Parra':[36,-12],'Zento':[54,36],'Kuro':[36,54],'Lumo':[-11,6]};
 const GDOCK={};
 GENS.forEach(g=>{const[cx,cy]=GC[g],r=MINIS.includes(g)?1:2;addIsland({name:g,x0:cx-r,y0:cy-r,x1:cx+r,y1:cy+r,kind:'gen'});GDOCK[g]=[cx+r,cy+r]});
@@ -732,7 +737,7 @@ document.addEventListener('keydown',e=>{if((e.key==='u'||e.key==='U')&&!/INPUT|S
 function drawLabels(t){
   ctx.textAlign='center';ctx.font='9px "Press Start 2P",monospace';
   const lab=(x,y,s,col,z)=>{const cx=isoX(x,y)-cam.x+W/2,cy=isoY(x,y)-cam.y+H/2-z*U;if(cx<-80||cx>W+80||cy<-40||cy>H+40)return;const w=ctx.measureText(s).width+10;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(cx-w/2,cy-12,w,15);ctx.fillStyle=col;ctx.fillText(s,cx,cy);};
-  for(const g of GENS){const[cx,cy]=GC[g];const o=genOwner[g];const st=genStock[g]||0;lab(cx,cy,g+(o!==undefined?' 🚩':'')+' ['+st+']',o!==undefined?P[o].color:'#fff',6.5)}
+  for(const g of GENS){const[cx,cy]=GC[g];const o=genOwner[g];const st=genStock[g]||0;lab(cx,cy,g+(o!==undefined?' 🚩':'')+(GLV[g]&&o!==undefined?' L'+(genLvl[g]||1):'')+' ['+st+' '+(genItem(g,DATA.gen.find(x=>x[0]===g)[4]))+']',o!==undefined?P[o].color:'#fff',6.5)}
   lab(-10.5,31.5,'HAVEN-STAD','#ffd23f',5);
   BLD.forEach(b=>lab(b[1]+.5,b[2]+.5,b[0],'#fff',3.4));
   // spawn blocks en loopbalken zijn in cellen getekend
@@ -1380,9 +1385,9 @@ async function genVisit(p,g){
   if(o===undefined){
     const can=p.money>=info[1];let buy=false;
     if(can){buy=true;if(p.human)log(`🏭 ${p.name} komt op ${g}: de generator is nu van jou (${eur(info[1])}, ${eur(info[2])} bij elke Start, avatar ${info[3]} als die vrij is)`)}
-    if(buy){pay(p,null,info[1]);genOwner[g]=pi;if(MINIS.includes(g))genLvl[g]=1;sCoin();log(`🏭 ${p.name} koopt generator ${g}`);if(!avatarOwner[info[3]]&&!p.avatar&&AVATARS[info[3]]){p.avatar=info[3];avatarOwner[info[3]]=1;log(`👑 ${p.name} krijgt avatar ${info[3]}`)}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])}`)}}
+    if(buy){pay(p,null,info[1]);genOwner[g]=pi;genLvl[g]=1;sCoin();log(`🏭 ${p.name} koopt generator ${g}`);if(!avatarOwner[info[3]]&&!p.avatar&&AVATARS[info[3]]){p.avatar=info[3];avatarOwner[info[3]]=1;log(`👑 ${p.name} krijgt avatar ${info[3]}`)}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])}`)}}
     else log(`${p.name} bezoekt ${g} maar koopt niet`)
-  }else if(o===pi){if(MINIS.includes(g)){const lv=genLvl[g]||1;if(lv<5){const c=MLV[lv][1];let up=false;if(p.human)up=(await ask('⬆️ '+g+' upgraden',`Level ${lv} naar ${lv+1} voor <b>${eur(c)}</b>: je krijgt dan ${MLV[lv][0]} uit deze generator.`,['⬆️ Upgraden','Nee']))===0&&p.money>=c;else up=p.money>c+4000;if(up){pay(p,null,c);genLvl[g]=lv+1;sCoin();log(`⬆️ ${p.name} upgradet ${g} naar level ${lv+1} (${MLV[lv][0]})`)}}}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;floatTxt(p,'+'+st+' '+genItem(g,info[4]),'#5ee6d6');log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])} uit eigen generator`)}else log(`${p.name}: generator ${g} is leeg`)}
+  }else if(o===pi){if(GLV[g]){const L=GLV[g],lv=genLvl[g]||1;if(lv<L.length){const c=MINIS.includes(g)?L[lv][1]:L[lv][1];let up=false;if(p.human)up=(await ask('⬆️ '+g+' upgraden',`Level ${lv} naar ${lv+1} voor <b>${eur(c)}</b>: je krijgt dan ${L[lv][0]} uit deze generator.`,['⬆️ Upgraden','Nee']))===0&&p.money>=c;else up=p.money>c+(c>30000?c/2:4000);if(up){pay(p,null,c);genLvl[g]=lv+1;sCoin();log(`⬆️ ${p.name} upgradet ${g} naar level ${lv+1} (${L[lv][0]})`)}}}if(st>0){addRP(p,genItem(g,info[4]),st);genStock[g]=0;floatTxt(p,'+'+st+' '+genItem(g,info[4]),'#5ee6d6');log(`💎 ${p.name} pakt ${st}x ${genItem(g,info[4])} uit eigen generator`)}else log(`${p.name}: generator ${g} is leeg`)}
   else{
     let fee=g==='Eiland'?5000:0;if(fee){const a=pay(p,P[o],fee);log(`💸 ${p.name} betaalt ${eur(a)} aan ${P[o].name} (Eiland)`)}
     let go=false;if(p.human)go=(await ask('🥷 Generator Heist (De Landing)',`${g} is van ${P[o].name}. Jullie gooien om en om met 3 dobbelstenen en raden eerst een getal. Eigenaar voor = jij dood. Gelijk = gevecht tot de dood. Jij voor = je gooit voor RP-items (nu ${st}x ${genItem(g,info[4])}).`,['🥷 Heist doen','Laat maar']))===0;else go=Math.random()<.45;
@@ -1873,7 +1878,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797845650';
+const BUILD='1797845719';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
