@@ -1402,6 +1402,7 @@ async function die(p,wat){
   if(cityOn('peace')&&wat!=='Comeet'){log(`🕊️ Vredesronde: ${p.name} kan niet dood`);return}
   {const k=p.st.dt=p.st.dt||{};k[p.pos]=(k[p.pos]||0)+1}{if(!p.st.fd)p.st.fd=round;const z=p.st.cz=p.st.cz||{};z[wat||'Gevecht']=(z[wat||'Gevecht']||0)+1}
   if(p.items.includes('Onsterfelijk')&&wat!=='Comeet'){p.items.splice(p.items.indexOf('Onsterfelijk'),1);floatTxt(p,'♾️ Onsterfelijk!','#fff');log(`♾️ ${p.name} gebruikt Onsterfelijk en overleeft (kaart weg)`);p.shield=2;updateCards();return}
+  if(p.items.includes('Plant Of Life')&&wat!=='Comeet'&&wat!=='Golem'){const k=P.find(q=>q!==p&&!q.out&&q.pos===p.pos&&q.sp===undefined);p.items.splice(p.items.indexOf('Plant Of Life'),1);if(k&&k.items.length<5&&!abTaken('Plant Of Life'))k.items.push('Plant Of Life');floatTxt(p,'🌱 Plant of Life redt je','#fff');log(`🌱 ${p.name} overleeft dankzij Plant of Life${k?' – de plant gaat naar '+k.name:' (plant weg)'}`);p.shield=Math.max(p.shield,1);updateCards();return}
   if(p.shield>0){floatTxt(p,'❌ beschermd','#fff');log(`${p.name} is beschermd door ❌`);return}
   p.sp=undefined;if(p.loc==='space')p.loc=null;if(p.wp.length){log(`💼 ${p.name} verliest zijn werkpassen bij de dood`);p.wp=[]}wpGain('Dominee',2000,'speler op de Begraafplaats',p);wpGain('Rapper',1500,'speler op de Begraafplaats',p);wpGain('Zanger',2000,'speler op de Begraafplaats',p);wpGain('Uitvaartverzorger',2000,'speler op de Begraafplaats',p);if(wat==='Comeet')wpGain('Brandweerman',2000,'Comeet-dood',p);p.st.deaths++;p.st.streak=0;p.gpw=0;p.gymGP=0;if(wat==='Comeet')p.st.comeetD++;if(wat==='Golem')p.st.golemD++;const a=await graveJudge(p,wat);p.items=[];p.weapons=[];if(p.avatar){delete avatarOwner[p.avatar];p.avatar=null}
   fxAt(p,'death');floatTxt(p,'DOOD 💀','#ff6a6a');log(`💀 ${p.name} is dood (${wat}): ${eur(a)} naar de Interne Bank${p.money>0?`, hij houdt ${eur(p.money)} over`:''}, RP blijft`);
@@ -2239,7 +2240,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797860967';
+const BUILD='1797861720';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
