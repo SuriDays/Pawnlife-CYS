@@ -107,6 +107,15 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 #modal select{background:#fff;color:#111}
 @keyframes mdIn{from{transform:scale(.7) translateY(30px);opacity:0}}
 #lite{position:fixed;inset:0;pointer-events:none;z-index:1;mix-blend-mode:soft-light;background:radial-gradient(ellipse at 18% 8%,rgba(255,236,170,.75),transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(90,60,200,.45),transparent 55%)}
+#sell{position:fixed;left:50%;top:13%;transform:translateX(-50%);z-index:63;width:min(380px,92vw);display:none;pointer-events:none;font-family:'Press Start 2P',monospace;color:#fff}
+#sell .hd{background:linear-gradient(#e53935,#8e0000);border:4px solid #fff;box-shadow:0 0 0 3px #000,0 8px 0 #000;padding:10px;text-align:center;font-size:11px;line-height:1.5;text-shadow:2px 2px 0 #000;animation:sellIn .35s cubic-bezier(.2,1.6,.4,1) both}
+#sell .bd{background:#1c1535;border:4px solid #ffd23f;border-top:0;box-shadow:0 0 0 3px #000;padding:6px 8px;max-height:46vh;overflow:hidden}
+#sell .it{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:9px;line-height:1.4;padding:6px 4px;border-bottom:2px dashed #fff3;animation:sellRow .4s both}
+#sell .it b{color:#7dff7d;white-space:nowrap}
+#sell .it i{position:absolute;right:6px;font-style:normal;color:#ff5252;border:3px solid #ff5252;padding:1px 4px;font-size:9px;transform:rotate(-12deg);background:#1c1535;animation:sellStamp .3s .25s both}
+#sell .it{position:relative}
+#sell .tot{text-align:center;font-size:12px;color:#ffd23f;padding:8px 0 2px;text-shadow:2px 2px 0 #000}
+@keyframes sellIn{from{transform:translateY(-60px) scale(.6);opacity:0}}@keyframes sellRow{from{transform:translateX(-80px);opacity:0}}@keyframes sellStamp{from{transform:rotate(-12deg) scale(3);opacity:0}}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 140px 20px rgba(10,0,20,.62),inset 0 -90px 120px -30px rgba(160,20,60,.35);background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 14px)}
 .card.dk{transform:skewX(-5deg);border:3px solid #000;border-left:9px solid var(--pc,#fff);background:linear-gradient(100deg,rgba(8,8,20,.94),rgba(48,10,16,.9));box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,255,255,.12)}
 .card.dk>*{transform:skewX(5deg)}
@@ -158,7 +167,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 </div>
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
-<div id="vig"></div><button id="cardsFab" title="Spelers tonen">👥</button><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="lite"></div><div id="vs"></div><div id="vic"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
+<div id="vig"></div><button id="cardsFab" title="Spelers tonen">👥</button><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="lite"></div><div id="sell"></div><div id="vs"></div><div id="vic"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
 <div id="setup"><div class="mc">
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Blokkenwereld 2: het echte bord, echte zones, generators, winkels en wielen uit je sheet.</small>
@@ -1032,8 +1041,18 @@ function liquidate(p,need){if(!p||p.out||p.noLiq)return 0;let got=0;const pi=P.i
     const rk=Object.keys(p.rpi).filter(k=>p.rpi[k]>0&&(RPV[k]||0)>0).sort((a,b)=>RPV[a]-RPV[b]);
     if(rk.length){const k=rk[0],v=Math.round(RPV[k]/2);p.rpi[k]--;cash(v);sold.push(`RP-item ${k} (${eur(v)})`);if(GJ){const gr=P.find(q=>q!==p&&!q.out&&q.items.includes('Grimm Reaper'));if(gr){addRP(gr,k,1);gain(gr,1000);log(`👻 Grimm Reaper ${gr.name} krijgt ${k} + €1K van de Begraafplaats`)}}continue}
     break}
-  if(sold.length){log(`📉 ${p.name} kan niet betalen en verkoopt voor 50%: ${sold.join(', ')}`);floatTxt(p,'📉 verkoopt voor 50%','#ffb86a');try{fxAt(p,'boom')}catch(e){}p.st.forced=(p.st.forced||0)+sold.length;updateCards()}
+  if(sold.length){log(`📉 ${p.name} kan niet betalen en verkoopt voor 50%: ${sold.join(', ')}`);floatTxt(p,'📉 verkoopt voor 50%','#ffb86a');try{fxAt(p,'boom')}catch(e){}p.st.forced=(p.st.forced||0)+sold.length;try{sellFx(p,sold,got,need)}catch(e){}updateCards()}
   return got}
+
+let SELLQ=[],SELLRUN=false;
+function sellFx(p,sold,got,need){SELLQ.push({n:p.name,c:p.color,sold:sold.slice(),got,need,pp:p});if(!SELLRUN)sellRun()}
+async function sellRun(){SELLRUN=true;try{while(SELLQ.length){const q=SELLQ.shift(),el=$('#sell');
+  el.innerHTML=`<div class="hd">💸 ${q.n} heeft niet genoeg geld!<br><span style="color:#ffd23f">Verkopen voor 50%…</span></div><div class="bd"><div id="sellRows"></div><div class="tot" id="sellTot">€0</div></div>`;el.style.display='block';
+  try{shake(6,.3);beep(120,.25,'sawtooth',.06,70)}catch(e){}await sleep(500);let tot=0;const rows=$('#sellRows');
+  for(const t of q.sold.slice(0,8)){const m=t.match(/\(€?([\d.,]+K?)\)\s*$/);const d=document.createElement('div');d.className='it';d.innerHTML=`<span>🏷️ ${t.replace(/\s*\([^)]*\)\s*$/,'')}</span><b>${m?'+€'+m[1].replace(/^€/,''):''}</b><i>VERKOCHT</i>`;rows.appendChild(d);try{sCoin();confettiAt(q.pp.d.x,q.pp.d.y,18);floatTxt(q.pp,'🏷️ verkocht','#ffb86a')}catch(e){}await sleep(650)}
+  if(q.sold.length>8)rows.insertAdjacentHTML('beforeend',`<div class="it"><span>… en ${q.sold.length-8} meer</span></div>`);
+  $('#sellTot').textContent='Totaal: +'+eur(q.got);try{jingle([72,76,79,84],.09,.14,.7)}catch(e){}await sleep(1300);el.style.display='none'}}catch(e){try{$('#sell').style.display='none'}catch(_){}}SELLRUN=false}
+async function sellIdle(){for(let i=0;i<60&&(SELLRUN||SELLQ.length);i++)await sleep(100)}
 function pay(from,to,amt){if(amt>=5000&&from.items.includes('Cancel')){from.items.splice(from.items.indexOf('Cancel'),1);log(`🚫 ${from.name} gebruikt Cancel: betaling van ${eur(amt)} geannuleerd`);return 0}if(amt>0&&from.money<amt)liquidate(from,amt);const a=Math.max(0,Math.min(from.money,amt));if(from.debtOK&&amt>a){from.schuld=(from.schuld||0)+(amt-a);log(`💸 ${from.name} staat IN DE MIN: schuld ${eur(from.schuld)}`)}from.money-=a;from.st.lost+=a;if(a>from.st.bigSpend)from.st.bigSpend=a;if(to){to.money+=a;to.st.earned+=a;if(a>to.st.maxGain)to.st.maxGain=a;trackMoney(to)}else{intBank=Math.min(500000,intBank+a);if(a>=1000){const bm=P.find(q=>!q.out&&q!==from&&q.wp.includes('Bank-Medewerker'));if(bm){bm.money+=1000;bm.st.earned+=1000}}}trackMoney(from);return a}
 function gain(p,amt,src='ext'){if(p.schuld>0&&amt>0){const r=Math.min(p.schuld,amt);p.schuld-=r;amt-=r;extBank+=0;log(`💳 ${p.name} lost ${eur(r)} schuld af${p.schuld?` (nog ${eur(p.schuld)})`:' – uit de min!'}`);if(amt<=0){return 0}}if(amt>=20000&&p.d)try{fxAt(p,'rain')}catch(e){}p.money+=amt;p.st.earned+=amt;if(amt>p.st.maxGain)p.st.maxGain=amt;if(src==='ext')extBank-=amt;trackMoney(p);return amt}
 /* ===== bot-hersenen: bots leren van Ricky en van elkaar (voorstel) ===== */
@@ -1921,6 +1940,7 @@ async function fishTurn(p){if(!p.wp.includes('Visser')||!p.items.includes('Vishe
     log(`🎣 Visser ${p.name} hengelt ${t} van vakje ${id} binnen`);floatTxt(p,'🎣 '+t,'#6ad7ff');const o=p.pos;p.pos=id;try{await landEffect(p,true)}catch(e){}if(p.pos===id)p.pos=o;await sleep(200);updateCards()}}
 
 async function actionMenu(p){
+  await sellIdle();
   for(let g=0;g<12&&!p.out&&!over;g++){
     const rows=zoneRows(p),canUp=rows.length>0&&rows.some(r=>r.lv<r.mx&&p.money>=upCost(p,r.lv));
     const gi=p.items.indexOf('Granaat 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotR!==round;
@@ -1936,7 +1956,7 @@ async function actionMenu(p){
     updateCards()}
 }
 async function playTurn(p){
-  if(p.out)return;
+  await sellIdle();if(p.out)return;
   if(p.wp.includes('Verkeersregelaar')&&p.pos>=1&&p.pos<=160){const cid=p.pos+1+rnd(5);Object.keys(cones).forEach(k=>{if(cones[k].o===P.indexOf(p))delete cones[k]});cones[cid]={o:P.indexOf(p),r:round};log(`🔶 ${p.name} (Verkeersregelaar) zet een pion op vakje ${cid}`)}
   focus=p;updateCards();try{showBanner(p.name.toUpperCase()+' ▶',p.color);fxAt(p,'zone')}catch(e){}
   if(p.jail>0){{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],2000);P[jo].st.eigInc+=2000}}p.jail--;if(p.money>=2000&&p.jail===1&&!p.human){pay(p,null,2000);p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}}
@@ -2161,7 +2181,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797854876';
+const BUILD='1797854994';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
