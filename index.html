@@ -889,6 +889,7 @@ const STATS=[
 ['dgol','Dood door Golem','Gevaar',p=>p.st.golemD,0,'🗿💀'],
 ['hok','Heists gelukt','Gevaar',p=>p.st.heistOk,0,'H✔'],
 ['hfl','Heists mislukt','Gevaar',p=>p.st.heistFail,0,'H✖'],
+['wst','Wanted-sterren gekregen','Gevaar',p=>p.st.stars||0,0,'⭐'],
 ['zones','Zones','Bezit',p=>nZ(p),1,'🏠'],
 ['gens','Generators','Bezit',p=>nG(p),1,'🏭'],
 ['wp','Werkpassen','Bezit',p=>p.wp.join(', ')||'–',0,'💼'],
@@ -1453,9 +1454,27 @@ async function hogerBeroep(p){
 async function toJail(p){try{JAILLOG.push({n:p.name,c:p.color,r:round,who:null})}catch(e){}if(p.items.includes('Vrijkaart Gevangenis')){p.items.splice(p.items.indexOf('Vrijkaart Gevangenis'),1);log(`🎫 ${p.name} gebruikt vrijkaart`);return}{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],4000);P[jo].st.eigInc+=4000;log(`⛓️ ${P[jo].name} (eigenaar Gevangenis) krijgt €4K van de Externe Bank`)}}await jump(p,138,700);p.jail=2;p.skip=1;sBad();floatTxt(p,'⛓️ Gevangenis','#ccc');log(`⛓️ ${p.name} zit in de Gevangenis (2 beurten, of borg €2K)`);P.forEach(q=>{if(q!==p)['FBI','Rechter','Politieman','Beveiliging','Advocaat'].forEach(w=>{if(q.wp.includes(w)){const a=({FBI:4000,Rechter:3000,Politieman:1000,Beveiliging:1000,Advocaat:2000})[w];gain(q,a);q.st.eigInc+=a;log(`💼 ${w} ${q.name}: +${eur(a)} (${p.name} in de gevangenis)`)}})})}
 async function comeet(p){const ri=p.items.indexOf('Reverse Playcard');if(ri>=0){p.items.splice(ri,1);floatTxt(p,'Reverse Playcard!','#fff3a0');log(`🔄 ${p.name} ontwijkt Comeet met Reverse Playcard`);return}
   floatTxt(p,'☄️ COMEET','#ff8a3a');try{fxAt(p,'meteor')}catch(e){}await sleep(900);sBad();log(`☄️ ${p.name} raakt de Comeet: alles kwijt behalve RP`);await die(p,'Comeet')}
-async function heist(p){if(cityOn('kluis')){log('🔒 Gesloten Kluizen: geen heist');return}wpGain('Journalist',2000,'Bank Heist',null);modal(`<h2>🏦 BANK HEIST</h2><p>${p.name} probeert de Interne Bank (${eur(intBank)}) te beroven...</p><p id="hr">🎲</p>`);await sleep(900);const a=d6()+d6();$('#hr').innerHTML=`Je gooit <b>${a}</b> (9 of meer = gelukt)`;await sleep(900);
-  if(a>=9){p.st.heistOk++;const g=intBank;intBank=0;p.money+=g;sCoin();try{fxAt(p,'rain');fxAt(p,'win')}catch(e){}floatTxt(p,'HEIST +'+eur(g),'#ffd23f');log(`💰 ${p.name} berooft de Interne Bank: +${eur(g)}`);$('#hr').innerHTML+=`<br>🏆 Gelukt! +${eur(g)}`;p.wp.includes('Journalist')&&gain(p,2000)}
-  else{p.st.heistFail++;try{fxAt(p,'boom');fxAt(p,'jail')}catch(e){}$('#hr').innerHTML+='<br>💥 Mislukt! Je wordt gepakt.';await sleep(900);hide();await toJail(p);return}await sleep(1400);hide()}
+const WB=[0,5000,15000,40000,100000,250000];
+const WDEF=['Beveiliging','Politieman','FBI'];
+function claimWanted(w,l){try{const amt=(WB[l.wanted||0]||0)+(l.bm||0);if(amt>0&&w&&w!==l){gain(w,amt);w.st.earned+=amt;log(`⭐ ${w.name} int ${eur(amt)} Wanted-bounty voor ${l.name} (⭐${l.wanted||0}${l.bm?' + '+eur(l.bm)+' kopgeld':''})`)}}catch(e){}l.wanted=0;l.bm=0}
+function addStar(p){p.wanted=Math.min(5,(p.wanted||0)+1);p.st.stars=(p.st.stars||0)+1;floatTxt(p,'⭐'+p.wanted+' Wanted','#ffd23f');log(`⭐ ${p.name} is nu Wanted ⭐${p.wanted} (bounty ${eur(WB[p.wanted])})`)}
+function defenderOf(p){let lv=(p.wanted||0)<=1?0:(p.wanted||0)<=3?1:2;for(let i=lv;i>=0;i--){const q=WPH(WDEF[i],p);if(q)return{q,role:WDEF[i]}}return null}
+async function duel(a,b,txt){const x=d6()+d6(),y=d6()+d6();log(`🎲 ${txt}: ${a.name} ${x} tegen ${b?b.name:'Politie'} ${y}`);return x>y||(x===y&&Math.random()<.5)}
+async function heist(p){
+  if(cityOn('kluis')){log('🔒 Gesloten Kluizen: geen heist');return}
+  wpGain('Journalist',2000,'Bank Heist',null);
+  const code=[d6(),d6()];let al;do{al=d6()}while(code.includes(al));
+  modal(`<h2>🏦 BANK HEIST · De Bankkeuze</h2><p>${p.name} probeert de Interne Bank (${eur(intBank)}) te beroven. De bank heeft een geheime code van 2 getallen en 1 alarmcijfer. Je gooit 3 dobbelstenen: minstens 2 goede getallen = gelukt.</p><p id="hr">🎲</p>`);await sleep(900);
+  const r=[d6(),d6(),d6()];let rest=code.slice(),good=0;r.forEach(v=>{const i=rest.indexOf(v);if(i>=0){rest.splice(i,1);good++}});const alarm=r.includes(al);
+  $('#hr').innerHTML=`Je gooit <b>${r.join(' · ')}</b><br>Code was <b>${code.join(' & ')}</b>, alarm <b>${al}</b><br>${good} goed${alarm?' · 🚨 ALARM!':''}`;log(`🏦 ${p.name} gooit ${r.join('-')} tegen code ${code.join('-')} (alarm ${al}): ${good} goed${alarm?', alarm!':''}`);await sleep(1500);
+  const df=defenderOf(p);
+  if(alarm){addStar(p);$('#hr').innerHTML+='<br>🚨 Gevecht tegen de Politie!';await sleep(900);const win=await duel(p,df&&df.q,'Wanted-gevecht');if(!win){$('#hr').innerHTML+='<br>🚔 Verloren: gevangenis';await sleep(900);hide();p.st.heistFail++;await toJail(p);return}$('#hr').innerHTML+='<br>✅ Gewonnen: de heist gaat door';await sleep(800)}
+  if(good>=2){
+    const d2=defenderOf(p);
+    if(d2){$('#hr').innerHTML+=`<br>🛡️ ${d2.role} ${d2.q.name} verdedigt het slot!`;await sleep(900);gain(d2.q,2000);d2.q.st.eigInc+=2000;const win=await duel(p,d2.q,'Slot-gevecht');if(!win){hide();p.st.heistFail++;log(`💀 ${d2.q.name} (${d2.role}) schiet ${p.name} neer`);addKill(d2.q,1);gain(d2.q,d2.role==='Politieman'?1000:0);await die(p,'Bank Heist');return}addStar(p)}
+    p.st.heistOk++;const g=intBank;intBank=0;p.money+=g;sCoin();try{fxAt(p,'rain');fxAt(p,'win')}catch(e){}floatTxt(p,'HEIST +'+eur(g),'#ffd23f');log(`💰 ${p.name} berooft de Interne Bank: +${eur(g)}`);$('#hr').innerHTML+=`<br>🏆 Gelukt! +${eur(g)}`;p.wp.includes('Journalist')&&gain(p,2000);await sleep(1400);hide();return}
+  p.st.heistFail++;p.bm=(p.bm||0)+50000;try{fxAt(p,'boom')}catch(e){}$('#hr').innerHTML+='<br>💥 Mislukt! €50K kopgeld op je hoofd: je moet vluchten (nog een keer gooien).';log(`💥 ${p.name} faalt: €50K kopgeld, vlucht`);await sleep(1500);hide();
+  const f=d6()+d6();await moveBy(p,f);await landEffect(p,true)}
 /* ===== gevecht ===== */
 function weaponBonus(p,...a){return cityOn('wapen')?0:weaponBonus0(p,...a)}
 function weaponBonus0(p){let b=0;p.weapons.forEach(w=>{if(ammoOf(p,w)>0)b=Math.max(b,WEAP[w]||0)});if(p.items.includes('Granaat 💣'))b+=3;if((p.dieren||[]).includes('Luipaard'))b+=1;const AB={'Hulk':3,'Ninja':2,'Rambo':2,'Terminator':1,'Bomberman':1,'Zeus':1};p.items.forEach(i=>{if(AB[i])b+=AB[i]});return b}
@@ -1483,7 +1502,7 @@ async function fight(a,b,why='gevecht'){
   while(true){ra=d6()+d6()+weaponBonus(a);rb=d6()+d6()+weaponBonus(b);$('#fr').innerHTML+=`<br>${a.name}: <b>${ra}</b> &nbsp; ${b.name}: <b>${rb}</b>`;await sleep(1000);
     if(ra===rb){$('#fr').innerHTML+=' (gelijk, opnieuw)';continue}
     const loser=ra<rb?a:b;const li=P.indexOf(loser);if(gps[li]>0){gps[li]--;$('#fr').innerHTML+=`<br>🛡️ ${loser.name} gebruikt een Guard Point en gooit opnieuw!`;await sleep(800);continue}break}
-  const w=ra>rb?a:b,l=ra>rb?b:a;learnFight(w,l);if(l.bounty){const bb=+l.bounty||1;gain(w,1000*bb);log(`🎯 ${w.name} krijgt ${eur(1000*bb)} bounty voor ${l.name}`);l.bounty=0}const bw=bossOf(w)||(w.wp.includes('Dief')?'Dief':null),bl=bossOf(l),gw=gpOf(w),gl=gpOf(l);[a,b].forEach(useAmmo);[a,b].forEach(q=>['Granaat 💣'].forEach(it=>{const gi=q.items.indexOf(it);if(gi>=0)q.items.splice(gi,1)}));
+  const w=ra>rb?a:b,l=ra>rb?b:a;learnFight(w,l);if(l.bounty){const bb=+l.bounty||1;gain(w,1000*bb);log(`🎯 ${w.name} krijgt ${eur(1000*bb)} bounty voor ${l.name}`);l.bounty=0}claimWanted(w,l);const bw=bossOf(w)||(w.wp.includes('Dief')?'Dief':null),bl=bossOf(l),gw=gpOf(w),gl=gpOf(l);[a,b].forEach(useAmmo);[a,b].forEach(q=>['Granaat 💣'].forEach(it=>{const gi=q.items.indexOf(it);if(gi>=0)q.items.splice(gi,1)}));
   if(l.items.includes('Shield')||l.items.includes('Max Shield')){const s=l.items.includes('Max Shield')?'Max Shield':'Shield';l.items.splice(l.items.indexOf(s),1);$('#fr').innerHTML+=`<br>🛡️ ${l.name}'s ${s} vangt de aanval op!`;log(`🛡️ ${l.name} vangt aanval van ${w.name} op met ${s}`);await sleep(1500);hide();return}
   addKill(w);w.st.fw++;l.st.fl++;const killFx=[];if(w.wp.includes('Basketballer')){gain(w,500);killFx.push('Basketballer +€500')}if(w.wp.includes('Kickbokser')){gain(w,1000);killFx.push('Kickbokser +€1K')}if(w.wp.includes('Moordenaar')){gain(w,1000);killFx.push('Moordenaar +€1K')}if(w.wp.includes('Politieman')){gain(w,1000);killFx.push('Politieman +€1K')}if(w.wp.includes('Beveiliging')){gain(w,1000);killFx.push('Beveiliging +€1K')}if(w.wp.includes('FBI')){gain(w,4000);killFx.push('FBI +€4K')}if(DDN()==='Nacht'){gain(w,5000);killFx.push('Nacht-bonus +€5K')}if(w.items.includes('GodOfDestruction')&&l.items.length){const it=l.items.shift();if(giveItem(w,it))killFx.push('steelt '+it)}if(w.items.includes('Grimm Reaper')){gain(w,1000);killFx.push('+€1K (Grimm Reaper)')}if(w.items.includes('Killer Ghost')){const ks=Object.keys(l.rpi).filter(k=>l.rpi[k]>0);if(ks.length){const k=pick(ks);l.rpi[k]--;addRP(w,k);killFx.push('steelt RP-item '+k)}}if(w.items.includes('Ninja')){killFx.push('Ninja: tegenstander is direct dood');l.ninjaKill=true}if(killFx.length)log(`🥷 ${w.name}: ${killFx.join(', ')}`);if(w===b)w.st.defW++;w.st.h2h[l.name]=(w.st.h2h[l.name]||[0,0]);w.st.h2h[l.name][0]++;l.st.h2h[w.name]=(l.st.h2h[w.name]||[0,0]);l.st.h2h[w.name][1]++;l.st.streak=0;if(round>=5)w.bp+=w.avatar?2:1;l.noLiq=true;let got=bw?pay(l,w,l.money):pay(l,w,2000);l.noLiq=false;if(bw){w.st.bossW=(w.st.bossW||0)+1;l.st.bossL=(l.st.bossL||0)+1;BOSSLOG.push({r:round,w:w.name,wa:bw,wg:gw,l:l.name,la:bl,lg:gl,m:got});$('#fr').innerHTML+=`<br>👑 <b>BOSS BATTLE!</b> ${bw} (${gw} GP) tegen ${bl?bl+' ('+gl+' GP)':'blote vuisten'}`;try{fxAt(w,'lightning')}catch(e){}floatTxt(w,'👑 BOSS BATTLE','#ffd23f');log(`👑 BOSS BATTLE: ${w.name} (${bw}, ${gw} GP) wint van ${l.name} (${bl||'blote vuisten'}, ${gl} GP) en pakt al het geld: ${eur(got)}`)}const wb=[['Kickbokser',1000],['Moordenaar',1000],['Politieman',1000]];wb.forEach(([k,v])=>{if(w.wp.includes(k))gain(w,v)});
   $('#fr').innerHTML+=`<br>🏆 ${w.name} wint en pakt ${eur(got)}!`;floatTxt(w,'+'+eur(got),'#ffd23f');fxAt(w,'win');log(`⚔️ ${w.name} wint van ${l.name} (+${eur(got)})`);hide();await winSplash(w,l,got);koFx(l.ninjaKill||bw?'☠️ K.O.!':'K.O.!');await sleep(500);if(l.ninjaKill){l.ninjaKill=false;await die(l,'Ninja')}else if(bw){await die(l,'Boss battle')}else await toHospital(l);updateCards()}
@@ -1836,7 +1855,7 @@ async function shootAt(p,t,w){
   const ra=d6()+d6()+(WEAP[w]||0),rb=d6()+d6()+weaponBonus(t);log(`🔫 ${p.name} schiet met ${w} op ${t.name}: ${ra} tegen ${rb}`);floatTxt(p,'🔫 '+ra,'#fff');floatTxt(t,'🎲 '+rb,'#fff');try{fxAt(p,'clash')}catch(e){}await sleep(900);
   if(ra<=rb){log(`💨 ${p.name} mist ${t.name}`);floatTxt(p,'💨 mis','#fff');return true}
   for(const s2 of ['Max Shield','Shield']){const si=t.items.indexOf(s2);if(si>=0){if(s2==='Max Shield'&&!/^(Rocket Launcher|Tank)$/.test(w)){t.items.splice(si,1);t.items.push('Shield')}else t.items.splice(si,1);log(`🛡️ ${t.name}'s ${s2} vangt het schot van ${p.name} op`);return true}}
-  if(t.bounty){const bb=+t.bounty||1;gain(p,1000*bb);log(`🎯 ${p.name} krijgt ${eur(1000*bb)} bounty voor ${t.name}`);t.bounty=0}
+  if(t.bounty){const bb=+t.bounty||1;gain(p,1000*bb);log(`🎯 ${p.name} krijgt ${eur(1000*bb)} bounty voor ${t.name}`);t.bounty=0}claimWanted(p,t);
   addKill(p);p.st.fw++;t.st.fl++;log(`💥 ${p.name} raakt ${t.name} met ${w}`);await toHospital(t);updateCards();return true}
 async function shootMenu(p){
   if(p.shotR===round){floatTxt(p,'Max 1x schieten per ronde','#fff');return}
@@ -2270,7 +2289,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797869472';
+const BUILD='1797874407';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
