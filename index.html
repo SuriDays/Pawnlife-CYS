@@ -724,7 +724,7 @@ let STK={k:'',t:Date.now()};setInterval(()=>{try{if(!started||over)return;const 
  if(Date.now()-STK.t>25000){let b=$('#stuckB');if(!b){b=document.createElement('button');b.id='stuckB';b.className='btn go';b.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;font-size:12px;padding:12px 16px';b.textContent='⚠️ Het spel zit vast? Tik om te herstellen';b.onclick=()=>{try{saveGame()}catch(e){}location.reload()};document.body.appendChild(b)}b.style.display='block'}}catch(e){}},3000);
 let LASTF=0,LASTM=0;
 function render(ts){
-  if(ts-LASTF<30){requestAnimationFrame(render);return}LASTF=ts;
+  if(ts-LASTF<(P&&P.length>30?70:P&&P.length>12?45:30)){requestAnimationFrame(render);return}LASTF=ts;
   const t=ts/1000;gT=t;ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
   {if(FOLLOW&&P[cur]&&lastCur!==P[cur]){lastCur=P[cur];camFree=false;viewP=null;try{$('#folB').style.display='none'}catch(e){}}const ft=viewP||(FOLLOW&&P[cur]&&!P[cur].out?P[cur]:focus);if(ft&&!camFree&&(FOLLOW||viewP)){const tx=isoX(ft.d.x,ft.d.y),ty=isoY(ft.d.x,ft.d.y);cam.x+=(tx-cam.x)*.1;cam.y+=(ty-cam.y)*.1}}
   let shx=0,shy=0;if(t<shakeT){const k=(shakeT-t)/.5;shx=(Math.random()-.5)*shakeA*Math.min(1,k);shy=(Math.random()-.5)*shakeA*Math.min(1,k)}ctx.save();ctx.translate(shx,shy);{const pz=punchA*Math.max(0,1-(t-punchT)/.4);if(pz>.001){ctx.translate(W/2,H/2);ctx.scale(1+pz,1+pz);ctx.translate(-W/2,-H/2)}}
@@ -2270,7 +2270,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797869108';
+const BUILD='1797869286';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
