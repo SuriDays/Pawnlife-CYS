@@ -674,7 +674,8 @@ function drawHere(p,x,y,t){const cx=isoX(x,y)-cam.x+W/2,cy=isoY(x,y)-cam.y+H/2+T
   ctx.globalAlpha=.18+.12*k;ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(cx,cy-TH/2);ctx.lineTo(cx+TW/2,cy);ctx.lineTo(cx,cy+TH/2);ctx.lineTo(cx-TW/2,cy);ctx.closePath();ctx.fill();
   ctx.globalAlpha=1;const by=cy-TH/2-62-4*Math.sin(t*4);ctx.font='bold 20px VT323,monospace';ctx.textAlign='center';ctx.fillStyle=p.color;ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.strokeText('▼',cx,by+18);ctx.fillText('▼',cx,by+18);
   ctx.restore()}
-function whereTxt(p){if(!p||p.out)return'';if(p.sp!==undefined)return`📍 ${p.name} · in de ruimte`;const id=p.pos;if(!id||id<1)return`📍 ${p.name} staat bij de Start`;const T=tileOf(id);let s=`📍 ${p.name} staat op vakje ${id} · ${tileLabel(id)}`;if(T.t==='zone'){const o=zoneOwner[id],lv=zoneLvl[id]||0;s+=` · eigenaar: ${o!==undefined&&P[o]?P[o].name:'niemand'} · level ${lv}/5`}return s}
+function whereTxt(p){if(!p||p.out)return'';const SX=starTile?` · ⭐ Ster op vakje ${starTile}`:'';return whereTxt0(p)+SX}
+function whereTxt0(p){if(!p||p.out)return'';if(p.sp!==undefined)return`📍 ${p.name} · in de ruimte`;const id=p.pos;if(!id||id<1)return`📍 ${p.name} staat bij de Start`;const T=tileOf(id);let s=`📍 ${p.name} staat op vakje ${id} · ${tileLabel(id)}`;if(T.t==='zone'){const o=zoneOwner[id],lv=zoneLvl[id]||0;s+=` · eigenaar: ${o!==undefined&&P[o]?P[o].name:'niemand'} · level ${lv}/5`}return s}
 let whT=0;setInterval(()=>{const w=document.getElementById('where');if(!w)return;if(!started||!P.length){w.style.display='none';return}const af=viewP||(P[cur]&&!P[cur].out?P[cur]:focus);const tx=whereTxt(af);w.style.display=tx?'block':'none';if(w.textContent!==tx){w.textContent=tx;w.style.borderColor=af.color}},300);
 
 
@@ -1847,12 +1848,12 @@ async function gameLoop(){
     if(round===5||round===10||round===15)spawnCrates();
     await golemsMove();updateCards();
     if(round>MAXR){await finish();return}
-    log(`— Ronde ${round} · ${dagName()} —`);try{showBanner('RONDE '+round);const f=P.find(q=>!q.out);if(f){confettiAt(f.d.x,f.d.y,60);sWin()}}catch(e){}await partyMini();if(round%4===0)moveStar();cur=0;saveGame()}}
+    log(`— Ronde ${round} · ${dagName()} —`);try{showBanner('RONDE '+round);const f=P.find(q=>!q.out);if(f){confettiAt(f.d.x,f.d.y,60);sWin()}}catch(e){}await partyMini();if(round%4===0){moveStar();log('⭐ De Ster is verhuisd naar vakje '+starTile)}cur=0;saveGame()}}
 let starTile=0;const STARP=5000,STARV=10000;
 function moveStar(){let t;do{t=1+rnd(164)}while(tileOf(t).t==='comeet'||SAVEZ.includes(t));starTile=t}
 async function starBuy(p){try{if(p.out||!starTile||p.pos!==starTile)return;if(p.money<STARP){log(`⭐ ${p.name} staat op de Ster, maar heeft geen ${eur(STARP)}`);return}
   let buy=false;if(p.human)buy=(await ask('⭐ STER!',`Een Ster kost <b>${eur(STARP)}</b> en telt als <b>${eur(STARV)}</b> mee in je eindscore. Je hebt nu ${p.stars||0} ster(ren).`,['⭐ Koop de Ster','Nee']))===0;else buy=p.money>=STARP+(p.lvl===0?4000:p.lvl===1?2000:500);
-  if(!buy)return;pay(p,null,STARP);p.stars=(p.stars||0)+1;p.st.stars=(p.st.stars||0)+1;try{showBanner('⭐ '+p.name.toUpperCase()+' PAKT EEN STER!',p.color);confettiAt(p.d.x,p.d.y,100);sWin()}catch(e){}log(`⭐ ${p.name} koopt een Ster (nu ${p.stars})`);moveStar();log('⭐ De Ster staat nu op een nieuw vakje')}catch(e){}}
+  if(!buy)return;pay(p,null,STARP);p.stars=(p.stars||0)+1;p.st.stars=(p.st.stars||0)+1;try{showBanner('⭐ '+p.name.toUpperCase()+' PAKT EEN STER!',p.color);confettiAt(p.d.x,p.d.y,100);sWin()}catch(e){}log(`⭐ ${p.name} koopt een Ster (nu ${p.stars})`);moveStar();log('⭐ De Ster staat nu op vakje '+starTile)}catch(e){}}
 async function partyMini(){try{if(round<3||round%3!==0||round>MAXR)return;const al=P.filter(q=>!q.out);if(al.length<2)return;
   const hu=al.filter(q=>q.human),kind=(Math.floor(round/3)-1)%3;
   if(kind===1){const w=d6(),pk={};for(const q of al){if(q.human){const i=await ask('🎉 MINIGAME · Gok het getal',`${aniOf(q.animal).e} <b>${q.name}</b>, welk getal (1-6) wordt gegooid? Exact goed = <b>€5K</b>, het dichtstbij = <b>€2K</b>.`,[1,2,3,4,5,6].map(n=>'🎯 '+n));pk[q.name]=i+1}else pk[q.name]=1+rnd(6)}
@@ -1869,7 +1870,7 @@ async function partyMini(){try{if(round<3||round%3!==0||round>MAXR)return;const 
   log(`🎉 Minigame Dobbel-Duel: ${rs[0].q.name} wint met ${rs[0].r} (+€3K)`);await sleep(hu.length?2600:1500);hide()}catch(e){hide()}}
 function bonusStars(){const al=P.filter(q=>q.st);if(al.length<2)return'';const best=(f,min=1)=>{let b=null,v=-1e12;al.forEach(q=>{const x=f(q);if(x>v){v=x;b=q}});return v>=min?[b,v]:null};
   const L=[['🗡️','Kill-ster','meeste kills',best(q=>q.kills)],['💰','Rijkdom-ster','meeste geld',best(q=>q.money,1)],['🏠','Bouwer-ster','meeste zone-levels',best(q=>Object.keys(zoneLvl).filter(i=>zoneOwner[i]===P.indexOf(q)).reduce((a,i)=>a+(zoneLvl[i]||0),0))],['🎲','Gokker-ster','grootste uitgave',best(q=>q.st.bigSpend)],['🪦','Pechvogel-ster','meeste doden',best(q=>q.st.deaths)],['🏭','Fabrikant-ster','meeste generators',best(q=>GENS.filter(g=>genOwner[g]===P.indexOf(q)).length)],['⭐','Ster-verzamelaar','meeste sterren',best(q=>q.stars||0)]].filter(x=>x[3]);
-  return`<h3>⭐ Bonus-sterren <small>(voorstel, zoals Mario Party)</small></h3><p>${L.map(x=>`${x[0]} <b>${x[1]}</b>: ${aniOf(x[3][0].animal).e} ${x[3][0].name} <small>(${x[2]}: ${typeof x[3][1]==='number'&&x[3][1]>999?eur(x[3][1]):x[3][1]})</small>`).join('<br>')}</p>`}
+  return`<h3>⭐ Bonus-sterren <small>(zoals Mario Party)</small></h3><p>${L.map(x=>`${x[0]} <b>${x[1]}</b>: ${aniOf(x[3][0].animal).e} ${x[3][0].name} <small>(${x[2]}: ${typeof x[3][1]==='number'&&x[3][1]>999?eur(x[3][1]):x[3][1]})</small>`).join('<br>')}</p>`}
 /* ===== setup ===== */
 const NAMES=['Ricky','Bot Zoë','Bot Kofi','Bot Amira','Bot Sem','Bot Naomi','Bot Dave','Bot Lena','Bot Tariq','Bot Sofia','Bot Rico','Bot Maya','Bot Jay 2','Bot Zoë 2','Bot Kofi 2','Bot Amira 2','Bot Sem 2','Bot Naomi 2','Bot Dave 2','Bot Lena 2'];
 $('#prows').innerHTML=NAMES.map((n,i)=>`<div class="prow"><input type="checkbox" id="on${i}" ${i<4?'checked':''}><span class="dot" style="background:${COLS[i]}"></span><input type="text" id="nm${i}" value="${n}" maxlength="28" list="splist"><select id="an${i}">${['m','f'].map(g=>`<optgroup label="${g==='m'?'👨 Man':'👩 Vrouw'}">${ANI.map((a,k)=>[a,k]).filter(([a])=>a.g===g).map(([a,k])=>`<option value="${a.id}" ${k===i%ANI.length?'selected':''}>${a.e} ${a.n}</option>`).join('')}</optgroup>`).join('')}</select><select id="ty${i}"><option value="1" ${i===0?'selected':''}>👤 Mens</option><option value="0" ${i>0?'selected':''}>🤖 Bot</option></select><select id="tm${i}" title="Team (alleen in Teammode)"><option value="0">👥 Auto</option>${[1,2,3,4].map(t=>`<option value="${t}">Team ${t}</option>`).join('')}</select></div>`).join('');
@@ -1881,7 +1882,7 @@ function startGame(){saveSetup();
   P.forEach(q=>{if(!q.human)q.g=newGenes()});TIMER=+$('#timer').value;REC=[];LOGALL=[];tv={};NDICE=+$('#ndice').value||2;buildDice();
   if(P.length<2){alert('Kies minstens 2 spelers.');return}
   ac();MUS.next=0;BOSSLOG=[];MODE=$('#modus').value;MAXR=+$('#rondes').value;startDag=rnd(7);setTimeout(()=>{try{log('🎡 Start-dag wiel: de game begint op <b>'+WD[startDag]+'</b>');showBanner('📅 '+WD[startDag].toUpperCase(),'#6ad7ff')}catch(e){}},400);if(MODE==='team'){{const ch=P.map(p=>{try{return+$('#tm'+p.si).value||0}catch(e){return 0}}),cnt=[0,0,0,0,0];ch.forEach(c=>{if(c)cnt[c]++});const manual=ch.some(c=>c);P.forEach((p,i)=>{if(ch[i])p.team=ch[i]-1});if(manual){P.forEach((p,i)=>{if(!ch[i]){let t=1;while(t<4&&cnt[t]>=5)t++;p.team=t-1;cnt[t]++}})}else P.forEach((p,i)=>p.team=Math.floor(i/5))}log('👥 Teammode (voorstel): vaste teams van 5 (je kunt per speler een team kiezen, anders automatisch in volgorde van de lijst). Teamgenoten vechten niet tegen elkaar. Het team met de meeste totale punten wint.')}else if(MODE!=='std')log(MODE==='solo'?'🗡️ Solo mode: alleen avatars en de Kickbokser starten met Guard Points, Sneak Attack: wie op andermans vakje landt valt aan.':'☠️ Survival Mode: Solo met 1 leven. Eén dood = uit het spel, laatste overlevende wint.');START$=+$('#startgeld').value;P.forEach(p=>{p.money=START$;trackMoney(p)});$('#setup').style.display='none';started=true;
-  GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];moveStar();log('⭐ Mario Party-ster (voorstel): zoek de ⭐ op het bord. Een Ster kost €5K en telt voor €10K mee in je score.');
+  GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];moveStar();log('⭐ Mario Party-ster: zoek de ⭐ op het bord. Een Ster kost €5K en telt voor €10K mee in je score.');
   cam.x=isoX(path[0][0],path[0][1]);cam.y=isoY(path[0][0],path[0][1]);focus=P[0];beep(440,.1);
   log('Welkom! Start ligt buiten het veld: je eerste stap is vakje 1.');log('Tip: Teleport spots brengen je naar Haven-stad (winkels). Bij Brug-begin kun je met het schip naar generators.');updateCards();gameLoop()}
 $('#startBtn').onclick=startGame;$('#resB').onclick=loadGame;resBtn();$('#repB').style.display=replaysAll().length?'':'none';$('#repB').onclick=()=>{$('#smodal').innerHTML='<h2>🎞️ Herhalingen</h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button></div>'+replaysHTML();$('#sov').style.display='flex'};
@@ -1908,7 +1909,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797848439';
+const BUILD='1797848507';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
