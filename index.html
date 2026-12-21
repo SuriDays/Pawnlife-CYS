@@ -316,6 +316,8 @@ function landmark(ti,cx,cy,z,t,id){const yc=cy+TH/2-z*U;
 function bldDeco(b,cx,cy,t,x,y){const id=x*31+y*17,yc=cy+TH/2,top=yc-2.7*U;
  const n=nightness();
  for(let r=0;r<2;r++){const z0=.55+r*.8,z1=z0+.7;for(let side=0;side<2;side++){const h=(id+r*5+side*3)%7,lit=h<2+n*5;fW(cx,cy,z0,z1,0,side,.28,.72,.18,.82,lit?(side?'#ffcf5a':'#ffe27a'):(side?'#4f6d92':'#8cc2ee'))}}
+ for(let side=0;side<2;side++){fW(cx,cy,2.0,2.45,0,side,.0,1,0,1,((id+side)%2)?shade(b.c,1.35):'#fff')}
+ if(b.ox===0&&b.oy===0){fW(cx,cy,.5,1.35,0,0,.38,.62,0,.5,'#3a2410')}
  if(b.n==='Ziekenhuis'||b.n==='Begraafplaats'||b.n==='Arena'||b.n==='Gym'||b.n==='PotionLab'||b.n==='Black Smith'||b.n==='RPS Shop'||b.n==='Ability Store'||b.n==='Ruimteshop'||b.n==='Arbeidsmarkt'||b.n==='Property Shop'){}
  if(b.ox===1&&b.oy===1){const sx=cx,sy=top-8;
     const k=b.n;
@@ -327,6 +329,7 @@ function bldDeco(b,cx,cy,t,x,y){const id=x*31+y*17,yc=cy+TH/2,top=yc-2.7*U;
   else if(k==='Arena'){for(const o of[-22,22]){ctx.fillStyle='#ddd';ctx.fillRect(sx+o,sy-34,2,22);ctx.fillStyle='#e53935';const wv=Math.sin(t*5+o)*2;poly([sx+o+2,sy-34,sx+o+14+wv,sy-30,sx+o+2,sy-26],'#e53935')}}
   else if(k==='RPS Shop'||k==='Ability Store'){const wv=Math.cos(t*2.2);ctx.fillStyle=k==='RPS Shop'?'#6ad7ff':'#ffd23f';ctx.beginPath();ctx.moveTo(sx,sy-40+Math.sin(t*2)*2);ctx.lineTo(sx+8*wv,sy-30);ctx.lineTo(sx,sy-20);ctx.lineTo(sx-8*wv,sy-30);ctx.closePath();ctx.fill()}
   else if(k==='Ruimteshop'){const a=t*1.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(sx+Math.cos(a)*18,sy-30+Math.sin(a)*4,10,3,0,0,7);ctx.fill();ctx.fillStyle='#6ad7ff';ctx.fillRect(sx+Math.cos(a)*18-3,sy-34+Math.sin(a)*4,6,4)}
+  if(b.e){ctx.font='22px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(b.e,sx,sy-46-Math.sin(t*2.2+id)*3)}
   else if(k==='Arbeidsmarkt'||k==='Property Shop'){ctx.fillStyle='#ffd23f';ctx.fillRect(sx-2,sy-36,4,16);ctx.fillRect(sx+2,sy-36,12,8);}
  }
 }
@@ -1860,7 +1863,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;[['Black Smith',10000],['Po
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797829490';
+const BUILD='1797829535';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
