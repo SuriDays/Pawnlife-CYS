@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797892760';
+const BUILD='1797892853';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2624,6 +2624,10 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v188: Reality Editor (idee 19 okt; uitwerking = voorstel): bij het Stadshuis €8K voor 1 tijdelijke regelwijziging (Decreet), anderen kunnen bestrijden door €4K te betalen (dan mislukt hij en blijft jouw geld weg) ===== */
+const REG=[['Vredesronde (niemand kan dood)','peace'],['Halve Prijs','halfprijs'],['Hogere Lonen','lonen'],['Jachtseizoen','jacht'],['Wapenstilstand','wapen']];
+{const _sps2=sponShop;sponShop=async function(p){await _sps2.apply(this,arguments);if(p.money>=8000&&round>0&&round<=18&&p.reD!==round){let k=-1;if(p.human){try{k=await ask('🧬 Reality Editor','Pas voor 1 ronde 1 regel aan voor <b>€8K</b> (voorstel). Anderen kunnen bestrijden voor €4K.',[...REG.map(r=>r[0]),'Nee'])}catch(e){}}else if(Math.random()<.08)k=Math.floor(Math.random()*REG.length);if(k>=0&&k<REG.length){p.reD=round;pay(p,null,8000);const fighter=P.find(q=>q!==p&&!q.out&&q.money>=4000&&(q.human?false:Math.random()<.12));if(fighter){pay(fighter,null,4000);log(`🧬 ${fighter.name} bestrijdt de Reality Editor van ${p.name}: wijziging "${REG[k][0]}" mislukt`);}else{CITY={k:REG[k][1],r:round+1};log(`🧬 Reality Editor: ${p.name} wijzigt de regels: ${REG[k][0]} (ronde ${round+1})`);try{showBanner('🧬 '+REG[k][0])}catch(e){}}}}}}
 
 /* ===== v187: Dier-acties (voorstel van Claude 24 okt, nog niet door Ricky bevestigd): 1 per beurt Patrouille/Jagen/Bewaken/Verkennen/Rust; Veteraan na 3 gewonnen gevechten (+1 GP, max 3); Bang na 2 verloren op rij (1 ronde -1 GP) ===== */
 const DACT=[['🐾 Patrouille','+€300 per dier'],['🎯 Jagen','+1 op je volgende gevechtsworp'],['🛡️ Bewaken','+1 Guard Point tot je volgende beurt'],['🔭 Verkennen','+€500 buit van het veld'],['😴 Rust','gratis genezen uit 🏥']];
