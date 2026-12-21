@@ -141,8 +141,8 @@ const eur=v=>{const s=v<0?'-':'';v=Math.abs(v);return s+'€'+(v>=1000?(v/1000).
 const rnd=n=>Math.random()*n|0;
 const WPH=(n,not)=>P.find(q=>!q.out&&q!==not&&q.wp.includes(n));
 function wpGain(n,amt,why,not){const q=WPH(n,not);if(q){gain(q,amt);q.st.eigInc+=amt;log(`💼 ${n} ${q.name}: +€${amt/1000}K (${why})`)}}
-const WD=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];let startDag=0;const dagName=()=>WD[(startDag+(typeof round==='number'?round:1)-1)%7];
-const DDN=()=>['Ochtend','Middag','Avond','Nacht'][((typeof round==='number'?round:1)-1)%4];
+const WD=['Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag','Zondag'];let startDag=0;const dagName=()=>WD[(startDag+Math.max(1,(typeof round==='number'?round:1))-1)%7];
+const DDN=()=>['Ochtend','Middag','Avond','Nacht'][(Math.max(1,(typeof round==='number'?round:1))-1)%4];
 const pick=a=>a[rnd(a.length)];
 const d6=()=>1+rnd(6);
 /* ===== geluid ===== */
@@ -1012,7 +1012,7 @@ function prevNode(id){if(id<=1)return 165;if(id<=165)return id-1;for(const L of 
 const CAPAV=()=>new Set(P.map(p=>p.avatar).filter(Boolean));
 /* ===== over Start ===== */
 async function overStart(p,landing){
-  if(!opened){opened=true;gain(p,2000);floatTxt(p,'Game-opener +€2K','#ffd23f');log(`🔓 ${p.name} loopt als eerste over Start: de game is 100% open! +€2K opener-bonus`)}
+  if(!opened&&round>=1&&P.every(q=>q.out||q===p||q.entered||round>=2)){opened=true;gain(p,2000);floatTxt(p,'Game-opener +€2K','#ffd23f');log(`🔓 ${p.name} loopt als eerste over Start: de game is 100% open! +€2K opener-bonus`)}
   let amt=500+(p.first?0:2000)+(weer[0]==='☀️ Zon'?500:0);if(cityOn('lonen'))amt=Math.round(amt*1.5);p.first=true;
   p.wp.forEach(w=>{const wp=DATA.werkpassen.find(x=>x[0]===w);if(wp)amt+=wp[1]});
   const zs=new Set();Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]===P.indexOf(p)){const n=tileOf(+id).d;zs.add(n)}});zs.forEach(n=>amt+=DATA.zstart[n]||0);
@@ -1023,7 +1023,7 @@ async function overStart(p,landing){
   P.forEach(q=>q.wp.forEach(w=>{const b=DATA.startAny[w];if(b){gain(q,b)}}));
 }
 /* ===== bewegen ===== */
-async function moveBy(p,n){
+async function moveBy(p,n){p.entered=true;
   for(let s=1;s<=n;s++){
     const from=p.pos,to=nextNode(from);
     await moveTween(p,path[from][0],path[from][1],path[to][0],path[to][1],190,12);sStep();p.pos=to;
@@ -1282,6 +1282,7 @@ async function graveJudge(p,wat){
   if(p.money<=0&&!Object.values(p.rpi).some(v=>v>0)){p.st.beginplek=(p.st.beginplek||0)+1;log(`🪑 ${p.name} heeft geen geld en geen RP meer: naar de Beginplek, met ❌ het veld in`)}
   return a}
 async function die(p,wat){
+  if(round===0){floatTxt(p,'Ronde 0: niemand kan dood','#fff');log(`0️⃣ Ronde 0: ${p.name} kan niet dood`);return}
   if(cityOn('peace')&&wat!=='Comeet'){log(`🕊️ Vredesronde: ${p.name} kan niet dood`);return}
   {const k=p.st.dt=p.st.dt||{};k[p.pos]=(k[p.pos]||0)+1}
   if(p.items.includes('Onsterfelijk')&&wat!=='Comeet'){p.items.splice(p.items.indexOf('Onsterfelijk'),1);floatTxt(p,'♾️ Onsterfelijk!','#fff');log(`♾️ ${p.name} gebruikt Onsterfelijk en overleeft (kaart weg)`);p.shield=2;updateCards();return}
@@ -1293,7 +1294,7 @@ async function die(p,wat){
 const HROOM=[1000,2000,3000,4000,5000,6000,7000];
 const bedOf=n=>P.find(q=>q.bed===n&&!q.out);
 function bedFree(p){if(!p.bed)return;const b=p.bed;p.bed=0;if(b<=7)P.forEach(q=>{if(q.bed>b&&q.bed<=7){q.bed--}})}
-async function toHospital(p){if(cityOn('peace')){return}if(p.hosp>0){await die(p,'2e keer ziekenhuis');return}
+async function toHospital(p){if(cityOn('peace')||round===0){return}if(p.hosp>0){await die(p,'2e keer ziekenhuis');return}
   const ow=eigOwner['Ziekenhuis']!==undefined?P[eigOwner['Ziekenhuis']]:null;let bed=0,fee=0;
   if(ow===p){bed=8}else{for(let k=1;k<=7;k++){if(!bedOf(k)){bed=k;break}}if(!bed){log(`⚫ Code Zwart: het Ziekenhuis is vol, ${p.name} gaat naar de Begraafplaats`);await die(p,'Code Zwart');return}fee=HROOM[bed-1];if(p.money<fee){log(`🏥 ${p.name} kan kamer ${eur(fee)} niet contant betalen: geen plek in het Ziekenhuis, naar de Begraafplaats`);await die(p,'Ziekenhuis niet betaald');return}}
   p.st.hosp++;if(p.wp.length){log(`💼 ${p.name} verliest zijn werkpassen (${p.wp.join(', ')}) in het ziekenhuis`);p.wp=[]}
@@ -1778,7 +1779,7 @@ async function playTurn(p){
   if(p.jail>0){{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],2000);P[jo].st.eigInc+=2000}}p.jail--;if(p.money>=2000&&p.jail===1&&!p.human){pay(p,null,2000);p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}}
   if(p.skip>0){p.skip--;if(p.skip<=0){if(p.bed){log(`🚪 ${p.name} loopt het Ziekenhuis uit (vakje 179): kamer vrij, de rest schuift door`);bedFree(p)}p.grave=false}say(`💤 ${p.name} slaat een beurt over`);log(`💤 ${p.name} slaat een beurt over`);await sleep(1000);if(p.hosp>0&&p.skip<=0)p.hosp--;return}
   if(p.shield>0)p.shield--;if(p.hosp>0&&Math.random()<.34)p.hosp--;
-  if(round===1)p.shield=Math.max(p.shield,1);
+  if(round===0)p.shield=Math.max(p.shield,1);
   if(p.sp!==undefined){await spaceTurn(p);return}
   p.st.alive++;let n=0;{const vi=p.items.indexOf('Vishengel 🎣');if(p.wp.includes('Visser')){if(vi<0&&p.items.length<5){p.items.push('Vishengel 🎣');log(`🎣 Visser ${p.name} krijgt een Vishengel`)}}else if(vi>=0)p.items.splice(vi,1)}if(p.wp.includes('Sprinter')&&!p.out){p.tsExtra=true;log(`🏃 Sprinter ${p.name} mag deze ronde 2x gooien`)}
   if(!p.human||p.wp.includes('Taxichauffeur'))await taxiRide(p);await fishTurn(p);await swimTurn(p);await heliTurn(p);await botBuild(p);
@@ -1788,7 +1789,7 @@ async function playTurn(p){
     const onBr=p.pos>165,dv=await rollDice(onBr?2:0),a=dv[0],b=dv[1],tot=dv.reduce((x,y)=>x+y,0);say(`${p.name} gooit <b>${tot}</b>${a===b&&onBr?' (dubbel op de Brug: nog een keer!)':''}`);log(`🎲 ${p.name} gooit ${dv.join('+')}=${tot}${onBr?' (Brug: altijd 2 dobbelstenen)':''}`);p.st.worpSum+=tot;p.st.worpN++;await sleep(300);
     let kk2=tot;if(weer[0]==='❄️ Sneeuw')kk2=Math.max(1,kk2-1);if(p.carBoost&&weer[0]==='🌧️ Regen'){p.carBoost=false;log('🌧️ Regen: de Car glijdt weg, geen bonus')}if(p.carBoost){const cb=p.carBoost===10?10:6;kk2+=cb;p.carBoost=false;log(`${cb===10?'🚒 Brandweerauto':'🚗 Car'}: ${p.name} rijdt +${cb} stappen`)}p.dbl=(a===b);await moveBy(p,kk2);await landEffect(p,false);
     if(a===b&&onBr){if(weer[0]==='⛈️ Onweer'){p.skip=1;log('⛈️ Onweer: dubbel op de Brug, beurt over')}else{p.extra=true;log('✨ Dubbel op de Brug: extra worp')}}
-    else if(round===1&&n<1){p.extra=true;log('0️⃣ Ronde 0: je mag twee keer achter elkaar gooien')}
+    else if(round===0&&n<1){p.extra=true;log('0️⃣ Ronde 0: je mag twee keer achter elkaar gooien')}
     if(p.tsExtra){p.tsExtra=false;p.extra=true}
     n++;
   }while(p.extra&&n<3&&!over)
@@ -1932,7 +1933,7 @@ function startGame(){saveSetup();
   P.forEach(q=>{if(!q.human)q.g=newGenes()});TIMER=+$('#timer').value;REC=[];LOGALL=[];tv={};NDICE=+$('#ndice').value||2;buildDice();
   if(P.length<2){alert('Kies minstens 2 spelers.');return}
   ac();MUS.next=0;BOSSLOG=[];MODE=$('#modus').value;MAXR=+$('#rondes').value;startDag=rnd(7);setTimeout(()=>{try{log('🎡 Start-dag wiel: de game begint op <b>'+WD[startDag]+'</b>');showBanner('📅 '+WD[startDag].toUpperCase(),'#6ad7ff')}catch(e){}},400);if(MODE==='team'){{const ch=P.map(p=>{try{return+$('#tm'+p.si).value||0}catch(e){return 0}}),cnt=[0,0,0,0,0];ch.forEach(c=>{if(c)cnt[c]++});const manual=ch.some(c=>c);P.forEach((p,i)=>{if(ch[i])p.team=ch[i]-1});if(manual){P.forEach((p,i)=>{if(!ch[i]){let t=1;while(t<4&&cnt[t]>=5)t++;p.team=t-1;cnt[t]++}})}else P.forEach((p,i)=>p.team=Math.floor(i/5))}log('👥 Teammode (voorstel): vaste teams van 5 (je kunt per speler een team kiezen, anders automatisch in volgorde van de lijst). Teamgenoten vechten niet tegen elkaar. Het team met de meeste totale punten wint.')}else if(MODE!=='std')log(MODE==='solo'?'🗡️ Solo mode: alleen avatars en de Kickbokser starten met Guard Points, Sneak Attack: wie op andermans vakje landt valt aan.':'☠️ Survival Mode: Solo met 1 leven. Eén dood = uit het spel, laatste overlevende wint.');START$=+$('#startgeld').value;P.forEach(p=>{p.money=START$;trackMoney(p)});$('#setup').style.display='none';started=true;
-  GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];graveN=0;graveBank=0;GID=Date.now();moveStar();log('⭐ Mario Party-ster: zoek de ⭐ op het bord. Een Ster kost €5K en telt voor €10K mee in je score.');
+  GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];graveN=0;graveBank=0;GID=Date.now();round=0;opened=false;moveStar();log('⭐ Mario Party-ster: zoek de ⭐ op het bord. Een Ster kost €5K en telt voor €10K mee in je score.');
   cam.x=isoX(path[0][0],path[0][1]);cam.y=isoY(path[0][0],path[0][1]);focus=P[0];beep(440,.1);
   log('Welkom! Start ligt buiten het veld: je eerste stap is vakje 1.');log('Tip: Teleport spots brengen je naar Haven-stad (winkels). Bij Brug-begin kun je met het schip naar generators.');updateCards();gameLoop()}
 $('#startBtn').onclick=startGame;$('#resB').onclick=loadGame;resBtn();
@@ -1970,7 +1971,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797850278';
+const BUILD='1797850489';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
