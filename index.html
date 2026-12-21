@@ -1527,7 +1527,7 @@ async function shopMenu(p,shop){
   for(let guard=0;guard<30;guard++){
     let opts=[];
     if(shop==='Gym')opts=[{l:'🏋️ 1 GP · €5K',k:'gym',n:1,price:5000,dis:(p.gymGP||0)>=2||p.money<5000},{l:'🏋️ 2 GP · €10K',k:'gym',n:2,price:10000,dis:(p.gymGP||0)>0||p.money<10000}];
-    else if(shop==='Ruimteshop')opts=[{l:'🧑‍🚀 Ruimtepak · €20K',k:'sp',n:'suit',price:20000,dis:p.suit||p.money<20000},{l:'🎫 Raket Ticket (heen+terug) · €30K',k:'sp',n:'ticket',price:30000,dis:p.ticket||p.money<30000},{l:'🛸 UFO (persoonlijk) · €50K',k:'sp',n:'ufo',price:50000,dis:p.ufo||p.money<50000},{l:'⛽ UFO-benzine (3 trips) · €10K',k:'sp',n:'fuel',price:10000,dis:!p.ufo||p.money<10000}];
+    else if(shop==='Ruimteshop')opts=[{l:'🧑‍🚀 Ruimtepak · €20K',k:'sp',n:'suit',price:20000,dis:p.suit||p.money<20000},{l:'🎫 Raket Ticket (heen+terug) · €30K',k:'sp',n:'ticket',price:30000,dis:p.ticket||p.money<30000},{l:'🛸 UFO (persoonlijk) · €50K',k:'sp',n:'ufo',price:50000,dis:p.ufo||p.money<50000},{l:'⛽ UFO-benzine (3 trips) · €10K',k:'sp',n:'fuel',price:10000,dis:!p.ufo||p.money<10000},{l:'📜 Vergunning om te bouwen (planeet-generator) · €20K',k:'sp',n:'bvg',price:20000,dis:p.bvg||p.money<20000}];
     else if(shop==='Arbeidsmarkt')opts=DATA.werkpassen.slice(0,60).map(w=>({l:`💼 ${w[0]} · ${wpTaken(w[0],p)?'bezet (er is er maar 1)':eur(w[1])+' start'}`,k:'wp',n:w[0],price:w[1],dis:p.wp.includes(w[0])||wpTaken(w[0],p)||p.money<w[1]}));
     else if(shop==='Property Shop'){const mk=p.wp.includes('Makelaar')?.5:1;const fz=Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===undefined));opts=fz.map(z=>({l:`🏠 ${z} · ${eur(Math.round(ZONEPRICE(z)*1.5*mk))}`,k:'zone',n:z,price:Math.round(ZONEPRICE(z)*1.5*mk),dis:p.money<Math.round(ZONEPRICE(z)*1.5*mk)})).concat(DATA.eig.filter(e=>eigOwner[e[0]]===undefined).map(e=>({l:`🏢 ${e[0]}${VEIG.has(e[0])?' (voorstel)':''} · ${eur(Math.round(e[1]*mk))}`,k:'eig',n:e[0],price:Math.round(e[1]*mk),dis:p.money<Math.round(e[1]*mk)})))}
     else if(shop==='Black Smith'){const fl=bsFreeLeft(p),I=bsInfo(p);
@@ -1545,7 +1545,7 @@ async function shopMenu(p,shop){
         if(r[3]==='Wapen'){p.weapons.push(r[1]);ammoOf(p,r[1])}else giveItem(p,r[1])}
       else{ammoOf(p,o.w);payBS(p,o.price);p.ammo[o.w]+=o.n;log(`🔸 ${p.name} koopt ${o.n} kogel(s) voor ${o.w}`)}
       sCoin();updateCards();continue}
-    if(o.k==='sp'){payExt(p,o.price);if(o.n==='suit')p.suit=true;if(o.n==='ticket')p.ticket=true;if(o.n==='ufo')p.ufo=true;if(o.n==='fuel')p.fuel=(p.fuel||0)+3;sCoin();log(`🚀 ${p.name} koopt ${o.l.split(' · ')[0]}`);updateCards();continue}
+    if(o.k==='sp'){payExt(p,o.price);if(o.n==='suit')p.suit=true;if(o.n==='ticket')p.ticket=true;if(o.n==='ufo')p.ufo=true;if(o.n==='fuel')p.fuel=(p.fuel||0)+3;if(o.n==='bvg')p.bvg=true;sCoin();log(`🚀 ${p.name} koopt ${o.l.split(' · ')[0]}`);updateCards();continue}
     if(shop==='RPS Shop'&&p.wp.includes('RPS Worker')&&o.row&&o.price<o.row[2])p.rpsR=round;
     {const WK={'Property Shop':'Makelaar','PotionLab':'Professor','RPS Shop':'RPS Worker','Ability Store':'Ability store worker','Black Smith':'Black Smith (werkpas)'};if(WK[shop]&&o.price>=1000)wpGain(WK[shop],500,shop,p)}
     if(OWNF[shop]&&eigOwner[shop]===P.indexOf(p)&&o.price>0&&o.k!=='heal'&&o.k!=='bail'){const u=(p.ofree=p.ofree||{});if((u[shop]||0)<OWNF[shop]){u[shop]=(u[shop]||0)+1;o.price=0;log(`🎁 ${p.name} pakt gratis als eigenaar van ${shop} (${u[shop]}/${OWNF[shop]})`)}}
@@ -2293,7 +2293,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797894493';
+const BUILD='1797895137';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2625,6 +2625,32 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== PLANEET-GENERATORS (v192, voorstel) ===== */
+const PGP=20000,PGT=['Piramide','Divine Dimension','Secret Base','Gods Land'];let PG={gid:0};
+const pgInc=n=>{const g=PG[n];return g?Math.round(GLV[g.t][g.lv-1][1]/20):0};
+async function planBuild(p,n){
+  if(PG.gid!==GID)PG={gid:GID};
+  const oi=planOwner[n];if(oi===undefined||P[oi]!==p||p.pgR===round||p.out)return;
+  if(!p.bvg){
+    if(p.money<PGP+10000)return;
+    if(p.human){const k=await ask('📜 Bouwvergunning',`Om op planeet <b>${n}</b> een generator te bouwen heb je de <b>Vergunning om te bouwen</b> nodig: <b>${eur(PGP)}</b>, eenmalig. <small>(Ricky's regel, uitwerking = voorstel)</small>`,['Kopen','Nee']);if(k!==0){p.pgR=round;return}}
+    else if(Math.random()<.6||p.money<PGP+25000)return;
+    paySpace(p,PGP);p.bvg=true;log(`📜 ${p.name} koopt de Vergunning om te bouwen (${eur(PGP)})`)}
+  const g=PG[n];let t,c,lv;
+  if(!g){
+    const av=PGT.filter(x=>p.money>=GLV[x][0][1]);if(!av.length)return;
+    if(p.human){const k=await ask('🏭 Generator bouwen op '+n,`Kies een generator. Level 1 kost de eerste prijs, daarna kun je upgraden. Inkomen = 5% van de levelprijs per ronde uit de Externe Bank. Je hebt ${eur(p.money)}. <small>(Ricky: alleen levels die bestaan. Inkomen en prijzen = voorstel)</small>`,[...av.map(x=>`🏭 ${x} L1 · ${eur(GLV[x][0][1])} (+${eur(Math.round(GLV[x][0][1]/20))}/ronde)`),'Nee']);if(k<0||k>=av.length){p.pgR=round;return}t=av[k]}
+    else{t=av.filter(x=>p.money>=GLV[x][0][1]+10000).sort((a,b)=>GLV[b][0][1]-GLV[a][0][1])[0];if(!t)return}
+    c=GLV[t][0][1];paySpace(p,c);PG[n]={t,lv:1};log(`🏭 ${p.name} bouwt generator ${t} op planeet ${n} (${eur(c)}, +${eur(pgInc(n))} per ronde)`)}
+  else if(g.lv<GLV[g.t].length){
+    c=GLV[g.t][g.lv][1];if(p.money<c)return;
+    let up=false;if(p.human)up=(await ask('⬆️ '+g.t+' op '+n,`Level ${g.lv} naar ${g.lv+1} voor <b>${eur(c)}</b>. Inkomen wordt ${eur(Math.round(c/20))} per ronde.`,['Upgraden','Nee']))===0;else up=p.money>c+15000;
+    if(!up){p.pgR=round;return}paySpace(p,c);g.lv++;log(`⬆️ ${p.name} upgradet ${g.t} op ${n} naar level ${g.lv} (+${eur(pgInc(n))} per ronde)`)}
+  p.pgR=round;sCoin();try{floatTxt(p,'🏭 '+n,'#ffd23f')}catch(e){}}
+{const _op=onPlanet;onPlanet=async function(p,idx){await _op(p,idx);try{await planBuild(p,PLAN[idx/5])}catch(e){}}}
+{const _st=spaceTurn;spaceTurn=async function(p){if(typeof p.sp==='number'&&p.sp%5===0&&!p.out){try{await planBuild(p,PLAN[p.sp/5])}catch(e){}}return _st.apply(this,arguments)}}
+{const _gm=golemsMove;golemsMove=async function(){if(PG.gid===GID)Object.keys(PG).forEach(n=>{if(n==='gid')return;const o=P[planOwner[n]];const a=pgInc(n);if(o&&!o.out&&a){gain(o,a);o.st.eigInc+=a;log(`🏭 ${o.name}: generator op ${n} +${eur(a)}`)}});return _gm.apply(this,arguments)}}
 
 /* ===== v190: Item-Balans (doc 25 okt): per item gekregen, gebruikt, nog in bezit aan het einde. Verkocht/verloren worden niet apart geteld (voorstel: later) ===== */
 const ITB={krijg:{},gebruik:{}};
