@@ -891,7 +891,7 @@ function updateCards(){
     const rk=[...P].sort((x,y)=>rkCmp(x,y)).indexOf(p)+1;const core=`<div class="st big"><b class="rk">#${rk}</b> ${P.length>1&&motm()===p?'⭐MVP ':''}<span title="Rating" style="color:#ffd23f">★${liveRating(p).toFixed(1)}</span> 💰${eur(p.money)} 💎${eur(rpTotal(p))}${p.stars?' ⭐'+p.stars:''}</div><div class="st">⚔️${p.kills} 💀${p.st.deaths} 🏥${p.st.hosp} · 🏠${nZ(p)} ⚡${nG(p)} 🏢${nE(p)} · 🎒${p.items.length} 🔫${p.weapons.length}${p.bp?' · BP'+p.bp:''}</div>${p.wp.length?'<div class="st wpl">'+wpChips(p)+'</div>':''}`;
     const lines=core+(on.length?'<div class="st">'+on.filter(x=>x[0]!=='geld'&&x[0]!=='rp').slice(0,compact?3:40).map(x=>`<span class="chip">${x[5]} ${x[3](p)}</span>`).join(' ')+'</div>':'');
     return`<div class="card dk ${P[cur]===p?'act':''}" data-i="${i}" style="--pc:${p.color};cursor:pointer;${viewP===p?'outline:3px solid #fff':''}" title="Tik voor profiel en stats"><div class="av" style="border-color:${p.color}">${a.e}</div><div><div class="nm" style="color:${p.color}">${p.name}${p.human?'':' 🤖'} ${flags} <span data-prof="${i}" class="pbtn" title="Profiel en stats">📊 STATS</span> <span data-follow="${i}" class="pbtn" title="Camera volgt deze speler">👁</span></div>${lines}</div></div>`}).join('');
-  $('#rondeTxt').textContent=Math.min(round,MAXR)+' / '+MAXR;{const dd=DDN();const sz=['Winter','Lente','Zomer','Herfst'][Math.floor((round-1)/3)%4];$('#dagTxt').innerHTML=(nightness()>.55?'🌙':'☀️')+' '+dagName()+' · '+dd+'<br>'+sz+' · '+weer[0]}
+  $('#rondeTxt').textContent=Math.min(round,MAXR)+' / '+MAXR;{const dd=DDN();const sz=['Winter','Lente','Zomer','Herfst'][Math.floor((Math.max(1,round)-1)/3)%4];$('#dagTxt').innerHTML=(nightness()>.55?'🌙':'☀️')+' '+dagName()+' · '+dd+'<br>'+sz+' · '+weer[0]}
   $('#bankTxt').innerHTML=`Interne: ${eur(intBank)}<br>Externe: ${eur(extBank)}<br>Space Bank: ${eur(spaceBank)}`;
   const p=P[cur];if(p)renderHotbar(p);
 }
@@ -1369,8 +1369,9 @@ async function fight(a,b,why='gevecht'){
   if(a.shield>0||b.shield>0){log(`${a.name} en ${b.name} staan samen, ❌ beschermt`);await sleep(600);return}
   for(const q of [b,a]){const fi=q.items.indexOf('Flee');if(fi>=0){q.items.splice(fi,1);log(`🏃 ${q.name} gebruikt Flee en ontsnapt aan het gevecht`);floatTxt(q,'Flee!','#fff');await sleep(500);return}}
   a.st.attacked++;b.st.defended++;const gps={[P.indexOf(a)]:gpOf(a),[P.indexOf(b)]:gpOf(b)};
+  await vsSplash(a,b);
   modal(`<h2>⚔️ GEVECHT!</h2><p>${aniOf(a.animal).e} ${a.name} (${gpOf(a)} GP, wapen +${weaponBonus(a)}) tegen ${aniOf(b.animal).e} ${b.name} (${gpOf(b)} GP, wapen +${weaponBonus(b)})</p><p id="fr">🎲 ...</p>`);
-  await vsSplash(a,b);sBad();fxAt(a,'clash');await sleep(900);let ra,rb,rounds=0;
+  sBad();fxAt(a,'clash');await sleep(900);let ra,rb,rounds=0;
   while(true){ra=d6()+d6()+weaponBonus(a);rb=d6()+d6()+weaponBonus(b);$('#fr').innerHTML+=`<br>${a.name}: <b>${ra}</b> &nbsp; ${b.name}: <b>${rb}</b>`;await sleep(1000);
     if(ra===rb){$('#fr').innerHTML+=' (gelijk, opnieuw)';continue}
     const loser=ra<rb?a:b;const li=P.indexOf(loser);if(gps[li]>0){gps[li]--;$('#fr').innerHTML+=`<br>🛡️ ${loser.name} gebruikt een Guard Point en gooit opnieuw!`;await sleep(800);continue}break}
@@ -2103,7 +2104,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797852625';
+const BUILD='1797852653';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
