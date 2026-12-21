@@ -2290,7 +2290,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797874986';
+const BUILD='1797878056';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2540,6 +2540,47 @@ function spExtra(){
   if(round>=2&&!SPS.junk){const q=P.filter(x=>!x.out&&!x.wp.length).sort((a,b)=>a.money-b.money)[0];if(q){SPS.junk=1;q.wp.push('Junkie');floatTxt(q,'🔪 Junkie','#8a8a8a');log(`🔪 ${q.name} loopt zonder werkpas rond en krijgt de Junkie-pas (€500 per ronde, mes bereik 1)`)}}
   P.forEach(q=>{if(q.wp.includes('Junkie')&&!q.out){gain(q,500);q.st.eigInc+=500}})}
 {const _pt2=playTurn;playTurn=async function(p){try{spExtra()}catch(e){}return _pt2.apply(this,arguments)}}
+
+/* ===== v170: Leningen (Interne Bank) en Ruilhandel ===== */
+try{AB['Lening']='';}catch(e){}
+const LEN=[[5000,6000],[10000,13000],[20000,27000],[40000,56000],[70000,100000]];
+function loanOf(p){return p.loan||null}
+function spLoanRound(){if(!spInit()||SPS.ln===round)return;SPS.ln=round;
+  P.forEach(q=>{const l=q.loan;if(!l||q.out)return;
+    if(round>l.due){log(`⏰ ${q.name} is te laat met de lening van ${eur(l.owe)} (uiterste ronde ${l.due}): alles wordt verkocht om te betalen`);const a=pay(q,null,l.owe);if(a>=l.owe){q.loan=null;log(`🏦 ${q.name} betaalt de lening toch terug`)}else{l.owe-=a;l.due=round+1}}
+    else if(!q.human&&q.money>=l.owe+3000){const a=pay(q,null,l.owe);q.loan=null;log(`🏦 ${q.name} betaalt de lening terug: ${eur(a)}`)}
+    if(!q.human&&!q.loan&&round>=3&&round<=14&&q.money<1500&&intBank>=5000&&Math.random()<.5){q.money+=5000;intBank-=5000;q.loan={owe:6000,due:round+3};log(`🏦 ${q.name} leent €5K van de Interne Bank (terug: €6K voor ronde ${round+3})`)}})}
+async function loanMenu(p){
+  if(p.loan){const l=p.loan;const k=await ask('🏦 Lening',`Je hebt een lening: terugbetalen <b>${eur(l.owe)}</b> uiterlijk ronde <b>${l.due}</b>. Je hebt ${eur(p.money)}.`,['💶 Nu terugbetalen','Later']);if(k===0){if(p.money<l.owe){await ask('🏦','Je hebt niet genoeg geld.',['OK']);return}pay(p,null,l.owe);p.loan=null;log(`🏦 ${p.name} betaalt de lening terug`)}return}
+  const ok=LEN.filter(x=>intBank>=x[0]);if(!ok.length){await ask('🏦 Lening','De Interne Bank heeft nu te weinig geld om te lenen.',['OK']);return}
+  const k=await ask('🏦 Lening',`Leen van de <b>Interne Bank</b>. Je betaalt het terug binnen 3 rondes (nu ronde ${round}). Te laat = alles verkopen om te betalen. <small>(Bedragen uit de Sheet; boete bij te laat = voorstel)</small>`,[...ok.map(x=>`${eur(x[0])} → terug ${eur(x[1])}`),'Nee']);
+  if(k>=0&&k<ok.length){const x=ok[k];intBank-=x[0];p.money+=x[0];p.loan={owe:x[1],due:round+3};sCoin();log(`🏦 ${p.name} leent ${eur(x[0])} van de Interne Bank (terug ${eur(x[1])} voor ronde ${round+3})`)}}
+function tradables(p){const pi=P.indexOf(p),L=[];
+  DATA.eig.forEach(e=>{if(eigOwner[e[0]]===pi)L.push({k:'eig',n:e[0],v:e[1]||5000,l:'🏢 '+e[0]})});
+  const seen={};Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]!==pi)return;const n=tileOf(+id).d;if(seen[n])return;seen[n]=1;const lv=zoneLvl[id]||0;L.push({k:'zone',n,v:ZONEPRICE(n)*(1+lv*.5),l:`🏘️ ${n} (L${lv})`})});
+  p.items.forEach((it,i)=>{if(!ABUSE[it]&&!/^(Almighty|Alien)$/.test(it)&&!AVATARS[it])L.push({k:'item',n:it,i,v:1500,l:'🎒 '+it})});
+  [1000,5000,10000].forEach(m=>{if(p.money>=m)L.push({k:'geld',n:m,v:m,l:'💶 '+eur(m)})});return L}
+function xfer(a,b,x){const bi=P.indexOf(b);
+  if(x.k==='eig')eigOwner[x.n]=bi;
+  else if(x.k==='zone'){const ai=P.indexOf(a);Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]===ai&&tileOf(+id).d===x.n)zoneOwner[id]=bi})}
+  else if(x.k==='item'){const i=a.items.indexOf(x.n);if(i>=0){a.items.splice(i,1);b.items.push(x.n)}}
+  else if(x.k==='geld'){a.money-=x.n;b.money+=x.n}}
+async function tradeMenu(p){
+  if(p.trR!==round){p.trR=round;p.trN=0}if(p.trN>=1){await ask('🤝 Ruilen','Je hebt deze beurt al geruild (max 1 per beurt).',['OK']);return}
+  const others=P.filter(q=>q!==p&&!q.out);if(!others.length)return;
+  const gi=await ask('🤝 Ruilen','Met wie wil je ruilen? <small>(geen generators, avatars, abilities of RP-items)</small>',[...others.slice(0,5).map(q=>q.name),'Annuleren']);if(gi<0||gi>=Math.min(5,others.length))return;const q=others[gi];
+  const mine=tradables(p),theirs=tradables(q);if(!mine.length||!theirs.length){await ask('🤝 Ruilen','Een van jullie heeft niets om te ruilen.',['OK']);return}
+  const a=await ask('🤝 Jij geeft','Wat geef je?',[...mine.slice(0,6).map(x=>x.l),'Annuleren']);if(a<0||a>=Math.min(6,mine.length))return;
+  const b=await ask('🤝 Jij krijgt',`Wat wil je van ${q.name}?`,[...theirs.slice(0,6).map(x=>x.l),'Annuleren']);if(b<0||b>=Math.min(6,theirs.length))return;
+  const g=mine[a],r=theirs[b];if(r.k==='item'&&p.items.length>=5&&g.k!=='item'){await ask('🤝','Je hebt al 5 items: ruil is ongeldig.',['OK']);return}
+  const val=g.v>=r.v*1.5||r.v>=g.v*1.5?' (groot waardeverschil: telt als Geschenk)':'';
+  let ok;if(q.human)ok=(await ask('🤝 Ruilvoorstel',`${p.name} geeft ${g.l} en wil ${r.l}.`,['✅ Ja','Nee']))===0;else ok=g.v>=r.v*0.95||(g.k==='geld'&&g.v>=r.v*.8);
+  if(!ok){log(`🤝 ${q.name} wijst de ruil met ${p.name} af`);await ask('🤝',`${q.name} zegt nee.`,['OK']);return}
+  xfer(p,q,g);xfer(q,p,r);p.trN++;p.st.trades=(p.st.trades||0)+1;q.st.trades=(q.st.trades||0)+1;log(`🤝 Ruil: ${p.name} geeft ${g.l}, ${q.name} geeft ${r.l}${val}`);floatTxt(p,'🤝 Ruil gelukt','#7be07b')}
+async function spBank(p){
+  for(let g=0;g<4;g++){const k=await ask('💼 Extra',`Lening en ruilen. Je hebt ${eur(p.money)}${p.loan?` · lening ${eur(p.loan.owe)} voor ronde ${p.loan.due}`:''}.`,['➡️ Verder','🤝 Ruilen met een speler',p.loan?'🏦 Lening terugbetalen':'🏦 Lening aanvragen']);if(k===2)await loanMenu(p);else if(k===1)await tradeMenu(p);else return;updateCards()}}
+{const _am=actionMenu;actionMenu=async function(p){if(p.human&&!p.out&&round>=1){try{await spBank(p)}catch(e){}}return _am.apply(this,arguments)}}
+{const _pt3=playTurn;playTurn=async function(p){try{spLoanRound()}catch(e){}return _pt3.apply(this,arguments)}}
 
 </script>
 <script src="peer.js"></script>
