@@ -101,6 +101,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 .card.dk .av{box-shadow:0 0 10px var(--pc,#fff),inset 0 0 0 2px #000}
 .card.act{transform:skewX(-5deg) scale(1.05);border-color:#000;border-left-color:var(--gold);animation:actPulse 1.1s ease-in-out infinite;background:linear-gradient(100deg,rgba(60,48,6,.95),rgba(90,20,10,.92))}
 @keyframes actPulse{50%{box-shadow:0 0 22px var(--gold),inset 0 0 0 2px var(--gold)}}
+#rotFab{position:fixed;right:8px;top:42%;z-index:12;display:none;flex-direction:column;gap:8px}#rotFab button{width:52px;height:52px;font-size:26px;border:3px solid #000;background:rgba(20,20,30,.78);color:#fff;border-radius:50%;box-shadow:0 0 0 2px #ffd23f,0 3px 8px rgba(0,0,0,.6);padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}#rotFab button:active{background:#ffd23f;color:#000}
 #vs{position:fixed;inset:0;z-index:60;display:none;pointer-events:none;overflow:hidden}
 #vs .l,#vs .r{position:absolute;top:0;bottom:0;width:62%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;text-shadow:4px 4px 0 #000;text-align:center;padding:0 4%}
 #vs .l{left:-4%;clip-path:polygon(0 0,100% 0,70% 100%,0 100%);animation:vsL .45s cubic-bezier(.2,1.4,.4,1) both}
@@ -130,7 +131,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 </div>
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
-<div id="vig"></div><div id="vs"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
+<div id="vig"></div><div id="rotFab"><button id="fabL" title="Draai naar links">⟲</button><button id="fabR" title="Draai naar rechts">⟳</button><button id="fabC" title="Kompas: terug naar noord" style="font-size:18px">🧭</button></div><div id="vs"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
 <div id="setup"><div class="mc">
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Blokkenwereld 2: het echte bord, echte zones, generators, winkels en wielen uit je sheet.</small>
@@ -2072,6 +2073,7 @@ function slotBtn(){const l=slotList();$('#slotB').style.display=l.length?'':'non
 $('#slotB').onclick=()=>{const l=slotList();$('#smodal').innerHTML='<h2>📂 Opgeslagen games</h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button></div>'+(l.length?l.map(x=>`<p style="margin:6px 0"><button class="btn go" data-slot="${x.gid}">▶️ Ronde ${x.round}/${x.MAXR} · ${x.n} spelers</button> <small>${new Date(x.t).toLocaleString('nl-NL')} · ${x.names||''}</small> <button class="btn red" data-del="${x.gid}">🗑️</button></p>`).join(''):'<p>Nog geen opgeslagen games.</p>');$('#sov').style.display='flex'};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-slot]');if(b){try{if(started&&!over){if(String(b.dataset.slot)===String(GID)){$('#sov').style.display='none';return}saveGame();localStorage.setItem('pl_loadslot',b.dataset.slot);location.reload();return}const o=JSON.parse(localStorage.getItem('pl_slot_'+b.dataset.slot));$('#sov').style.display='none';loadGame(o)}catch(er){alert('Deze save kon niet gelezen worden.')}return}const d=e.target.closest&&e.target.closest('[data-del]');if(d&&confirm('Deze opgeslagen game verwijderen?')){try{localStorage.removeItem('pl_slot_'+d.dataset.del);localStorage.setItem('pl_slots',JSON.stringify(JSON.parse(localStorage.getItem('pl_slots')||'[]').filter(x=>String(x.gid)!==d.dataset.del)))}catch(er){}slotBtn();$('#slotB').click()}});
 slotBtn();
+{const f=$('#rotFab');$('#fabL').onclick=()=>setRot(rot-1);$('#fabR').onclick=()=>setRot(rot+1);$('#fabC').onclick=()=>setRot(0);setInterval(()=>{f.style.display=started&&!over?'flex':'none'},700)}
 $('#gamesB').onclick=()=>{try{if(started&&!over)saveGame()}catch(e){}const l=slotList();$('#smodal').innerHTML='<h2>🎮 Games</h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button></div><p style="margin:8px 0"><button class="btn go" id="newG">🆕 Nieuwe game starten</button></p><p style="font-size:19px">Je huidige game is net opgeslagen en blijft hieronder staan, dus je kunt later verder.</p>'+(l.length?l.map(x=>`<p style="margin:6px 0"><button class="btn" data-slot="${x.gid}">▶️ Ronde ${x.round}/${x.MAXR} · ${x.n} spelers${x.gid===GID?' (deze game)':''}</button> <small>${new Date(x.t).toLocaleString('nl-NL')} · ${x.names||''}</small> <button class="btn red" data-del="${x.gid}">🗑️</button></p>`).join(''):'');$('#sov').style.display='flex';const ng=$('#newG');if(ng)ng.onclick=()=>{try{if(started&&!over)saveGame();localStorage.removeItem('pl_autoresume')}catch(e){}location.reload()}};
 try{const ls=localStorage.getItem('pl_loadslot');if(ls){localStorage.removeItem('pl_loadslot');const o=JSON.parse(localStorage.getItem('pl_slot_'+ls)||'null');if(o)setTimeout(()=>{try{loadGame(o)}catch(e){}},500)}}catch(e){}
 try{if(localStorage.getItem('pl_autoresume')){localStorage.removeItem('pl_autoresume');if(saveInfo())setTimeout(()=>{try{loadGame()}catch(e){}},400)}}catch(e){}
@@ -2104,7 +2106,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797852653';
+const BUILD='1797853096';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
