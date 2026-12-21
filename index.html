@@ -1632,7 +1632,7 @@ async function casinoGame(p){wpGain('Croupier',1000,'Casino-spel',p);
   if(p.money<1000)return;let gok;if(p.human){const k=await ask('🎡 Roulette','Inzet €1K. Getal goed = 5x, even/oneven goed = 2x.',['Even','Oneven','Getal 3','Getal 6']);gok=['even','oneven',3,6][k]}else gok=pick(['even','oneven',rnd(6)+1]);
   const r=d6();let m=0;if(typeof gok==='number'){if(r===gok)m=5}else if((gok==='even')===(r%2===0))m=2;
   if(m){const w=Math.round(1000*(m-1)*av);gain(p,w);await show(`🎡 Gegooid: <b>${r}</b> (gok: ${gok})<br>🎉 ${m}x inzet: +${eur(w)}`);sCoin();log(`🎰 ${p.name} wint ${eur(w)} bij Roulette`)}else{payTo(p,'Casino',1000);await show(`🎡 Gegooid: <b>${r}</b> (gok: ${gok})<br>💸 Mis: −€1K`);sBad();log(`🎰 ${p.name} verliest €1K bij Roulette`)}hide()}
-const DIEREN=[['Lieveheersbeestje','🐞','1 Lucky Hand per ronde'],['Panda','🐼','geneest je 🏥 elke ronde'],['Leeuw','🦁','+1 Guard Point'],['Luipaard','🐆','+1 gevechtsbonus'],['Giraffe','🦒','+€500 per ronde']];
+const DIEREN=[['Lieveheersbeestje','🐞','1 Lucky Hand per ronde'],['Panda','🐼','geneest je 🏥 elke ronde'],['Leeuw','🦁','+1 Guard Point'],['Luipaard','🐆','+1 gevechtsbonus'],['Giraffe','🦒','+€500 per ronde'],['Mug','🦟','verliezer gestoken: volgende worp -1'],['Wesp','🐝','verliezer kan 1 ronde niets kopen of verkopen'],['Olifant','🐘','markeert wie je verslaat: +1 GP tegen hem'],['Kraai','🐦‍⬛','na een kill pak je 1 item van de verliezer']];
 async function eigFx(p,ow,n){
   const fx=[];
   if(n==='Restaurant'){wpGain('Chefkok',500,'Restaurant-bezoek',p);wpGain('Keuken manager',500,'Restaurant-bezoek',p);wpGain('Bakker',300,'Restaurant-bezoek',p);p.shield=Math.max(p.shield,1);fx.push('lekker gegeten: 1 beurt ❌')}
@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797888974';
+const BUILD='1797889850';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2624,6 +2624,12 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v184: Dieren-vaardigheden Mug, Wesp, Olifant, Kraai (besluiten 25 okt; Mug -1 volgende worp = 23 okt) ===== */
+{const _fd=fight;fight=async function(a,b,why){const sn=q=>(q.st.deaths||0)+(q.st.hosp||0);const A=sn(a),B=sn(b);const r=await _fd.apply(this,arguments);try{[[a,b,A,B],[b,a,B,A]].forEach(([x,y,sx,sy])=>{if(sn(y)>sy&&sn(x)===sx){const d=x.dieren||[];if(d.includes('Wesp')&&y.stung!==round){y.stung=round;y.noTrade=round+1;log(`🐝 Wesp van ${x.name}: ${y.name} kan 1 ronde niets kopen of verkopen`)}if(d.includes('Mug')){y.mug=1;log(`🦟 Mug van ${x.name}: ${y.name} gooit volgende keer 1 minder`)}if(d.includes('Olifant')){x.olif=y;log(`🐘 Olifant van ${x.name} markeert ${y.name}`)}if(d.includes('Kraai')&&y.items.length){const it=y.items.splice(Math.floor(Math.random()*y.items.length),1)[0];if(x.items.length<5){x.items.push(it);log(`🐦‍⬛ Kraai van ${x.name} pakt ${it} van ${y.name}`)}else y.items.push(it)}}})}catch(e){}return r}}
+{const _gpo=gpOf;gpOf=function(p){let v=_gpo.apply(this,arguments);try{const o=P.find(q=>q!==p&&q.olif===p&&(q.dieren||[]).includes('Olifant'));if(o)v=Math.min(3,v+1)}catch(e){}return v}}
+{const _mb=moveBy;moveBy=function(p,n){if(p.mug){p.mug=0;n=Math.max(1,n-1)}return _mb.call(this,p,n)}}
+{const _am=actionMenu;actionMenu=async function(p){if(p.noTrade&&p.noTrade>=round){log(`🐝 ${p.name} is gestoken en kan nu niets kopen of verkopen`);return}return _am.apply(this,arguments)}}
 
 /* ===== v183: Comet Mode (Classic: Comeet kost ook je RP; Hardcore: Comeet = definitief eliminatie; Apocalypse nog niet; welke variant telt = voorstel) ===== */
 {const _dc=die;die=async function(p,wat){if((MODE2==='comet'||MODE2==='cometh')&&wat==='Comeet'&&round>0){if(p.shield>0)return _dc.apply(this,arguments);const rp=rpTotal(p);p.rpi={};log(`☄️ Comet! ${p.name} verliest alles, ook ${eur(rp)} aan RP`);await _dc.apply(this,arguments);if(MODE2==='cometh'){p.out=true;p.outR=round;p.loc=null;log(`☄️💀 ${p.name} is definitief uitgeschakeld (Hardcore)`);updateCards()}return}return _dc.apply(this,arguments)}}
