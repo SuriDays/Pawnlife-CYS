@@ -1919,6 +1919,22 @@ async function fishTurn(p){if(!p.wp.includes('Visser')||!p.items.includes('Vishe
   if(p.human){const r=await ask('🎣 Hengelen',`Je Vishengel heeft bereik 5 blokken. Je mag 3x per ronde hengelen (niet steeds hetzelfde vakje). Nu binnen bereik: ${cand().length} vakje(s) met Lucky Hand, Blessing?, Grab Money of Random Spawn.`,['🎣 Hengelen','Nee']);if(r!==0)return}
   for(let n=0;n<3;n++){const c=cand();if(!c.length)break;const id=pick(c);p.fishAt.push(id);const t=spawns[id]?'Random Spawn':tileLabel(id);
     log(`🎣 Visser ${p.name} hengelt ${t} van vakje ${id} binnen`);floatTxt(p,'🎣 '+t,'#6ad7ff');const o=p.pos;p.pos=id;try{await landEffect(p,true)}catch(e){}if(p.pos===id)p.pos=o;await sleep(200);updateCards()}}
+
+async function actionMenu(p){
+  for(let g=0;g<12&&!p.out&&!over;g++){
+    const rows=zoneRows(p),canUp=rows.length>0&&rows.some(r=>r.lv<r.mx&&p.money>=upCost(p,r.lv));
+    const gi=p.items.indexOf('Granaat 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotR!==round;
+    const abs=[...new Set(p.items.filter(i=>ABUSE[i]&&!ABUSE[i].passive))];
+    const veh=[...new Set(p.items.filter(i=>i==='Car'||i==='Brandweerauto'))];const heli=p.wp.includes('Piloot')&&p.heliR!==round&&p.pos>=1&&p.pos<=164&&p.money>=2000;
+    const opts=[{l:'⬆️ Upgraden'+(canUp?'':' (niets te upgraden)'),dis:!canUp},{l:'🔫 Wapens gebruiken'+(canShoot?'':' (geen wapen/kogels of al geschoten)'),dis:!canShoot},{l:'🧙 Abilities gebruiken'+(abs.length?'':' (geen)'),dis:!abs.length},{l:'🚗 Voertuigen gebruiken'+((veh.length||heli)?'':' (geen)'),dis:!(veh.length||heli)},{l:'✅ Klaar, beurt afronden'}];
+    const i=await menu('🎯 Wat doe je nu?',`Je staat op vakje ${p.pos}. Je hebt ${eur(p.money)}. Kies een actie (of rond af).`,opts);
+    if(i<0||i===4)return;
+    if(i===0)await upgradeFlow(p);
+    else if(i===1)await shootMenu(p);
+    else if(i===2){const k=await ask('🧙 Ability',abs.map(x=>x).join(', '),[...abs,'Annuleren']);if(k>=0&&k<abs.length)await useAbility(p,abs[k])}
+    else if(i===3){const ch=[...veh.map(v=>({n:v})),...(heli?[{n:'🚁 Helikopter (Piloot)',h:1}]:[])];const k=await ask('🚗 Voertuig','Kies een voertuig.',[...ch.map(c=>c.n),'Annuleren']);if(k>=0&&k<ch.length){if(ch[k].h)await heliTurn(p);else{const ix=p.items.indexOf(ch[k].n);if(ix>=0){const cu=canUse;canUse=true;try{await useItem(p,ix)}finally{canUse=cu}}}}}
+    updateCards()}
+}
 async function playTurn(p){
   if(p.out)return;
   if(p.wp.includes('Verkeersregelaar')&&p.pos>=1&&p.pos<=160){const cid=p.pos+1+rnd(5);Object.keys(cones).forEach(k=>{if(cones[k].o===P.indexOf(p))delete cones[k]});cones[cid]={o:P.indexOf(p),r:round};log(`🔶 ${p.name} (Verkeersregelaar) zet een pion op vakje ${cid}`)}
@@ -1939,6 +1955,7 @@ async function playTurn(p){
     else if(round===0&&n<1){p.extra=true;log('0️⃣ Ronde 0: je mag twee keer achter elkaar gooien')}
     if(p.tsExtra){p.tsExtra=false;p.extra=true}
     n++;
+    if(p.human&&!p.out&&p.sp===undefined&&!over&&p.pos>=1)await actionMenu(p);
   }while(p.extra&&n<3&&!over)
 }
 function rkCmp(a,b){return rpTotal(b)-rpTotal(a)||score(b)-score(a)}
@@ -2144,7 +2161,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797854773';
+const BUILD='1797854876';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
