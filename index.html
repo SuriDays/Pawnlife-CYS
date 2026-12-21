@@ -1275,7 +1275,7 @@ async function applyOutcome2(p,text,cat,depth){const t=text.replace(/^#\d+\s*/,'
   return null}
 
 /* ===== dood / ziekenhuis / gevangenis / comeet / heist ===== */
-const GRAVE=[3000,5000,4000];let graveN=0,graveBank=0,GJ=false;
+const GRAVE=[3000,5000,4000];let graveN=0,graveBank=0,GJ=false,GRAVES=[];
 async function graveJudge(p,wat){
   /* Begraafplaats (Ricky's regels): grafsteen 1 €3K, 2 €5K, 3 €4K in vaste rotatie. Eerst geld, dan eigendom/zones/upgrades en pas daarna RP (voor 50%). */
   const ow=eigOwner['Begraafplaats'],owP=ow!==undefined?P[ow]:null;let due=GRAVE[graveN++%3];const stone=(graveN-1)%3+1;
@@ -1287,7 +1287,7 @@ async function graveJudge(p,wat){
     else if(!owP){graveBank+=pd;log(`🪦 ${p.name} betaalt grafsteen ${stone}: ${eur(pd)}; niemand heeft de Begraafplaats, het geld blijft daar liggen (${eur(graveBank)})`)}
     else{p.money+=pd;trackMoney(p);log(`🪦 ${p.name} is zelf eigenaar van de Begraafplaats en betaalt zichzelf`)}}
   else log(`🪦 ${p.name} staat op grafsteen ${stone} (${eur(due)}) maar heeft niets meer om te betalen`);
-  p.st.graves=(p.st.graves||0)+1;
+  p.st.graves=(p.st.graves||0)+1;GRAVES.push({n:p.name,c:p.color,a:p.animal,stone,due,paid:pd,sold,r:round,w:wat,to:owP?owP.name:null});
   let a=0;
   if(!sold){a=pay(p,null,p.money)}   /* niets verkocht: al het overige geld naar de Interne Bank */
   else if(p.money>0)log(`🪦 ${p.name} verkocht spullen voor de grafsteen en houdt ${eur(p.money)} over op Start`);
@@ -1917,6 +1917,28 @@ function careerTab(p,tab){const c=careerAll()[p.name];const all=careerAll();
   return''}
 function bestWD(g){const a=[0,0,0,0,0,0,0];g.forEach(x=>{if(x.place===1)a[x.wd]++});return a.indexOf(Math.max(...a))}
 function replaysHTML(){const R=replaysAll();return'<h3>🎞️ Herhalingen (laatste 5)</h3>'+(R.length?R.map((r,i)=>`<button class="btn" data-rp="${i}">▶ ${new Date(r.d).toLocaleString('nl-NL')} · ${r.mode} · ${r.names.length} spelers</button>`).join('<br>'):'<small>Nog geen herhalingen. Speel een potje uit.</small>')}
+
+/* ===== gebouwen aanklikken: data per gebouw (v116) ===== */
+function showBld(nm){
+  const b=BLD.find(x=>x[0]===nm);if(!b)return;const oi=eigOwner[nm],ow=oi!==undefined?P[oi]:null,pc=q=>`<b style="color:${q.color}">${q.name}</b>`;
+  const WK2={'Property Shop':'Makelaar','PotionLab':'Professor','RPS Shop':'RPS Worker','Ability Store':'Ability store worker','Black Smith':'Black Smith (werkpas)','Arbeidsmarkt':'Arbeidsmarkt eigenaar','Ziekenhuis':'Dokter','Arena':'Gladiator'};
+  const here=P.filter(q=>!q.out&&q.loc===nm).map(pc).join(', ')||'-';
+  let rows=`<tr><td>Eigenaar</td><td>${ow?pc(ow):'<i>niemand</i>'}</td></tr>`;
+  const wk=WK2[nm];if(wk){const w=P.filter(q=>!q.out&&q.wp.includes(wk));rows+=`<tr><td>Werkpas ${wk}</td><td>${w.map(pc).join(', ')||'<i>niemand</i>'}</td></tr>`}
+  rows+=`<tr><td>Nu binnen</td><td>${here}</td></tr>`;
+  let extra='';
+  if(nm==='Begraafplaats'){
+    const stones=GRAVE.map((v,i)=>`grafsteen ${i+1}: ${eur(v)}`).join(' · '),nxt=graveN%3;
+    rows+=`<tr><td>Grafstenen</td><td>${stones}<br><small>volgende: grafsteen ${nxt+1} (${eur(GRAVE[nxt]*(ow&&ow.wp.some(w=>['Maffiaboss','Koning','Prince','President','Burgemeester'].includes(w))?2:1))})</small></td></tr>`;
+    rows+=`<tr><td>Geld zonder eigenaar</td><td>${eur(graveBank)}</td></tr><tr><td>Begraven totaal</td><td>${GRAVES.length}</td></tr>`;
+    extra=GRAVES.length?`<h3>🪦 Wie erin ligt</h3><table class="tb">${[...GRAVES].reverse().slice(0,40).map(g=>`<tr><td>ronde ${g.r}</td><td><b style="color:${g.c}">${g.n}</b></td><td>grafsteen ${g.stone} (${eur(g.due)})</td><td>betaalde ${eur(g.paid)}${g.sold?' (spullen verkocht)':''}${g.to?' aan '+g.to:''}</td></tr>`).join('')}</table>`:'<p><i>Nog niemand begraven.</i></p>'}
+  else if(nm==='Ziekenhuis'){const pa=P.filter(q=>!q.out&&q.hosp>0);rows+=`<tr><td>Patiënten</td><td>${pa.map(q=>`${pc(q)} (${q.hosp})`).join(', ')||'<i>leeg</i>'}</td></tr>`;rows+=`<tr><td>Ziekenhuis-bezoeken</td><td>${P.reduce((a,q)=>a+(q.st.hosp||0),0)}</td></tr>`}
+  else if(nm==='Black Smith'){const rs=DATA.prijzen.filter(r=>r[0]==='Black Smith');extra=`<h3>⚒️ Prijzen</h3><p>${rs.map(r=>`${r[1]} ${eur(r[2])}`).join(' · ')}</p>`}
+  else if(nm==='Arena'){rows+=`<tr><td>Regel</td><td>Gevecht tot de dood, inleg tot €20K</td></tr>`}
+  else{const rs=(DATA.prijzen||[]).filter(r=>r[0]===(nm==='RPS Shop'?'RangPointShop':nm));if(rs.length)extra=`<h3>🏷️ Aanbod</h3><p>${rs.slice(0,30).map(r=>`${r[1]} ${eur(r[2])}`).join(' · ')}</p>`}
+  const inc=ow?ow.st.eigInc:0;if(ow)rows+=`<tr><td>Inkomsten eigenaar (totaal)</td><td>${eur(inc)}</td></tr>`;
+  modal(`<h2>${b[4]} ${nm}</h2><div style="max-height:60vh;overflow:auto"><table class="tb">${rows}</table>${extra}</div><button class="btn" onclick="hide()">Sluiten</button>`)}
+function bldAt(mx,my){let best=null,bd=1e9;BLD.forEach(b=>{const sx=(isoX(b[1]+1,b[2]+1)-cam.x+W/2)*S,sy=(isoY(b[1]+1,b[2]+1)-cam.y+H/2)*S-20*S,d=Math.hypot(mx-sx,my-sy);if(d<bd&&d<60*S){bd=d;best=b[0]}});return best}
 function tileInfoAt(mx,my){const pickMode=!!TILEPICK;let best=-1,bd=1e9;path.forEach((c,id)=>{if(!c)return;const sx=(isoX(c[0],c[1])-cam.x+W/2)*S,sy=(isoY(c[0],c[1])-cam.y+H/2)*S;const d=Math.hypot(mx-sx,my-sy);if(d<bd){bd=d;best=id}});if(best<0||bd>40*S)return;if(pickMode){const f=TILEPICK;TILEPICK=null;f(best);return}const id=best,T=tileOf(id),n=T.d,pi=i=>i!==undefined&&P[i]?`<b style="color:${P[i].color}">${P[i].name}</b>`:'<i>niemand</i>';
   const who=P.filter(q=>!q.out&&q.pos===id).map(q=>q.name).join(', ')||'-';let rows=`<tr><td>Type</td><td>${tileLabel(id)}</td></tr><tr><td>Vakje</td><td>${id}</td></tr><tr><td>Staat hier</td><td>${who}</td></tr><tr><td>Bezocht</td><td>${tv[id]||0}x</td></tr>`;
   if(T.t==='zone'){const o=zoneOwner[id],lv=zoneLvl[id]||0;rows+=`<tr><td>Eigenaar</td><td>${pi(o)}</td></tr><tr><td>Level</td><td>${lv}/${ZMAX(n)}${lv>ZMAX(n)?' (+vergunning)':''} ${lv>=ZMAX(n)?'🏨':'🏠'.repeat(Math.min(lv,4))}</td></tr><tr><td>Prijs</td><td>${eur(ZONEPRICE(n))}</td></tr><tr><td>Huur</td><td>${eur(zRent(n,o,lv))}</td></tr>`}
@@ -1927,7 +1949,7 @@ function tileInfoAt(mx,my){const pickMode=!!TILEPICK;let best=-1,bd=1e9;path.for
   modal(`<h2>📍 Vakje ${id}</h2><table style="font-size:20px;margin:6px 0">${rows}</table><small>Situatie klaarzetten (voor foto's/illustraties):</small><br>${set}<br><button class="btn" onclick="hide()">Sluiten</button>`)}
 let resumeCur=0;const SAVEKEY='pl_save_v1';
 let GID=0;
-function saveGame(){if(over||!started)return;if(!GID)GID=Date.now();try{const o={v:2,gid:GID,starTile,graveN,graveBank,genLvl,startDag,t:Date.now(),MODE,cur,round,MAXR,START$,jackpot,cones,works,planOwner,opened,mines,traps,zoneLvl,spaceBank,eigOwner,zoneOwner,genOwner,genStock,genLvl,avatarOwner,BOSSLOG,intBank,extBank,spawns,golems,golemWait,rot,tv,CITY,TIMER,NDICE,REC,LOGALL,weer:WEERS.indexOf(weer),focus:P.indexOf(focus),P,logs};
+function saveGame(){if(over||!started)return;if(!GID)GID=Date.now();try{const o={v:2,gid:GID,starTile,graveN,graveBank,GRAVES,genLvl,startDag,t:Date.now(),MODE,cur,round,MAXR,START$,jackpot,cones,works,planOwner,opened,mines,traps,zoneLvl,spaceBank,eigOwner,zoneOwner,genOwner,genStock,genLvl,avatarOwner,BOSSLOG,intBank,extBank,spawns,golems,golemWait,rot,tv,CITY,TIMER,NDICE,REC,LOGALL,weer:WEERS.indexOf(weer),focus:P.indexOf(focus),P,logs};
   let js;try{js=JSON.stringify(o)}catch(e){return}
   const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
   if(!put(SAVEKEY,js)){const o2=Object.assign({},o,{REC:[],LOGALL:(o.LOGALL||[]).slice(-200),logs:(o.logs||[]).slice(-60)});js=JSON.stringify(o2);if(!put(SAVEKEY,js)){try{localStorage.removeItem('pl_save_prev')}catch(e){}put(SAVEKEY,js)}}
@@ -1935,7 +1957,7 @@ function saveGame(){if(over||!started)return;if(!GID)GID=Date.now();try{const o=
     if(put('pl_slot_'+GID,js))localStorage.setItem('pl_slots',JSON.stringify(sl))}catch(e){}}catch(e){}}
 function dropSlot(){try{if(GID){localStorage.removeItem('pl_slot_'+GID);const sl=JSON.parse(localStorage.getItem('pl_slots')||'[]').filter(x=>x.gid!==GID);localStorage.setItem('pl_slots',JSON.stringify(sl))}}catch(e){}}
 function saveInfo(){try{const o=JSON.parse(localStorage.getItem(SAVEKEY)||'null');return o&&o.P&&o.P.length?o:null}catch(e){return null}}
-function loadGame(sv){const o=(sv&&sv.P)?sv:saveInfo();if(!o)return false;try{GID=o.gid||Date.now();starTile=-1;graveN=o.graveN||0;graveBank=o.graveBank||0;BOSSLOG=o.BOSSLOG||[];startDag=o.startDag||0;NDICE=o.NDICE||2;buildDice();MODE=o.MODE;round=o.round;MAXR=o.MAXR;START$=o.START$;jackpot=o.jackpot;cones=o.cones||{};works=o.works||null;planOwner=o.planOwner||{};opened=o.opened;mines=o.mines||{};traps=o.traps||{};zoneLvl=o.zoneLvl||{};spaceBank=o.spaceBank;eigOwner=o.eigOwner||{};zoneOwner=o.zoneOwner||{};genOwner=o.genOwner||{};for(const k in genLvl)delete genLvl[k];Object.assign(genLvl,o.genLvl||{});genStock=o.genStock||{};avatarOwner=o.avatarOwner||{};intBank=o.intBank;extBank=o.extBank;spawns=o.spawns||{};golems=o.golems||[];golemWait=o.golemWait||0;rot=o.rot||0;tv=o.tv||{};TIMER=o.TIMER||0;CITY=o.CITY||null;REC=o.REC||[];LOGALL=o.LOGALL||[];weer=WEERS[o.weer]||WEERS[0];P=o.P;P.forEach(p=>{p.moving=false;if(p.d)p.d.hop=0;if(!p.wp)p.wp=[];if(!p.weapons)p.weapons=[];if(!p.items)p.items=[];if(!p.rpi)p.rpi={}});focus=P[o.focus]||P[0];resumeCur=Math.min(o.cur||0,P.length);(o.logs||[]).forEach(x=>logs.push(x));$('#logbox').innerHTML=logs.map(x=>`<div>${x}</div>`).join('');ac();MUS.next=0;$('#setup').style.display='none';started=true;over=false;const f=focus;cam.x=isoX(f.d.x,f.d.y);cam.y=isoY(f.d.x,f.d.y);if(!starTile)moveStar();log('▶️ Game hervat: ronde '+round);updateCards();gameLoop();return true}catch(e){console.error(e);try{localStorage.setItem('pl_save_broken',JSON.stringify(o))}catch(_){}alert('Opgeslagen game kon niet geladen worden ('+(e&&e.message||e)+'). Je save is bewaard; start een nieuwe game of probeer een andere save onder 📂 GAMES.');return false}}
+function loadGame(sv){const o=(sv&&sv.P)?sv:saveInfo();if(!o)return false;try{GID=o.gid||Date.now();starTile=-1;graveN=o.graveN||0;graveBank=o.graveBank||0;GRAVES=o.GRAVES||[];BOSSLOG=o.BOSSLOG||[];startDag=o.startDag||0;NDICE=o.NDICE||2;buildDice();MODE=o.MODE;round=o.round;MAXR=o.MAXR;START$=o.START$;jackpot=o.jackpot;cones=o.cones||{};works=o.works||null;planOwner=o.planOwner||{};opened=o.opened;mines=o.mines||{};traps=o.traps||{};zoneLvl=o.zoneLvl||{};spaceBank=o.spaceBank;eigOwner=o.eigOwner||{};zoneOwner=o.zoneOwner||{};genOwner=o.genOwner||{};for(const k in genLvl)delete genLvl[k];Object.assign(genLvl,o.genLvl||{});genStock=o.genStock||{};avatarOwner=o.avatarOwner||{};intBank=o.intBank;extBank=o.extBank;spawns=o.spawns||{};golems=o.golems||[];golemWait=o.golemWait||0;rot=o.rot||0;tv=o.tv||{};TIMER=o.TIMER||0;CITY=o.CITY||null;REC=o.REC||[];LOGALL=o.LOGALL||[];weer=WEERS[o.weer]||WEERS[0];P=o.P;P.forEach(p=>{p.moving=false;if(p.d)p.d.hop=0;if(!p.wp)p.wp=[];if(!p.weapons)p.weapons=[];if(!p.items)p.items=[];if(!p.rpi)p.rpi={}});focus=P[o.focus]||P[0];resumeCur=Math.min(o.cur||0,P.length);(o.logs||[]).forEach(x=>logs.push(x));$('#logbox').innerHTML=logs.map(x=>`<div>${x}</div>`).join('');ac();MUS.next=0;$('#setup').style.display='none';started=true;over=false;const f=focus;cam.x=isoX(f.d.x,f.d.y);cam.y=isoY(f.d.x,f.d.y);if(!starTile)moveStar();log('▶️ Game hervat: ronde '+round);updateCards();gameLoop();return true}catch(e){console.error(e);try{localStorage.setItem('pl_save_broken',JSON.stringify(o))}catch(_){}alert('Opgeslagen game kon niet geladen worden ('+(e&&e.message||e)+'). Je save is bewaard; start een nieuwe game of probeer een andere save onder 📂 GAMES.');return false}}
 function resBtn(){const o=saveInfo(),b=$('#resB');if(o){b.style.display='';b.textContent=`▶️ HERVAT GAME (ronde ${o.round}/${o.MAXR}, ${o.P.length} spelers)`}else b.style.display='none'}
 async function gameLoop(){
   while(true){
@@ -1991,7 +2013,7 @@ function startGame(){saveSetup();
   P.forEach(q=>{if(!q.human)q.g=newGenes()});TIMER=+$('#timer').value;REC=[];LOGALL=[];tv={};NDICE=+$('#ndice').value||2;buildDice();
   if(P.length<2){alert('Kies minstens 2 spelers.');return}
   ac();MUS.next=0;BOSSLOG=[];MODE=$('#modus').value;MAXR=+$('#rondes').value;startDag=rnd(7);setTimeout(()=>{try{log('🎡 Start-dag wiel: de game begint op <b>'+WD[startDag]+'</b>');showBanner('📅 '+WD[startDag].toUpperCase(),'#6ad7ff')}catch(e){}},400);if(MODE==='team'){{const ch=P.map(p=>{try{return+$('#tm'+p.si).value||0}catch(e){return 0}}),cnt=[0,0,0,0,0];ch.forEach(c=>{if(c)cnt[c]++});const manual=ch.some(c=>c);P.forEach((p,i)=>{if(ch[i])p.team=ch[i]-1});if(manual){P.forEach((p,i)=>{if(!ch[i]){let t=1;while(t<4&&cnt[t]>=5)t++;p.team=t-1;cnt[t]++}})}else P.forEach((p,i)=>p.team=Math.floor(i/5))}log('👥 Teammode (voorstel): vaste teams van 5 (je kunt per speler een team kiezen, anders automatisch in volgorde van de lijst). Teamgenoten vechten niet tegen elkaar. Het team met de meeste totale punten wint.')}else if(MODE!=='std')log(MODE==='solo'?'🗡️ Solo mode: alleen avatars en de Kickbokser starten met Guard Points, Sneak Attack: wie op andermans vakje landt valt aan.':'☠️ Survival Mode: Solo met 1 leven. Eén dood = uit het spel, laatste overlevende wint.');START$=+$('#startgeld').value;P.forEach(p=>{p.money=START$;trackMoney(p)});$('#setup').style.display='none';started=true;
-  GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];graveN=0;graveBank=0;GID=Date.now();round=0;opened=false;moveStar();
+  GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];graveN=0;graveBank=0;GRAVES=[];GID=Date.now();round=0;opened=false;moveStar();
   cam.x=isoX(path[0][0],path[0][1]);cam.y=isoY(path[0][0],path[0][1]);focus=P[0];beep(440,.1);
   log('Welkom! Start ligt buiten het veld: je eerste stap is vakje 1.');log('Tip: Teleport spots brengen je naar Haven-stad (winkels). Bij Brug-begin kun je met het schip naar generators.');updateCards();gameLoop()}
 $('#startBtn').onclick=startGame;$('#resB').onclick=loadGame;resBtn();
@@ -2016,7 +2038,7 @@ document.addEventListener('keydown',e=>{if(e.key==='q'||e.key==='Q')setRot(rot-1
  cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptrs.size>=2){const v=[...ptrs.values()],d=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);const ang=Math.atan2(v[1][1]-v[0][1],v[1][0]-v[0][0]);if(pa!==null){let da=ang-pa;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;racc+=da;if(Math.abs(racc)>.5){setRot(rot+(racc>0?-1:1));racc=0;pd=d;pa=ang;return}}pa=ang;if(pd>0&&d>0&&Math.abs(d/pd-1)<.25){S=Math.max(.25,Math.min(2.6,S*d/pd));resize()}pd=d;return}
   if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;if(window.__dragRot&&window.__dragRot()){dr.m=true;return}if(!dr.m&&Math.hypot(dx,dy)<5)return;dr.m=true;cam.x-=dx/S;cam.y-=dy/S;dr.x=e.clientX;dr.y=e.clientY;camFree=true;$('#folB').style.display='';cv.style.cursor='grabbing'});
- const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){pd=0;pa=null;racc=0}const moved=dr&&dr.m;const had=!!dr;dr=null;cv.style.cursor='';if(e.type!=='pointerup'||moved||!had||!started)return;let best=-1,bd=1e9;P.forEach((p,i)=>{if(p.out)return;const sx=(isoX(p.d.x,p.d.y)-cam.x+W/2)*S,sy=(isoY(p.d.x,p.d.y)-cam.y+H/2)*S;const dx=Math.abs(e.clientX-sx),dy=e.clientY-sy;if(dx<30*S&&dy>-80*S&&dy<20*S){const d=dx+Math.abs(dy+30*S);if(d<bd){bd=d;best=i}}});if(best>=0)openProfile(best);else tileInfoAt(e.clientX,e.clientY)};
+ const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){pd=0;pa=null;racc=0}const moved=dr&&dr.m;const had=!!dr;dr=null;cv.style.cursor='';if(e.type!=='pointerup'||moved||!had||!started)return;let best=-1,bd=1e9;P.forEach((p,i)=>{if(p.out)return;const sx=(isoX(p.d.x,p.d.y)-cam.x+W/2)*S,sy=(isoY(p.d.x,p.d.y)-cam.y+H/2)*S;const dx=Math.abs(e.clientX-sx),dy=e.clientY-sy;if(dx<30*S&&dy>-80*S&&dy<20*S){const d=dx+Math.abs(dy+30*S);if(d<bd){bd=d;best=i}}});if(best>=0)openProfile(best);else{const bn=TILEPICK?null:bldAt(e.clientX,e.clientY);if(bn)showBld(bn);else tileInfoAt(e.clientX,e.clientY)}};
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
 let mapSz=0;$('#mapT').onclick=()=>{mapSz=(mapSz+1)%3;const m=$('#mini');m.style.display=mapSz===2?'none':'block';m.style.width=mapSz===1?'110px':'';m.style.height=mapSz===1?'110px':'';$('#mapT').textContent=['🗺️ KAART ▾','🗺️ KAART ◂','🗺️ KAART ▸'][mapSz]};document.addEventListener('keydown',e=>{if(e.key==='m'||e.key==='M')$('#mapT').click()});$('#mus').onclick=()=>{MUS.on=!MUS.on;$('#mus').style.opacity=MUS.on?1:.4;if(MUS.on)ac()};$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'🔇':'🔊'};
 addEventListener('wheel',e=>{if(!started)return;S=Math.max(.25,Math.min(2.6,S*(e.deltaY<0?1.1:1/1.1)));resize()},{passive:true});
@@ -2030,7 +2052,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797851849';
+const BUILD='1797851987';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
