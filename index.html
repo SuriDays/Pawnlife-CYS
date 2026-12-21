@@ -1422,6 +1422,19 @@ async function toHospital(p){if(cityOn('peace')||round===0){return}if(p.hosp>0){
   try{await jump(p,179,800)}catch(e){}
   floatTxt(p,fee?'🏥 kamer '+eur(fee):'🏥 eigenaarskamer','#fff');log(`🏥 ${p.name} ligt in het Ziekenhuis (${bed===8?'eigenaarskamer, gratis':'kamer '+eur(fee)+' betaald'}), ❌ 2 beurten, loopt daarna via vakje 179 de Brug op`)}
 let JAILLOG=[];
+async function hogerBeroep(p){
+  // Regels Ricky: tarief = 1K per jaar (ronde) vonnis (max 6), naar Advocaat; Rechter +3K; max 2x; zonder geld kan het niet. Slagingskans (2 dobbelstenen >= 8, daarna >= 9) komt uit het eerdere Trial-voorstel = voorstel.
+  const adv=P.find(q=>!q.out&&q!==p&&q.wp.includes('Advocaat')),rch=P.find(q=>!q.out&&q!==p&&q.wp.includes('Rechter'));
+  for(let n=0;n<2&&p.jail>0;n++){
+    const tar=1000*Math.min(6,p.jail);if(p.money<tar||p.money<=0)return;
+    let go;if(p.human){go=(await ask('⚖️ Hoger beroep',`Je zit nog <b>${p.jail}</b> beurt(en) vast. Hoger beroep kost <b>${eur(tar)}</b> (naar de Advocaat). Je gooit 2 dobbelstenen: ${n?9:8} of meer = vrij. <small>(slagingskans = voorstel; poging ${n+1}/2)</small>`,['⚖️ Hoger beroep','Nee, uitzitten']))===0}
+    else go=n===0?(p.money>=tar+3000&&p.jail>=3&&Math.random()<.6):(p.money>=tar+3000&&Math.random()<.3);
+    if(!go)return;
+    pay(p,adv||null,tar);if(adv)adv.st.eigInc+=tar;if(rch){gain(rch,3000)}
+    const d1=1+Math.floor(Math.random()*6),d2=1+Math.floor(Math.random()*6),need=n?9:8;
+    if(d1+d2>=need){p.jail=0;p.skip=0;floatTxt(p,`⚖️ ${d1}+${d2}: VRIJ!`,'#7CFC00');log(`⚖️ ${p.name} wint hoger beroep (${d1}+${d2}≥${need}), betaalt ${eur(tar)}${adv?' aan Advocaat '+adv.name:''}`);updateCards();return}
+    floatTxt(p,`⚖️ ${d1}+${d2}: afgewezen`,'#ff6b6b');log(`⚖️ ${p.name} verliest hoger beroep (${d1}+${d2}<${need}), betaalt ${eur(tar)}`)}
+}
 async function toJail(p){try{JAILLOG.push({n:p.name,c:p.color,r:round,who:null})}catch(e){}if(p.items.includes('Vrijkaart Gevangenis')){p.items.splice(p.items.indexOf('Vrijkaart Gevangenis'),1);log(`🎫 ${p.name} gebruikt vrijkaart`);return}{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],4000);P[jo].st.eigInc+=4000;log(`⛓️ ${P[jo].name} (eigenaar Gevangenis) krijgt €4K van de Externe Bank`)}}await jump(p,138,700);p.jail=2;p.skip=1;sBad();floatTxt(p,'⛓️ Gevangenis','#ccc');log(`⛓️ ${p.name} zit in de Gevangenis (2 beurten, of borg €2K)`);P.forEach(q=>{if(q!==p)['FBI','Rechter','Politieman','Beveiliging','Advocaat'].forEach(w=>{if(q.wp.includes(w)){const a=({FBI:4000,Rechter:3000,Politieman:1000,Beveiliging:1000,Advocaat:2000})[w];gain(q,a);q.st.eigInc+=a;log(`💼 ${w} ${q.name}: +${eur(a)} (${p.name} in de gevangenis)`)}})})}
 async function comeet(p){const ri=p.items.indexOf('Reverse Playcard');if(ri>=0){p.items.splice(ri,1);floatTxt(p,'Reverse Playcard!','#fff3a0');log(`🔄 ${p.name} ontwijkt Comeet met Reverse Playcard`);return}
   floatTxt(p,'☄️ COMEET','#ff8a3a');try{fxAt(p,'meteor')}catch(e){}await sleep(900);sBad();log(`☄️ ${p.name} raakt de Comeet: alles kwijt behalve RP`);await die(p,'Comeet')}
@@ -2017,6 +2030,7 @@ async function playTurn(p){
   await sellIdle();if(p.out)return;
   if(p.wp.includes('Verkeersregelaar')&&p.pos>=1&&p.pos<=160){const cid=p.pos+1+rnd(5);Object.keys(cones).forEach(k=>{if(cones[k].o===P.indexOf(p))delete cones[k]});cones[cid]={o:P.indexOf(p),r:round};log(`🔶 ${p.name} (Verkeersregelaar) zet een pion op vakje ${cid}`)}
   focus=p;updateCards();try{showBanner(p.name.toUpperCase()+' ▶',p.color);fxAt(p,'zone')}catch(e){}
+  if(p.jail>0)await hogerBeroep(p);
   if(p.jail>0){{const jo=eigOwner['Gevangenis']!==undefined?eigOwner['Gevangenis']:eigOwner['Politiebureau'];if(jo!==undefined&&P[jo]&&P[jo]!==p){gain(P[jo],2000);P[jo].st.eigInc+=2000}}p.jail--;if(p.money>=2000&&p.jail===1&&!p.human){pay(p,null,2000);p.jail=0;p.skip=0;log(`⛓️ ${p.name} betaalt borg`)}}
   if(p.skip>0){p.skip--;if(p.skip<=0){if(p.bed){log(`🚪 ${p.name} loopt het Ziekenhuis uit (vakje 179): kamer vrij, de rest schuift door`);bedFree(p)}p.grave=false}say(`💤 ${p.name} slaat een beurt over`);log(`💤 ${p.name} slaat een beurt over`);await sleep(1000);if(p.hosp>0&&p.skip<=0)p.hosp--;return}
   if(p.shield>0)p.shield--;if(p.hosp>0&&Math.random()<.34)p.hosp--;
@@ -2241,7 +2255,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797862878';
+const BUILD='1797862989';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
