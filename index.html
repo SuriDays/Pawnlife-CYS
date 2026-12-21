@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797884561';
+const BUILD='1797884582';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2616,6 +2616,8 @@ function isBase(p,id){const T=tileOf(id),pi=P.indexOf(p);if(!T)return false;if(T
 {const _thi=toHospital;toHospital=async function(p){if(MODE==='inf')return die(p,'Gevecht');return _thi.apply(this,arguments)}}
 {const _pti=playTurn;playTurn=async function(p){if(MODE==='inf'&&!window.INFSEED){window.INFSEED=1;P.slice().sort(()=>Math.random()-.5).slice(0,2).forEach(q=>{q.inf=true;log(`🧟 ${q.name} begint besmet (golem-start)`)})}return _pti.apply(this,arguments)}}
 {const _rk3=rkCmp;rkCmp=function(a,b){if(typeof MODE!=='undefined'&&MODE==='inf'){return (!!a.inf-!!b.inf)||rpTotal(b)-rpTotal(a)}return _rk3.apply(this,arguments)}}
+
+{const _fi=finish;finish=async function(){if(MODE==='inf'){const sv=P.filter(q=>!q.inf&&!q.out).length,ik=P.filter(q=>q.inf&&!q.out).length;P.filter(q=>!q.inf&&!q.out).forEach(q=>{q.st.surv=(q.st.surv||0)+10000});const w=sv>ik?'🛡️ De SURVIVORS winnen':'🧟 De BESMETTEN winnen';log(`${w} (${sv} gezond tegen ${ik} besmet). Elke survivor krijgt 10.000 AP survive-bonus (voorstel: apart bijgehouden)`);try{showBanner(w)}catch(e){}}return _fi.apply(this,arguments)}}
 
 </script>
 <script src="peer.js"></script>
