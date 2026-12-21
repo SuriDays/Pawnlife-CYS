@@ -91,6 +91,26 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 @keyframes ttl{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-6px) rotate(.6deg)}}
 @media (max-height:520px) and (min-aspect-ratio:1/1){#bottom{left:calc(240px + (100vw - 240px)/2);max-width:calc(100vw - 250px)}}
 @media (max-height:520px){#info{font-size:13px;padding:4px 8px;line-height:1.05}.card .st{font-size:12px}}
+
+/* ===== strijdveld / Smash-look (v120) ===== */
+#vig{position:fixed;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 0 140px 20px rgba(10,0,20,.62),inset 0 -90px 120px -30px rgba(160,20,60,.35);background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 14px)}
+.card.dk{transform:skewX(-5deg);border:3px solid #000;border-left:9px solid var(--pc,#fff);background:linear-gradient(100deg,rgba(8,8,20,.94),rgba(48,10,16,.9));box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,255,255,.12)}
+.card.dk>*{transform:skewX(5deg)}
+.card.dk .st.big{font-size:1.28em;font-weight:bold;text-shadow:2px 2px 0 #000,0 0 8px var(--pc,#fff)}
+.card.dk .nm{text-shadow:2px 2px 0 #000;letter-spacing:.5px}
+.card.dk .av{box-shadow:0 0 10px var(--pc,#fff),inset 0 0 0 2px #000}
+.card.act{transform:skewX(-5deg) scale(1.05);border-color:#000;border-left-color:var(--gold);animation:actPulse 1.1s ease-in-out infinite;background:linear-gradient(100deg,rgba(60,48,6,.95),rgba(90,20,10,.92))}
+@keyframes actPulse{50%{box-shadow:0 0 22px var(--gold),inset 0 0 0 2px var(--gold)}}
+#vs{position:fixed;inset:0;z-index:60;display:none;pointer-events:none;overflow:hidden}
+#vs .l,#vs .r{position:absolute;top:0;bottom:0;width:62%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;text-shadow:4px 4px 0 #000;text-align:center;padding:0 4%}
+#vs .l{left:-4%;clip-path:polygon(0 0,100% 0,70% 100%,0 100%);animation:vsL .45s cubic-bezier(.2,1.4,.4,1) both}
+#vs .r{right:-4%;clip-path:polygon(30% 0,100% 0,100% 100%,0 100%);animation:vsR .45s cubic-bezier(.2,1.4,.4,1) both}
+#vs .em{font-size:84px;filter:drop-shadow(4px 6px 0 #000)}#vs .n{font-size:18px;margin-top:14px;color:#fff}#vs .g{font-size:11px;margin-top:8px;color:#ffe9a0}
+#vs .x{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);font-family:'Press Start 2P',monospace;font-size:64px;color:#ffd23f;-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #c0392b;animation:vsX .5s .25s cubic-bezier(.2,1.8,.4,1) both;z-index:3}
+@keyframes vsL{from{transform:translateX(-110%)}}@keyframes vsR{from{transform:translateX(110%)}}@keyframes vsX{from{transform:translate(-50%,-50%) rotate(-8deg) scale(5);opacity:0}}
+#ko{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-6deg);z-index:61;display:none;pointer-events:none;font-family:'Press Start 2P',monospace;font-size:clamp(34px,11vw,92px);color:#fff;-webkit-text-stroke:4px #000;text-shadow:7px 7px 0 #d32f2f,0 0 30px #ff5252;white-space:nowrap}
+#ko.on{display:block;animation:koPop 1.1s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes koPop{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(4);opacity:0}25%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-50%) rotate(-6deg) scale(1.15);opacity:0}}
 </style>
 </head>
 <body>
@@ -110,7 +130,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 </div>
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
-<div id="over"><div id="modal" class="mc"></div></div>
+<div id="vig"></div><div id="vs"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
 <div id="setup"><div class="mc">
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Blokkenwereld 2: het echte bord, echte zones, generators, winkels en wielen uit je sheet.</small>
@@ -633,7 +653,8 @@ function drawFx(t){drawAmbient(t);
   rings=rings.filter(r=>t-r.t0<.9);rings.forEach(r=>{const a=(t-r.t0)/.9,cx=isoX(r.x,r.y)-cam.x+W/2,cy=isoY(r.x,r.y)-cam.y+H/2+TH/2;ctx.globalAlpha=1-a;ctx.strokeStyle=r.c;ctx.lineWidth=4*(1-a)+1;ctx.beginPath();ctx.ellipse(cx,cy,(10+a*70*r.big),(10+a*70*r.big)*TH/TW,0,0,6.3);ctx.stroke()});
   pillars=pillars.filter(q=>t-q.t0<1.4);pillars.forEach(q=>{const a=(t-q.t0)/1.4,cx=isoX(q.x,q.y)-cam.x+W/2,cy=isoY(q.x,q.y)-cam.y+H/2+TH/2,h=170*Math.min(1,a*4),g=ctx.createLinearGradient(0,cy-h,0,cy);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,q.c);ctx.globalAlpha=(1-a)*.85;ctx.fillStyle=g;ctx.fillRect(cx-14*(1-a*.6),cy-h,28*(1-a*.6),h)});
   rainM=rainM.filter(r=>t-r.t0<1.6);rainM.forEach(r=>{const a=t-r.t0;if(a<0)return;const cx=isoX(r.x,r.y)-cam.x+W/2,cy=isoY(r.x,r.y)-cam.y+H/2-260+a*300;ctx.globalAlpha=Math.max(0,1-a/1.6);ctx.font='20px sans-serif';ctx.textAlign='center';ctx.fillText(r.e,cx,cy)});ctx.globalAlpha=1;
-  if(banner){const a=t-banner.t0;if(a>2.2)banner=null;else{const k=a<.3?a/.3:a>1.7?(2.2-a)/.5:1;ctx.globalAlpha=Math.max(0,k);const fs=Math.max(12,Math.min(54,Math.floor((W-24)/Math.max(4,banner.s.length+1))));ctx.font='bold '+fs+'px "Press Start 2P",monospace';ctx.textAlign='center';ctx.lineWidth=Math.max(4,fs/7);ctx.strokeStyle='#000';const y=H*.3-(1-k)*30;ctx.strokeText(banner.s,W/2,y);ctx.fillStyle=banner.c;ctx.fillText(banner.s,W/2,y);ctx.globalAlpha=1}}
+  drawBattleFx(t);
+  if(banner){const a=t-banner.t0;if(a>2.2)banner=null;else{const k=a<.3?a/.3:a>1.7?(2.2-a)/.5:1;ctx.globalAlpha=Math.max(0,k);const fs=Math.max(12,Math.min(58,Math.floor((W-24)/Math.max(4,banner.s.length+1))));ctx.save();ctx.font='bold '+fs+'px "Press Start 2P",monospace';ctx.textAlign='center';ctx.lineWidth=Math.max(5,fs/6);ctx.strokeStyle='#000';ctx.lineJoin='round';const y=H*.3-(1-k)*30;const sl=a<.3?1+(1-a/.3)*1.6:1;ctx.translate(W/2,y);ctx.transform(sl,0,-.2,sl,0,0);ctx.shadowColor=banner.c;ctx.shadowBlur=18;ctx.strokeText(banner.s,0,0);ctx.shadowBlur=0;ctx.fillStyle='#000';ctx.fillText(banner.s,5,5);ctx.fillStyle=banner.c;ctx.fillText(banner.s,0,0);ctx.restore();ctx.globalAlpha=1}}
   /* weer-overlay */
   const w=weer?weer[0]:'',n=nightness();
   if(w.includes('Regen')||w.includes('Onweer')||w.includes('Storm')){ctx.strokeStyle='rgba(190,215,255,.45)';ctx.lineWidth=1.2;const k=w.includes('Storm')?260:w.includes('Onweer')?200:120;ctx.beginPath();for(let i=0;i<k;i++){const x=((i*97.3+t*(w.includes('Storm')?900:500))%(W+80))-40,y=((i*53.7+t*700)%(H+40))-20,l=w.includes('Storm')?20:12;ctx.moveTo(x,y);ctx.lineTo(x-(w.includes('Storm')?9:3),y+l)}ctx.stroke();ctx.fillStyle='rgba(20,30,60,.12)';ctx.fillRect(0,0,W,H);if(Math.random()<.04)sRain()}
@@ -651,6 +672,15 @@ function drawFx(t){drawAmbient(t);
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.38)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
 
 /* ===== render ===== */
+
+/* ===== sfeer van een strijdveld: vonken, gloed (v120) ===== */
+const EMB=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),v:.02+Math.random()*.06,s:1+Math.random()*2.6,p:Math.random()*6,c:['#ffb347','#ff7043','#ffe082','#ff5252'][Math.floor(Math.random()*4)]}));
+function drawBattleFx(t){try{if(!started)return;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);const w=innerWidth,h=innerHeight;
+  const g=ctx.createLinearGradient(0,h*.62,0,h);g.addColorStop(0,'rgba(255,60,40,0)');g.addColorStop(1,'rgba(200,30,60,.28)');ctx.fillStyle=g;ctx.fillRect(0,h*.62,w,h*.38);
+  ctx.globalCompositeOperation='lighter';
+  for(const e of EMB){e.y-=e.v*.016;e.x+=Math.sin(t*.8+e.p)*.0004;if(e.y<-.03){e.y=1.03;e.x=Math.random()}const a=.35+.35*Math.sin(t*3+e.p);ctx.globalAlpha=Math.max(0,a);ctx.fillStyle=e.c;ctx.beginPath();ctx.arc(e.x*w,e.y*h,e.s,0,7);ctx.fill()}
+  const ph=t*.35%1;for(let k=0;k<3;k++){const q=(ph+k/3)%1;ctx.globalAlpha=.05*(1-q);ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(w*(.1+q*.9)-60,0);ctx.lineTo(w*(.1+q*.9)+20,0);ctx.lineTo(w*(.1+q*.9)-w*.25+20,h);ctx.lineTo(w*(.1+q*.9)-w*.25-60,h);ctx.fill()}
+  ctx.restore()}catch(e){}}
 function render(ts){
   const t=ts/1000;gT=t;ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
   {if(FOLLOW&&P[cur]&&lastCur!==P[cur]){lastCur=P[cur];camFree=false;viewP=null;try{$('#folB').style.display='none'}catch(e){}}const ft=viewP||(FOLLOW&&P[cur]&&!P[cur].out?P[cur]:focus);if(ft&&!camFree&&(FOLLOW||viewP)){const tx=isoX(ft.d.x,ft.d.y),ty=isoY(ft.d.x,ft.d.y);cam.x+=(tx-cam.x)*.1;cam.y+=(ty-cam.y)*.1}}
@@ -860,7 +890,7 @@ function updateCards(){
     const flags=`${p.avatar?AVATARS[p.avatar][2]:''}${p.skip?' 💤':''}${p.grave?' 💀🪦✖️':''}${p.bed?' 🛏️':''}${p.shield?' ❌':''}${p.hosp?' 🏥':''}${p.jail?' ⛓️':''}${p.schuld>0?' 💸':''}`;
     const rk=[...P].sort((x,y)=>rkCmp(x,y)).indexOf(p)+1;const core=`<div class="st big"><b class="rk">#${rk}</b> ${P.length>1&&motm()===p?'⭐MVP ':''}<span title="Rating" style="color:#ffd23f">★${liveRating(p).toFixed(1)}</span> 💰${eur(p.money)} 💎${eur(rpTotal(p))}${p.stars?' ⭐'+p.stars:''}</div><div class="st">⚔️${p.kills} 💀${p.st.deaths} 🏥${p.st.hosp} · 🏠${nZ(p)} ⚡${nG(p)} 🏢${nE(p)} · 🎒${p.items.length} 🔫${p.weapons.length}${p.bp?' · BP'+p.bp:''}</div>${p.wp.length?'<div class="st wpl">'+wpChips(p)+'</div>':''}`;
     const lines=core+(on.length?'<div class="st">'+on.filter(x=>x[0]!=='geld'&&x[0]!=='rp').slice(0,compact?3:40).map(x=>`<span class="chip">${x[5]} ${x[3](p)}</span>`).join(' ')+'</div>':'');
-    return`<div class="card dk ${P[cur]===p?'act':''}" data-i="${i}" style="cursor:pointer;${viewP===p?'outline:3px solid #fff':''}" title="Tik voor profiel en stats"><div class="av" style="border-color:${p.color}">${a.e}</div><div><div class="nm" style="color:${p.color}">${p.name}${p.human?'':' 🤖'} ${flags} <span data-prof="${i}" class="pbtn" title="Profiel en stats">📊 STATS</span> <span data-follow="${i}" class="pbtn" title="Camera volgt deze speler">👁</span></div>${lines}</div></div>`}).join('');
+    return`<div class="card dk ${P[cur]===p?'act':''}" data-i="${i}" style="--pc:${p.color};cursor:pointer;${viewP===p?'outline:3px solid #fff':''}" title="Tik voor profiel en stats"><div class="av" style="border-color:${p.color}">${a.e}</div><div><div class="nm" style="color:${p.color}">${p.name}${p.human?'':' 🤖'} ${flags} <span data-prof="${i}" class="pbtn" title="Profiel en stats">📊 STATS</span> <span data-follow="${i}" class="pbtn" title="Camera volgt deze speler">👁</span></div>${lines}</div></div>`}).join('');
   $('#rondeTxt').textContent=Math.min(round,MAXR)+' / '+MAXR;{const dd=DDN();const sz=['Winter','Lente','Zomer','Herfst'][Math.floor((round-1)/3)%4];$('#dagTxt').innerHTML=(nightness()>.55?'🌙':'☀️')+' '+dagName()+' · '+dd+'<br>'+sz+' · '+weer[0]}
   $('#bankTxt').innerHTML=`Interne: ${eur(intBank)}<br>Externe: ${eur(extBank)}<br>Space Bank: ${eur(spaceBank)}`;
   const p=P[cur];if(p)renderHotbar(p);
@@ -1296,6 +1326,7 @@ async function graveJudge(p,wat){
   if(p.money<=0&&!Object.values(p.rpi).some(v=>v>0)){p.st.beginplek=(p.st.beginplek||0)+1;log(`🪑 ${p.name} heeft geen geld en geen RP meer: naar de Beginplek, met ❌ het veld in`)}
   return a}
 async function die(p,wat){
+  if(round!==0&&wat!=='Ninja'&&wat!=='Boss battle'){try{koFx('☠️ K.O.!')}catch(e){}}
   if(round===0){floatTxt(p,'Ronde 0: niemand kan dood','#fff');log(`0️⃣ Ronde 0: ${p.name} kan niet dood`);return}
   if(cityOn('peace')&&wat!=='Comeet'){log(`🕊️ Vredesronde: ${p.name} kan niet dood`);return}
   {const k=p.st.dt=p.st.dt||{};k[p.pos]=(k[p.pos]||0)+1}
@@ -1326,6 +1357,10 @@ async function heist(p){if(cityOn('kluis')){log('🔒 Gesloten Kluizen: geen hei
 /* ===== gevecht ===== */
 function weaponBonus(p,...a){return cityOn('wapen')?0:weaponBonus0(p,...a)}
 function weaponBonus0(p){let b=0;p.weapons.forEach(w=>{if(ammoOf(p,w)>0)b=Math.max(b,WEAP[w]||0)});if(p.items.includes('Granaat 💣'))b+=3;if((p.dieren||[]).includes('Luipaard'))b+=1;const AB={'Hulk':3,'Ninja':2,'Rambo':2,'Terminator':1,'Bomberman':1,'Zeus':1};p.items.forEach(i=>{if(AB[i])b+=AB[i]});return b}
+
+/* ===== VS-scherm en K.O. (v120) ===== */
+async function vsSplash(a,b){try{const v=$('#vs'),A=aniOf(a.animal),B=aniOf(b.animal);v.innerHTML=`<div class="l" style="background:linear-gradient(120deg,${a.color},#111)"><div class="em">${A.e}</div><div class="n">${a.name}</div><div class="g">${gpOf(a)} GP · +${weaponBonus(a)}</div></div><div class="r" style="background:linear-gradient(240deg,${b.color},#111)"><div class="em">${B.e}</div><div class="n">${b.name}</div><div class="g">${gpOf(b)} GP · +${weaponBonus(b)}</div></div><div class="x">VS</div>`;v.style.display='block';try{shake(14,.5);flashScr('255,255,255',.55);beep(110,.35,'sawtooth',.07,60)}catch(e){}await sleep(1250);v.style.display='none'}catch(e){try{$('#vs').style.display='none'}catch(_){}}}
+function koFx(txt='K.O.!'){try{const k=$('#ko');k.textContent=txt;k.classList.remove('on');void k.offsetWidth;k.classList.add('on');shake(18,.6);flashScr('255,255,255',.7);try{punchA=.08;punchT=gT}catch(e){}try{beep(70,.5,'sawtooth',.09,30)}catch(e){}setTimeout(()=>k.classList.remove('on'),1150)}catch(e){}}
 async function fight(a,b,why='gevecht'){
   {const zo=zoneOwner[a.pos];if(zo!==undefined&&a.pos===b.pos&&(P[zo]===a||P[zo]===b)&&(P[zo]!==a||P[zo]!==b)){log(`🏠 ${P[zo].name} staat veilig op eigen zone (vakje ${a.pos}): geen gevecht`);await sleep(300);return}}
   if(MODE==='team'&&a.team!==undefined&&a.team===b.team){log(`🤝 ${a.name} en ${b.name} zijn teamgenoten: geen gevecht`);await sleep(300);return}
@@ -1335,14 +1370,14 @@ async function fight(a,b,why='gevecht'){
   for(const q of [b,a]){const fi=q.items.indexOf('Flee');if(fi>=0){q.items.splice(fi,1);log(`🏃 ${q.name} gebruikt Flee en ontsnapt aan het gevecht`);floatTxt(q,'Flee!','#fff');await sleep(500);return}}
   a.st.attacked++;b.st.defended++;const gps={[P.indexOf(a)]:gpOf(a),[P.indexOf(b)]:gpOf(b)};
   modal(`<h2>⚔️ GEVECHT!</h2><p>${aniOf(a.animal).e} ${a.name} (${gpOf(a)} GP, wapen +${weaponBonus(a)}) tegen ${aniOf(b.animal).e} ${b.name} (${gpOf(b)} GP, wapen +${weaponBonus(b)})</p><p id="fr">🎲 ...</p>`);
-  sBad();fxAt(a,'clash');await sleep(900);let ra,rb,rounds=0;
+  await vsSplash(a,b);sBad();fxAt(a,'clash');await sleep(900);let ra,rb,rounds=0;
   while(true){ra=d6()+d6()+weaponBonus(a);rb=d6()+d6()+weaponBonus(b);$('#fr').innerHTML+=`<br>${a.name}: <b>${ra}</b> &nbsp; ${b.name}: <b>${rb}</b>`;await sleep(1000);
     if(ra===rb){$('#fr').innerHTML+=' (gelijk, opnieuw)';continue}
     const loser=ra<rb?a:b;const li=P.indexOf(loser);if(gps[li]>0){gps[li]--;$('#fr').innerHTML+=`<br>🛡️ ${loser.name} gebruikt een Guard Point en gooit opnieuw!`;await sleep(800);continue}break}
   const w=ra>rb?a:b,l=ra>rb?b:a;learnFight(w,l);if(l.bounty){const bb=+l.bounty||1;gain(w,1000*bb);log(`🎯 ${w.name} krijgt ${eur(1000*bb)} bounty voor ${l.name}`);l.bounty=0}const bw=bossOf(w)||(w.wp.includes('Dief')?'Dief':null),bl=bossOf(l),gw=gpOf(w),gl=gpOf(l);[a,b].forEach(useAmmo);[a,b].forEach(q=>['Granaat 💣'].forEach(it=>{const gi=q.items.indexOf(it);if(gi>=0)q.items.splice(gi,1)}));
   if(l.items.includes('Shield')||l.items.includes('Max Shield')){const s=l.items.includes('Max Shield')?'Max Shield':'Shield';l.items.splice(l.items.indexOf(s),1);$('#fr').innerHTML+=`<br>🛡️ ${l.name}'s ${s} vangt de aanval op!`;log(`🛡️ ${l.name} vangt aanval van ${w.name} op met ${s}`);await sleep(1500);hide();return}
   addKill(w);w.st.fw++;l.st.fl++;const killFx=[];if(w.wp.includes('Basketballer')){gain(w,500);killFx.push('Basketballer +€500')}if(w.wp.includes('Kickbokser')){gain(w,1000);killFx.push('Kickbokser +€1K')}if(w.wp.includes('Moordenaar')){gain(w,1000);killFx.push('Moordenaar +€1K')}if(w.wp.includes('Politieman')){gain(w,1000);killFx.push('Politieman +€1K')}if(w.wp.includes('Beveiliging')){gain(w,1000);killFx.push('Beveiliging +€1K')}if(w.wp.includes('FBI')){gain(w,4000);killFx.push('FBI +€4K')}if(DDN()==='Nacht'){gain(w,5000);killFx.push('Nacht-bonus +€5K')}if(w.items.includes('GodOfDestruction')&&l.items.length){const it=l.items.shift();if(giveItem(w,it))killFx.push('steelt '+it)}if(w.items.includes('Grimm Reaper')){gain(w,1000);killFx.push('+€1K (Grimm Reaper)')}if(w.items.includes('Killer Ghost')){const ks=Object.keys(l.rpi).filter(k=>l.rpi[k]>0);if(ks.length){const k=pick(ks);l.rpi[k]--;addRP(w,k);killFx.push('steelt RP-item '+k)}}if(w.items.includes('Ninja')){killFx.push('Ninja: tegenstander is direct dood');l.ninjaKill=true}if(killFx.length)log(`🥷 ${w.name}: ${killFx.join(', ')}`);if(w===b)w.st.defW++;w.st.h2h[l.name]=(w.st.h2h[l.name]||[0,0]);w.st.h2h[l.name][0]++;l.st.h2h[w.name]=(l.st.h2h[w.name]||[0,0]);l.st.h2h[w.name][1]++;l.st.streak=0;if(round>=5)w.bp+=w.avatar?2:1;l.noLiq=true;let got=bw?pay(l,w,l.money):pay(l,w,2000);l.noLiq=false;if(bw){w.st.bossW=(w.st.bossW||0)+1;l.st.bossL=(l.st.bossL||0)+1;BOSSLOG.push({r:round,w:w.name,wa:bw,wg:gw,l:l.name,la:bl,lg:gl,m:got});$('#fr').innerHTML+=`<br>👑 <b>BOSS BATTLE!</b> ${bw} (${gw} GP) tegen ${bl?bl+' ('+gl+' GP)':'blote vuisten'}`;try{fxAt(w,'lightning')}catch(e){}floatTxt(w,'👑 BOSS BATTLE','#ffd23f');log(`👑 BOSS BATTLE: ${w.name} (${bw}, ${gw} GP) wint van ${l.name} (${bl||'blote vuisten'}, ${gl} GP) en pakt al het geld: ${eur(got)}`)}const wb=[['Kickbokser',1000],['Moordenaar',1000],['Politieman',1000]];wb.forEach(([k,v])=>{if(w.wp.includes(k))gain(w,v)});
-  $('#fr').innerHTML+=`<br>🏆 ${w.name} wint en pakt ${eur(got)}!`;floatTxt(w,'+'+eur(got),'#ffd23f');fxAt(w,'win');log(`⚔️ ${w.name} wint van ${l.name} (+${eur(got)})`);await sleep(1300);hide();if(l.ninjaKill){l.ninjaKill=false;await die(l,'Ninja')}else if(bw){await die(l,'Boss battle')}else await toHospital(l);updateCards()}
+  $('#fr').innerHTML+=`<br>🏆 ${w.name} wint en pakt ${eur(got)}!`;floatTxt(w,'+'+eur(got),'#ffd23f');fxAt(w,'win');log(`⚔️ ${w.name} wint van ${l.name} (+${eur(got)})`);await sleep(1300);hide();koFx(l.ninjaKill||bw?'☠️ K.O.!':'K.O.!');await sleep(500);if(l.ninjaKill){l.ninjaKill=false;await die(l,'Ninja')}else if(bw){await die(l,'Boss battle')}else await toHospital(l);updateCards()}
 /* ===== winkels ===== */
 async function visitShop(p,shop,fee){learnShop(p,shop);if(cityOn('winkel')&&shop==='RPS Shop'){log('🛑 Winkelstop: RPS Shop is dicht');return}
   const origin={x:p.d.x,y:p.d.y,pos:p.pos};const dk=BDOCK[shop];if(!dk)return;
@@ -2029,7 +2064,7 @@ function startGame(){saveSetup();
   ac();MUS.next=0;BOSSLOG=[];MODE=$('#modus').value;MAXR=+$('#rondes').value;startDag=rnd(7);setTimeout(()=>{try{log('🎡 Start-dag wiel: de game begint op <b>'+WD[startDag]+'</b>');showBanner('📅 '+WD[startDag].toUpperCase(),'#6ad7ff')}catch(e){}},400);if(MODE==='team'){{const ch=P.map(p=>{try{return+$('#tm'+p.si).value||0}catch(e){return 0}}),cnt=[0,0,0,0,0];ch.forEach(c=>{if(c)cnt[c]++});const manual=ch.some(c=>c);P.forEach((p,i)=>{if(ch[i])p.team=ch[i]-1});if(manual){P.forEach((p,i)=>{if(!ch[i]){let t=1;while(t<4&&cnt[t]>=5)t++;p.team=t-1;cnt[t]++}})}else P.forEach((p,i)=>p.team=Math.floor(i/5))}log('👥 Teammode (voorstel): vaste teams van 5 (je kunt per speler een team kiezen, anders automatisch in volgorde van de lijst). Teamgenoten vechten niet tegen elkaar. Het team met de meeste totale punten wint.')}else if(MODE!=='std')log(MODE==='solo'?'🗡️ Solo mode: alleen avatars en de Kickbokser starten met Guard Points, Sneak Attack: wie op andermans vakje landt valt aan.':'☠️ Survival Mode: Solo met 1 leven. Eén dood = uit het spel, laatste overlevende wint.');START$=+$('#startgeld').value;P.forEach(p=>{p.money=START$;trackMoney(p)});$('#setup').style.display='none';started=true;
   GENS.forEach(g=>{genStock[g]=DATA.gen.find(x=>x[0]===g)[5]});for(const k in genLvl)delete genLvl[k];graveN=0;graveBank=0;GRAVES=[];GID=Date.now();round=0;opened=false;moveStar();
   cam.x=isoX(path[0][0],path[0][1]);cam.y=isoY(path[0][0],path[0][1]);focus=P[0];beep(440,.1);
-  log('Welkom! Start ligt buiten het veld: je eerste stap is vakje 1.');log('Tip: Teleport spots brengen je naar Haven-stad (winkels). Bij Brug-begin kun je met het schip naar generators.');updateCards();gameLoop()}
+  try{showBanner('⚔️ FIGHT!','#ff5252')}catch(e){}log('Welkom! Start ligt buiten het veld: je eerste stap is vakje 1.');log('Tip: Teleport spots brengen je naar Haven-stad (winkels). Bij Brug-begin kun je met het schip naar generators.');updateCards();gameLoop()}
 $('#startBtn').onclick=startGame;$('#resB').onclick=loadGame;resBtn();
 function slotList(){try{return JSON.parse(localStorage.getItem('pl_slots')||'[]').filter(x=>localStorage.getItem('pl_slot_'+x.gid))}catch(e){return[]}}
 function slotBtn(){const l=slotList();$('#slotB').style.display=l.length?'':'none';$('#slotB').textContent='📂 GAMES ('+l.length+' opgeslagen)'}
@@ -2068,7 +2103,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797852552';
+const BUILD='1797852625';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
