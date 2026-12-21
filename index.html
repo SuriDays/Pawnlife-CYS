@@ -99,7 +99,7 @@ canvas#world{position:fixed;inset:0;display:block}
 <div id="top">
   <div id="info" class="mc"><b>RONDE</b><span id="rondeTxt">1 / 12</span> &nbsp;<span id="dagTxt">☀️</span><b>BANKEN</b><span id="bankTxt"></span></div>
   <div id="mapbox" class="mc"><span id="mapT" style="cursor:pointer" title="Klik: groot / klein / dicht">🗺️ KAART ▾</span><canvas id="mini" width="200" height="200"></canvas></div>
-  <div id="ctl"><button class="btn" id="rotL">⟲</button><button class="btn" id="pauseB">⏸ Pauze</button><button class="btn" id="followB">🎥 Volg beurt: aan</button><button class="btn" id="tiltB">📐 Normaal</button><button class="btn" id="dragB">✋ Draai: uit</button><button class="btn" id="rotB">🧭 N</button><button class="btn" id="rotR">⟳</button><button class="btn" id="folB" style="display:none">🎯 Volg beurt</button><button class="btn" id="zin">＋</button><button class="btn" id="zout">－</button><button class="btn" id="spd">⏩ 1x</button><button class="btn" id="legBtn">🎨 ZONES</button><button class="btn" id="statBtn">📊 STATS</button><button class="btn" id="snd">🔊</button><button class="btn" id="mus">🎵</button></div>
+  <div id="ctl"><button class="btn" id="rotL">⟲</button><button class="btn" id="pauseB">⏸ Pauze</button><button class="btn" id="followB">🎥 Volg beurt: aan</button><button class="btn" id="tiltB">📐 Normaal</button><button class="btn" id="dragB">✋ Draai: uit</button><button class="btn" id="rotB">🧭 N</button><button class="btn" id="rotR">⟳</button><button class="btn" id="folB" style="display:none">🎯 Volg beurt</button><button class="btn" id="zin">＋</button><button class="btn" id="zout">－</button><button class="btn" id="spd">⏩ 1x</button><button class="btn" id="autoB">🤖 Auto: uit</button><button class="btn" id="legBtn">🎨 ZONES</button><button class="btn" id="statBtn">📊 STATS</button><button class="btn" id="snd">🔊</button><button class="btn" id="mus">🎵</button></div>
 </div>
 <div id="cards"></div>
 <div id="bottom" class="mc">
@@ -721,6 +721,8 @@ $('#shBtn').onclick=()=>{const p=P[cur];if(!p||!p.human||p.remote||!canUse)retur
 $('#upBtn').onclick=()=>{if(!P.length)return;const p=P[cur];if(p&&p.human&&canUse)upgradeMenu(p)};
 document.addEventListener('keydown',e=>{if((e.key==='u'||e.key==='U')&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))$('#upBtn').click()});
 /* ===== volg-optie ===== */
+let AUTO=false;{const ab=$('#autoB');const setA=on=>{AUTO=on;ab.textContent='🤖 Auto: '+(on?'aan':'uit');ab.style.background=on?'#7dff9a':'';P.forEach(q=>{if(on){if(q.human){q._h=true;q.human=false}}else if(q._h){q.human=true;q._h=false}});try{updateCards()}catch(e){}};ab.onclick=()=>setA(!AUTO);
+setInterval(()=>{if(!AUTO||!started||over)return;const rb=$('#rollBtn');if(rb&&!rb.disabled&&rb.offsetParent!==null){rb.click();return}if($('#over').style.display==='flex'){const m=$('#modal');if(m.querySelector('#fr')||m.querySelector('#fx'))return;const b=m.querySelector('button[data-i="0"]')||m.querySelector('button[data-i="-1"]')||m.querySelector('button:not([disabled])');if(b&&!/stand|opnieuw|nieuw/i.test(b.textContent))b.click()}},700)}
 {const b=$('#followB'),upd=()=>{b.textContent='🎥 Volg beurt: '+(FOLLOW?'aan':'uit');b.style.background=FOLLOW?'#7dff9a':''};upd();
  b.onclick=()=>{FOLLOW=!FOLLOW;try{localStorage.setItem('pl_follow',FOLLOW?'1':'0')}catch(e){}if(FOLLOW){camFree=false;viewP=null;lastCur=null}upd()};
  document.addEventListener('keydown',e=>{if(e.key==='v'||e.key==='V')b.click()})}
@@ -1879,7 +1881,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797845927';
+const BUILD='1797846001';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -1888,7 +1890,7 @@ const BUILD='1797845927';
 {const ctl=$('#ctl');const menuB=document.createElement('button');menuB.className='btn go';menuB.id='menuB';menuB.textContent='☰ MENU';
  const P_=document.createElement('div');P_.id='menuP';document.body.appendChild(P_);
  const keep=new Set(['pauseB','folB']);
- const grp=[['SPEL',['rbB','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','snd','mus']]];
+ const grp=[['SPEL',['rbB','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','autoB','snd','mus']]];
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Kaart aan/uit';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
