@@ -1878,7 +1878,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797845776';
+const BUILD='1797845815';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -1947,7 +1947,8 @@ const HOF=[['🏆 Records',[['Record_Overzicht','Alle records'],['Records_Basis'
  ['👤 Spelers',[['Spelers_Profiel','Spelersprofielen'],['Profiel_Data','Profiel-data'],['PawnLife_Dex','PawnLife Dex (poppetjes)'],['PawnLife_Dex_Items','Dex Items'],['Beste_per_Universe','Beste per universe'],['Chaos_Index','Chaos-index']]],
  ['🌍 Universes en teams',[['Universe_Kleuren','Universe-kleuren'],['Ref_All_teams','Alle teams'],['Stat_Universe_Vergelijker','Universes vergeleken'],['Pakket_Universe','Pakket per universe']]]];
 async function openHof(){await aLoadIdx();AHOF=true;const have=new Set(AIX.map(x=>x[0]));
-  const body=HOF.map(([t,l])=>{const bs=l.filter(x=>have.has(x[0])).map(x=>{const e=AIX.find(y=>y[0]===x[0]);return`<button class="btn atab" data-at="${rbEsc(x[0])}">${rbEsc(x[1])} <small>${e?e[2]:''}</small></button>`}).join(' ');return`<h3 class="rbh">${t}</h3><div class="abody">${bs}</div>`}).join('');
+  let TTB='';try{const T=JSON.parse(localStorage.getItem('pl_teamtroff')||'{}'),f=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).map(([n,v],i)=>`${(['🥇','🥈','🥉'][i]||(i+1)+'.')} ${rbEsc(n)}: <b>${v}</b>x`).join('<br>');if(T.teams||T.ind)TTB=`<h3 class="rbh">🏆 Team-troffees (jouw games in dit prototype)</h3><div class="abody"><p><b>Teams</b><br>${f(T.teams)||'nog geen'}</p><p><b>Individuele troffee (beste van het winnende team)</b><br>${f(T.ind)||'nog geen'}</p></div>`}catch(e){}
+  const body=HOF.map(([t,l])=>{const bs=l.filter(x=>have.has(x[0])).map(x=>{const e=AIX.find(y=>y[0]===x[0]);return`<button class="btn atab" data-at="${rbEsc(x[0])}">${rbEsc(x[1])} <small>${e?e[2]:''}</small></button>`}).join(' ');return`<h3 class="rbh">${t}</h3><div class="abody">${bs}</div>`}).join('')+TTB;
   $('#smodal').innerHTML=`<h2>🏛️ Hall of Fame</h2><div class="sbar"><button class="btn red" data-a="close">Sluiten</button> <button class="btn" id="hofA">📚 Alle tabbladen</button></div><p style="font-size:15px;margin:3px 0">Records, ranglijsten, troffees en spelersdata uit al je Sheet-games (stand 19 dec 2026). Tik een lijst om hem te openen en erin te zoeken.</p>${body}`;
   $('#sov').style.display='flex';$('#hofA').onclick=()=>openArchief();document.querySelectorAll('#smodal [data-at]').forEach(b=>b.onclick=()=>aOpenTab(b.dataset.at))}
 {const b=document.createElement('button');b.className='btn';b.id='hofB';b.textContent='🏛️ HALL OF FAME';const mp=document.getElementById('menuP');const first=mp?[...mp.querySelectorAll('button')][0]:null;if(mp)mp.insertBefore(b,first);else $('#ctl').appendChild(b);b.onclick=()=>{openHof();const m2=document.getElementById('menuP');if(m2)m2.style.display='none'}}
