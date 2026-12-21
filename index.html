@@ -1824,6 +1824,9 @@ const ABUSE={
  'Zeus':{cd:3,t:'⚡ Zeus: een tegenstander slaat 1 beurt over',tg:true,f:(p,t)=>{t.skip=Math.max(t.skip||0,1)}},
  'Puppet Master':{cd:3,t:'🎭 Puppet Master: een tegenstander wordt 3 vakjes teruggezet',tg:true,f:async(p,t)=>{if(t.pos>3&&t.pos<=165){await jump(t,t.pos-3,500)}}},
  'Nemisis':{cd:4,t:'😈 Nemisis: bounty van €1K op een tegenstander',tg:true,f:(p,t)=>{t.bounty=(+t.bounty||0)+1}},
+  'EliteBelasting':{cd:1,t:'🏛️ Elite Belasting: iedereen met eigendommen betaalt €3K per eigendom aan jou',f:(p)=>{let t=0;P.forEach(q=>{if(q===p||q.out)return;const n=nE(q);if(n)t+=pay(q,p,3000*n)});log(`🏛️ ${p.name} int ${eur(t)} Elite Belasting`)}},
+ 'ZoneBelasting%':{cd:1,t:'🏘️ Zone Belasting: iedereen betaalt €1K per zone aan jou',f:(p)=>{let t=0;P.forEach(q=>{if(q===p||q.out)return;const n=nZ(q);if(n)t+=pay(q,p,1000*n)});log(`🏘️ ${p.name} int ${eur(t)} Zone Belasting`)}},
+ 'ErfPacht':{cd:1,t:'🏭 Erfpacht: iedereen met generators betaalt €5K per generator aan jou (uitleg voorstel)',f:(p)=>{let t=0;P.forEach(q=>{if(q===p||q.out)return;const n=nG(q);if(n)t+=pay(q,p,5000*n)});log(`🏭 ${p.name} int ${eur(t)} Erfpacht`)}},
  'Ninja':{cd:0,t:'🥷 Ninja werkt passief: wie je verslaat is direct dood',passive:true},
  'Hulk':{cd:0,t:'💪 Hulk werkt passief: +3 in gevechten',passive:true},
  'Rambo':{cd:0,t:'🔫 Rambo werkt passief: +2 in gevechten',passive:true},
@@ -1837,7 +1840,7 @@ async function useAbility(p,it){
     if(p.human){const k=await ask('🎯 Doelwit',`${A.t}. <small>(1x per ${A.cd} rondes, voorstel)</small>`,[...l.slice(0,5).map(q=>q.name),'Annuleren']);if(k<0||k>=Math.min(5,l.length))return true;t=l[k]}else t=pick(l)}
   p.abCD[it]=round;await A.f(p,t);log(`✨ ${p.name} gebruikt ${it}${t?' op '+t.name:''}: ${A.t.split(':')[1]||''}`);floatTxt(p,'✨ '+it,'#ffd23f');updateCards();return true}
 /* ===== bots gebruiken items ===== */
-async function botItems(p){try{if(opened&&round>=1&&p.shotR!==round&&Math.random()<.5){const ws=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0).sort((a,b)=>(WEAP[b]||0)-(WEAP[a]||0));for(const w of ws){const tg=inRange(p,WRANGE[w]||3).filter(q=>q.shield<=0);if(tg.length){p.shotR=round;await shootAt(p,pick(tg),w);break}}}for(const it of ['Ghost','Zeus','Nemisis'])if(p.items.includes(it)&&Math.random()<.25)await useAbility(p,it)}catch(e){console.error(e)}
+async function botItems(p){try{if(round>=3&&Math.random()<.5){for(const tx of ['EliteBelasting','ZoneBelasting%','ErfPacht'])if(p.items.includes(tx)){await useAbility(p,tx);break}}if(opened&&round>=1&&p.shotR!==round&&Math.random()<.5){const ws=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0).sort((a,b)=>(WEAP[b]||0)-(WEAP[a]||0));for(const w of ws){const tg=inRange(p,WRANGE[w]||3).filter(q=>q.shield<=0);if(tg.length){p.shotR=round;await shootAt(p,pick(tg),w);break}}}for(const it of ['Ghost','Zeus','Nemisis'])if(p.items.includes(it)&&Math.random()<.25)await useAbility(p,it)}catch(e){console.error(e)}
   for(const it of ['Landmine','Trapcard']){const i=p.items.indexOf(it);if(i>=0&&p.pos>=1&&p.pos<=165&&p.sp===undefined){p.items.splice(i,1);(it==='Landmine'?mines:traps)[p.pos]=P.indexOf(p);log(`${it==='Landmine'?'💣':'🪤'} ${p.name} legt een ${it}`)}}
   const bi=p.items.indexOf('Brandweerauto'),ci=p.items.indexOf('Car');if(bi>=0){p.items.splice(bi,1);p.carBoost=10}else if(ci>=0){p.items.splice(ci,1);p.carBoost=true}
   for(let k=0;k<3;k++){const i=p.items.findIndex(x=>WNAME[x]||x==='Casino Ticket');if(i<0)break;const it=p.items[i];if(WNAME[it]){p.items.splice(i,1);await spinWheel(p,WNAME[it])}else{p.items.splice(i,1);gain(p,3000)}}}
@@ -2236,7 +2239,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797860915';
+const BUILD='1797860967';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
