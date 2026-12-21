@@ -1029,7 +1029,8 @@ const WNAME={'Lucky Hand':'Lucky Hand','Blessing?':'Blessing?','Grab Money':'Gra
 const CATI={'Geld':'💰','Reis / teleport':'🧭','Werkpas / rol':'💼','Zone / eigendom':'🏠','Item / RP':'💎','Overig':'❓','Gevangenis':'⛓️','Dood / gevaar':'💀','Iedereen':'👥','Beweging':'👣','Ability':'✨'};
 const CATC={'Geld':'#ffe58a','Reis / teleport':'#b9e3ff','Werkpas / rol':'#c9f0c0','Zone / eigendom':'#ffd0a8','Item / RP':'#d8c4ff','Overig':'#dcdcdc','Gevangenis':'#c8c8d0','Dood / gevaar':'#ff9a9a','Iedereen':'#ffc8ee','Beweging':'#bff0e8','Ability':'#fff0a0'};
 function wpick(arr){let s=0;arr.forEach(a=>s+=a[2]);let r=Math.random()*s;for(const a of arr){r-=a[2];if(r<=0)return a}return arr[arr.length-1]}
-async function spinWheel(p,wname,depth=0){
+async function spinWheel(p,wname,depth=0){if(wname==='Stadsoordeel'&&!p.debtOK){p.debtOK=true;try{return await spinWheel(p,wname,depth)}finally{p.debtOK=false}}
+
   p.st.spins++;if(/^Big Money Lottery/.test(wname)){const co=eigOwner['Casino'];if(co!==undefined&&P[co]&&P[co]!==p){gain(P[co],1000);P[co].st.eigInc+=1000;log(`🎰 ${P[co].name} (eigenaar Casino) krijgt €1K van de BigMoneyLottery`)}}
   const arr=DATA.wheels[wname];if(!arr||!arr.length){log(`(wiel ${wname} niet gevonden)`);return}
   const res=wpick(arr);const strip=[];const N=34,FIN=28;for(let i=0;i<N;i++)strip.push(i===FIN?res:wpick(arr));
@@ -1878,7 +1879,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797845819';
+const BUILD='1797845927';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
