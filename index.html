@@ -1653,7 +1653,7 @@ async function eigFx(p,ow,n){
       case 'Brandweerkazerne':if(lucky(.25)){giveItem(p,'Reverse Playcard');fx.push('kreeg een Reverse Playcard')}else{p.shield=Math.max(p.shield,1);fx.push('brandoefening: 1 beurt ❌')}break;
       case 'Politiebureau':case 'Beveiligingsbedrijf':p.shield=Math.max(p.shield,1);fx.push('bescherming: 1 beurt ❌');break;
       case 'Justitie':case 'Rechtbank':case 'Borgkantoor':if(p.jail>0){p.jail=0;p.skip=0;fx.push('vrij uit de gevangenis')}break;
-      case 'Stadshuis':gain(p,1000);fx.push('Stadsevent +€1K');{const cands=zoneRows(p).filter(r=>r.lv>=ZMAX(r.n)&&!(p.permits&&p.permits[r.n])&&p.money>=permitPrice(r.n));if(cands.length){let pick1=null;if(p.human){const k=await ask('📜 Vergunning',`Met een <b>vergunning</b> van het Stadshuis mag je een zone nog <b>2 levels</b> hoger upgraden dan het normale maximum (huur +€1K per extra level). Hij telt niet als item, je moet hem wel hebben om te upgraden. Per zone: <b>€20K</b>, voor zones op de Brug (binnenstad) <b>€10K</b> (minder bezoekers). <small>(Ricky's regel, uitwerking = voorstel)</small>`,[...cands.slice(0,3).map(r=>`📜 ${r.n} (${eur(permitPrice(r.n))})`),'Nee']);if(k>=0&&k<Math.min(3,cands.length))pick1=cands[k]}else{const c=cands.filter(r=>p.money>permitPrice(r.n)+4000).sort((x,y)=>permitPrice(x.n)-permitPrice(y.n))[0];if(c)pick1=c}if(pick1){const x=payTo(p,'Stadshuis',permitPrice(pick1.n));p.permits=p.permits||{};p.permits[pick1.n]=true;fx.push(`haalt een vergunning voor ${pick1.n} 📜`);log(`📜 ${p.name} haalt een vergunning bij het Stadshuis voor ${pick1.n} (${eur(x)}): die zone mag 2 levels hoger`)}}}break;
+      case 'Stadshuis':await sponShop(p);gain(p,1000);fx.push('Stadsevent +€1K');{const cands=zoneRows(p).filter(r=>r.lv>=ZMAX(r.n)&&!(p.permits&&p.permits[r.n])&&p.money>=permitPrice(r.n));if(cands.length){let pick1=null;if(p.human){const k=await ask('📜 Vergunning',`Met een <b>vergunning</b> van het Stadshuis mag je een zone nog <b>2 levels</b> hoger upgraden dan het normale maximum (huur +€1K per extra level). Hij telt niet als item, je moet hem wel hebben om te upgraden. Per zone: <b>€20K</b>, voor zones op de Brug (binnenstad) <b>€10K</b> (minder bezoekers). <small>(Ricky's regel, uitwerking = voorstel)</small>`,[...cands.slice(0,3).map(r=>`📜 ${r.n} (${eur(permitPrice(r.n))})`),'Nee']);if(k>=0&&k<Math.min(3,cands.length))pick1=cands[k]}else{const c=cands.filter(r=>p.money>permitPrice(r.n)+4000).sort((x,y)=>permitPrice(x.n)-permitPrice(y.n))[0];if(c)pick1=c}if(pick1){const x=payTo(p,'Stadshuis',permitPrice(pick1.n));p.permits=p.permits||{};p.permits[pick1.n]=true;fx.push(`haalt een vergunning voor ${pick1.n} 📜`);log(`📜 ${p.name} haalt een vergunning bij het Stadshuis voor ${pick1.n} (${eur(x)}): die zone mag 2 levels hoger`)}}}break;
       case 'Café (Pact)':gain(p,300);fx.push('+€300 (pact-drankje)');break;
       case 'School':if(lucky(.15)){p.bp++;fx.push('+1 BP (geleerd!)')}else fx.push('les gevolgd');break;
       case 'Wasserette':if(p.bounty){p.bounty=0;fx.push('bounty witgewassen')}else{gain(p,200);fx.push('+€200')}break;
@@ -1733,6 +1733,7 @@ async function landEffect(p,teleported){
       else if(o===pi){floatTxt(p,'Eigen zone: veilig ❌','#7dff7d');log(`${p.name} staat veilig op eigen zone`);await zoneEvent(p,T.d);
         const lv=zoneLvl[id]||0,cost0=[500,1000,1500,2000,3000,4000,5000][lv]*(cityOn('halfprijs')?.5:1),cost=Math.round(cost0*(p.wp.includes('Bouwvakker')?.5:p.wp.includes('Architect')?.7:1));
         if(lv<ZLIM(T.d,p)&&p.money>=cost){let up=false;if(p.human)up=(await ask(`⬆️ Upgrade ${T.d}`,`Hele zone: level ${lv} naar ${lv+1} voor <b>${eur(cost)}</b> (alle vakjes tegelijk, huisjes/hotel). Huur nu ${eur(zRent(T.d,pi,lv))}, daarna ${eur(zRent(T.d,pi,lv+1))}.`,['⬆️ Upgraden','Nee']))===0;else{const G=p.g||{cush:1,aggr:1,upg:1},base=p.money>cost+[2500,1200,300][p.lvl??1]*G.upg?1:0;up=Math.random()<blendP('up',p.money/cost,base)}if(p.human)learnObs('up',p.money/cost,up);if(up){pay(p,null,cost);try{fxAt(p,'up')}catch(e){}wpGain('Monteur',500,'bouwwerk',p);(DATA.zones[T.d]||[id]).forEach(i=>{if(zoneOwner[i]===pi){zoneLvl[i]=Math.max(zoneLvl[i]||0,lv+1);bAnim(i,lv+1)}});sCoin();log(`⬆️ ${p.name} bouwt ${T.d} uit naar level ${lv+1} (alle vakjes)`)}}}
+      else if(await sponLand(p,o,T.d,id)){}
       else{const mp=p.mustPay;p.mustPay=false;if(!mp&&p.items.includes('Skip-Payment Card')){p.items.splice(p.items.indexOf('Skip-Payment Card'),1);log(`⏭️ ${p.name} gebruikt Skip-Payment`)}else if(id>165&&p.money<zRent(T.d,o,zoneLvl[id]||0)){p.extra=true;floatTxt(p,'🌉 Kan niet betalen: opnieuw gooien','#ffb86a');log(`🌉 ${p.name} kan de huur op de Brug (${T.d}, vakje ${id}) niet betalen en mag daar niet blijven staan: opnieuw gooien`)}else{{const f0=zRent(T.d,o,zoneLvl[id]||0);if(p.human&&p.money<f0)await chooseSell(p,f0)}const f=zRent(T.d,o,zoneLvl[id]||0),a=pay(p,P[o],f);{const zb=P.find(x=>!x.out&&x!==p&&x!==P[o]&&x.items.includes('ZoneBelasting%'));if(zb){const v=Math.round(a*.1/100)*100;gain(zb,v);log(`📜 ZoneBelasting% ${zb.name} +${eur(v)}`)}}{const TS=[['Maffiaboss',5000,4],['Koning',3000,3],['Prince',2500,2],['President',2000,2],['Burgemeester',1500,1]],ow=P[o];for(const[n,v,k]of TS){if(ow.wp.includes(n)){const zs=[...new Set(Object.keys(zoneOwner).filter(i=>zoneOwner[i]===o).map(i=>tileOf(+i).d))].sort((x,y)=>ZONEPRICE(y)-ZONEPRICE(x)).slice(0,k);if(zs.includes(T.d)){const e=pay(p,ow,v);ow.st.eigInc+=e;log(`👑 ${n} ${ow.name}: toeslag-zone ${T.d}, ${p.name} betaalt extra ${eur(e)}`)}break}}}{const vm=P.find(x=>!x.out&&x!==p&&x.wp.includes('Vuilnisman'));if(vm&&Object.keys(DATA.zones).sort((x,y)=>ZONEPRICE(y)-ZONEPRICE(x)).slice(0,2).includes(T.d)){gain(vm,a);vm.st.eigInc+=a;log(`🗑️ Vuilnisman ${vm.name} +${eur(a)} (vuilnisbak op ${T.d})`)}}sBad();floatTxt(p,'−'+eur(a)+' aan '+P[o].name,'#ff6a6a');log(`💸 ${p.name} betaalt ${eur(a)} aan ${P[o].name} (${T.d} vakje ${id})`)}}break}
     case 'leeg':{const c=DATA.eig.filter(e=>eigOwner[e[0]]!==undefined&&eigOwner[e[0]]!==pi);if(c.length){const e=pick(c),o=eigOwner[e[0]],f=Math.round(e[1]/10/100)*100;if(id>165&&p.money<f){p.extra=true;floatTxt(p,'🌉 Kan niet betalen: opnieuw gooien','#ffb86a');log(`🌉 ${p.name} kan de entree van ${e[0]} op de Brug (vakje ${id}) niet betalen en mag daar niet blijven staan: opnieuw gooien`);break}const a=pay(p,P[o],f);p.st.eigBez++;P[o].st.eigInc+=a;floatTxt(p,'Bezoek '+e[0]+' −'+eur(a),'#ffb0b0');log(`🏢 ${p.name} bezoekt ${e[0]} van ${P[o].name} en betaalt ${eur(a)}`);await eigFx(p,P[o],e[0])}break}
     case 'grab1':case 'grab2':case 'grab3':{const c=T.t==='grab1'?1:T.t==='grab2'?2:3;for(let i=0;i<c;i++)await spinWheel(p,'Grab Money');break}
@@ -2289,7 +2290,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797874407';
+const BUILD='1797874820';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2465,6 +2466,66 @@ STATS.push(['wluk','Wiel-geluk (netto geld uit wielen)','Overig',p=>eur(p.st.wD|
 <script>(()=>{const _rp=ratingParts,RC=new Map();ratingParts=function(p){const t=performance.now(),c=RC.get(p);if(c&&t-c.t<1200)return c.v;const v=_rp(p);RC.set(p,{t,v});return v}})()</script>
 <script>(()=>{const _u=window.updateCards;let T=0,Q=0;window.updateCards=function(){if(!P||P.length<=12)return _u.apply(this,arguments);const n=performance.now();if(n-T>600){T=n;return _u.apply(this,arguments)}if(!Q)Q=setTimeout(()=>{Q=0;T=performance.now();try{_u()}catch(e){}},600)};
 const _s=score,SC=new Map();score=function(p){if(!P||P.length<=12||over)return _s(p);const t=performance.now(),c=SC.get(p);if(c&&t-c.t<800)return c.v;const v=_s(p);SC.set(p,{t,v});return v}})()</script>
+<script>
+/* ===== SPONSORS (v168) — Mascotten, contracten, Stadshuis ===== */
+const MASC={'Money Glow':{pr:6000,t:'Rich Sponsor',d:'Eigenaar krijgt gratis Grab Money (max 5x). Sponsor krijgt €1K per Grab Money (max €5K).'},'Create Chances':{pr:10000,t:'Event Sponsor',d:'Eigenaar krijgt elke ronde gratis Blessing? + Lucky Hand (telt mee voor de limiet van 5 items).'},'Protectory Brothers':{pr:15000,t:'Golem Sponsor',d:'Golems doen Sponsor en eigenaar niets (vrienden) zolang het contract loopt.'},'RP Signs':{pr:12000,t:'RP Sponsor',d:'50% korting bij de RPS Shop voor Sponsor en eigenaar (niet in ronde 17-19, niet 2x achter elkaar).'},'Maffioso':{pr:12000,t:'Kill Sponsor',d:'Sponsor én eigenaar krijgen elk €2K voor elke kill van de eigenaar of de Sponsor (max 3 betaalde kills per contract per ronde).'}};
+let SPS={p0:null,ct:[],ownerOnce:{},visit:{},last:0,wait:{}};
+function spInit(){if(typeof P==='undefined'||!P||!P.length)return false;if(SPS.p0!==P[0]){SPS={p0:P[0],ct:[],ownerOnce:{},visit:{},last:0,wait:{}}}return true}
+const spOf=q=>SPS.ct.filter(c=>P[c.s]===q||P[c.o]===q);
+const spBetween=(a,b)=>spInit()&&SPS.ct.some(c=>(P[c.s]===a&&P[c.o]===b)||(P[c.s]===b&&P[c.o]===a));
+const spHas=(q,m)=>spInit()&&SPS.ct.some(c=>(P[c.s]===q||P[c.o]===q)&&P[c.s].masc===m);
+function spEnd(c,why){SPS.ct=SPS.ct.filter(x=>x!==c);try{const m=ZMAX(c.zone);(c.ids||[]).forEach(i=>{if((zoneLvl[i]||0)>m){zoneLvl[i]=m;try{bAnim(i,m)}catch(e){}}})}catch(e){}log(`🤝 Contract ${P[c.s].name} → ${P[c.o].name} (${c.zone}) is afgelopen: ${why}`)}
+async function sponShop(p){
+  if(!spInit()||p.masc||round>16||p.out)return;
+  const free=Object.keys(MASC).filter(n=>!P.some(q=>q.masc===n)&&p.money>=MASC[n].pr);if(!free.length)return;
+  let pk=null;
+  if(p.human){const lab=free.slice(0,4).map(n=>`🤝 ${n} (${eur(MASC[n].pr)})`);const k=await ask('🏢 Sponsor worden',`Koop een <b>Mascotte</b> in het Stadshuis en word Sponsor. Je krijgt €10K startkapitaal van de Externe Bank. Je sponsort een speler door op zijn zone (op max level) te landen.<br><small>${free.slice(0,4).map(n=>`<b>${n}</b>: ${MASC[n].d}`).join('<br>')}</small>`,[...lab,'Nee']);if(k>=0&&k<lab.length)pk=free[k]}
+  else{const c=free.filter(n=>p.money>MASC[n].pr+12000).sort((a,b)=>MASC[a].pr-MASC[b].pr)[0];if(c&&round>=2&&round<=12&&Math.random()<.5)pk=c}
+  if(!pk)return;pay(p,null,MASC[pk].pr);p.masc=pk;gain(p,10000);floatTxt(p,'🤝 '+pk,'#ffd23f');log(`🤝 ${p.name} koopt Mascotte ${pk} (${eur(MASC[pk].pr)}) en krijgt €10K startkapitaal`)}
+async function sponLand(p,o,zn,id){
+  if(!spInit())return false;const pi=P.indexOf(p),ow=P[o];
+  const c=SPS.ct.find(x=>x.zone===zn&&(x.ids||[]).includes(id));
+  if(c){
+    if(c.s===pi){log(`🤝 ${p.name} (Sponsor) is vrij op ${zn}: geen huur`);return true}
+    if(c.o!==pi){const key=pi+'|'+zn+'|'+round;if(!SPS.visit[key]){SPS.visit[key]=1;gain(P[c.s],1000);P[c.s].st.eigInc+=1000;log(`🤝 ${P[c.s].name} krijgt €1K sponsor-bezoek van ${p.name}`)}}
+    return false}
+  /* aanbod doen */
+  if(!p.masc||round<1||round>16||ow===p||p.out||ow.out)return false;
+  if(SPS.ct.some(x=>x.s===pi||x.o===o))return false;if((SPS.wait[pi]||-9)>=round-1)return false;
+  if((zoneLvl[id]||0)<ZMAX(zn))return false;if(MODE==='team'&&p.team!==undefined&&p.team===ow.team)return false;
+  let amt=0,rounds=0,mode='round';
+  if(p.human){const a=await ask('🤝 Sponsor-aanbod',`Je landt op de zone <b>${zn}</b> van ${ow.name} en moet huur betalen. Wil je hem <b>sponsoren</b>? Hij krijgt 2 extra levels, jij bent vrij op die zone en verdient €1K per bezoeker. Bedrag per ronde?`,['€3K','€5K','€10K','€20K','Liever huur betalen']);if(a>3)return false;amt=[3000,5000,10000,20000][a];
+    rounds=1+await ask('🤝 Looptijd','Hoeveel gamerondes (1-3)?',['1','2','3']);mode=(await ask('🤝 Betaalwijze','Betalen per ronde of alles in één keer?',['Per ronde','In één keer']))===0?'round':'once'}
+  else{amt=Math.min(10000,Math.floor(p.money*.2/1000)*1000);if(amt<3000||p.money<amt*2+3000||Math.random()<.35)return false;rounds=2}
+  const total=amt*rounds;
+  let ok;if(ow.human)ok=(await ask('🤝 Sponsor-aanbod',`${p.name} (Mascotte ${p.masc}) wil jou sponsoren op <b>${zn}</b>: ${eur(amt)} per ronde, ${rounds} ronde(s) (${mode==='once'?'alles in één keer':'per ronde'}). Je zone krijgt +2 levels.`,['✅ Ja','Nee']))===0;else ok=amt>=3000&&(total>=zRent(zn,o,zoneLvl[id]||0)*1.5||Math.random()<.4);
+  if(!ok){log(`🤝 ${ow.name} wijst het sponsor-aanbod van ${p.name} af`);return false}
+  if(p.money<(mode==='once'?total:amt)){log(`🤝 ${p.name} kan het contract niet betalen`);return false}
+  const ids=(DATA.zones[zn]||[id]).filter(i=>zoneOwner[i]===o);
+  const ct={s:pi,o,zone:zn,ids,amt,left:rounds,tot:rounds,mode,startR:round,kills:0,kr:round,mg:0};SPS.ct.push(ct);
+  if(mode==='once'){const a=pay(p,ow,total);ow.st.eigInc+=a}else{const a=pay(p,ow,amt);ow.st.eigInc+=a}
+  if(!SPS.ownerOnce[o]&&amt>=3000){SPS.ownerOnce[o]=1;gain(p,5000);log(`🤝 ${p.name} krijgt €5K contractbonus van de Externe Bank`)}
+  ids.forEach(i=>{zoneLvl[i]=ZMAX(zn)+2;try{bAnim(i,zoneLvl[i])}catch(e){}});SPS.wait[pi]=round;
+  floatTxt(p,'🤝 Sponsor!','#ffd23f');log(`🤝 ${p.name} sponsort ${ow.name} op ${zn}: ${eur(amt)} × ${rounds} (${mode==='once'?'in één keer':'per ronde'}). Zone +2 levels, ${p.name} is vrij op die zone.`);return true}
+function spRound(){
+  if(!spInit()||SPS.last===round)return;SPS.last=round;
+  SPS.ct.slice().forEach(c=>{const s=P[c.s],o=P[c.o];if(!s||!o||s.out||o.out||zoneOwner[c.ids[0]]!==c.o){spEnd(c,'speler weg / zone niet meer van de eigenaar');return}
+    if(round<=c.startR)return;c.left--;if(c.left<=0){spEnd(c,'looptijd voorbij');return}
+    if(c.mode==='round'){if(s.money<c.amt){log(`🤝 ${s.name} kan het sponsorbedrag niet betalen: contract eindigt`);spEnd(c,'niet betaald');return}const a=pay(s,o,c.amt);o.st.eigInc+=a;log(`🤝 ${s.name} betaalt ${eur(a)} aan ${o.name} (sponsor)`)}})}
+async function spDecree(p){if(round!==5&&round!==10&&round!==15)return;if(SPS.dec===round)return;SPS.dec=round;const b=P.find(q=>!q.out&&q.wp.includes('Burgemeester'));const who=b||p;if(b){gain(b,2000);b.st.eigInc+=2000}log(`🏛️ Ronde ${round}: ${b?'Burgemeester '+b.name:'het Stadshuis'} draait het Decreet-wiel (geldt voor ronde ${round+1})`);try{await spinWheel(who,'Stadsoordeel')}catch(e){}}
+async function spTurn(p){
+  if(!spInit())return;spRound();await spDecree(p);
+  for(const c of SPS.ct.filter(x=>P[x.o]===p)){const s=P[c.s];
+    if(s.masc==='Money Glow'&&c.mg<5&&Math.random()<.9){c.mg++;log(`💰 Money Glow: ${p.name} krijgt een gratis Grab Money`);try{await spinWheel(p,'Grab Money')}catch(e){}if(c.mg<=5){gain(s,1000);s.st.eigInc+=1000}}
+    if(s.masc==='Create Chances'&&c.cc!==round){c.cc=round;giveItem(p,'Blessing?');giveItem(p,'Lucky Hand');log(`🎁 Create Chances: ${p.name} krijgt Blessing? + Lucky Hand`)}}}
+function spKill(w){if(!spInit())return;SPS.ct.forEach(c=>{if(P[c.s].masc!=='Maffioso')return;if(P[c.s]!==w&&P[c.o]!==w)return;if(c.kr!==round){c.kr=round;c.kills=0}if(c.kills>=3)return;c.kills++;gain(P[c.s],2000);gain(P[c.o],2000);P[c.s].st.eigInc+=2000;log(`🕴️ Maffioso: kill van ${w.name}: Sponsor en eigenaar +€2K`)})}
+{const _ak=addKill;addKill=function(w,kp){const r=_ak.apply(this,arguments);try{spKill(w)}catch(e){}return r}}
+{const _f=fight;fight=async function(a,b,why){if(spBetween(a,b)){log(`🤝 ${a.name} en ${b.name} hebben een sponsor-contract: geen gevecht`);await sleep(300);return}return _f.apply(this,arguments)}}
+{const _g=golemFight;golemFight=async function(p,g){if(spHas(p,'Protectory Brothers')){log(`🗿 Protectory Brothers: de Golem laat ${p.name} met rust`);return}return _g.apply(this,arguments)}}
+{const _d=shopDisc;shopDisc=function(p,shop,pr){const r=_d.apply(this,arguments);if(r!==pr)return r;if(shop==='RPS Shop'&&round<17&&spHas(p,'RP Signs')&&p.signR!==round){p.signR=round;log(`🏷️ RP Signs: 50% korting voor ${p.name}`);return Math.round(pr/2)}return r}}
+{const _pt=playTurn;playTurn=async function(p){try{await spTurn(p)}catch(e){}return _pt.apply(this,arguments)}}
+
+</script>
 <script src="peer.js"></script>
 <script src="online.js"></script>
 </body>
