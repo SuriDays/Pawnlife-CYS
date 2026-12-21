@@ -663,6 +663,7 @@ function render(ts){
   drawLabels(t);drawPlates(t);
   floaters=floaters.filter(f=>t-f.t0<1.8);
   floaters.forEach(f=>{const a=t-f.t0,cx=isoX(f.x,f.y)-cam.x+W/2,cy=isoY(f.x,f.y)-cam.y+H/2-86-a*34;ctx.globalAlpha=Math.max(0,1-a/1.8);ctx.font='bold 22px "VT323",monospace';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000';ctx.strokeText(f.s,cx,cy);ctx.fillStyle=f.c;ctx.fillText(f.s,cx,cy);ctx.globalAlpha=1});
+  try{if(started&&!over&&starTile&&path[starTile]){const sc=path[starTile],X=isoX(sc[0],sc[1])-cam.x+W/2,Y=isoY(sc[0],sc[1])-cam.y+H/2-20,m=34;if(X<m||X>W-m||Y<m||Y>H-m){const cx=W/2,cy=H/2,dx=X-cx,dy=Y-cy,k=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6)),ax=cx+dx*k,ay=cy+dy*k,an=Math.atan2(dy,dx),pu=1+.1*Math.sin(t*6);ctx.save();ctx.translate(ax,ay);ctx.scale(pu,pu);ctx.rotate(an);ctx.fillStyle='rgba(255,210,63,.95)';ctx.strokeStyle='#5a3a00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-13);ctx.lineTo(-8,13);ctx.closePath();ctx.fill();ctx.stroke();ctx.rotate(-an);ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText('⭐',-Math.cos(an)*22,-Math.sin(an)*22+6);ctx.restore()}}}catch(e){}
   const nf=nightness();if(nf>.02){ctx.fillStyle=`rgba(6,10,50,${nf*.5})`;ctx.fillRect(0,0,W,H)}
   drawFx(t);ctx.restore();
   drawMini(t);requestAnimationFrame(render);
@@ -1916,7 +1917,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{DATA=d;addMinis(d);[['Black Smith'
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797849095';
+const BUILD='1797849420';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>location.reload();document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
