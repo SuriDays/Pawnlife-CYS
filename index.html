@@ -173,7 +173,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
   <small>Blokkenwereld 2: het echte bord, echte zones, generators, winkels en wielen uit je sheet.</small>
   <div id="prows"></div><datalist id="splist"></datalist><small style="font-size:17px">Tip: kies tot 10 spelers. Typ een naam of kies er een uit je Sheet (de 70 spelers van Game 57).</small>
   <div class="opt"><span>Rondes:</span><select id="rondes"><option>8</option><option selected>12</option><option>20</option><option>30</option><option>40</option><option>50</option></select><span>Dobbelstenen:</span><select id="ndice" title="Aanbevolen: spelers ÷ 4"><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
-  <span>Modus:</span><select id="modus"><option value="std" selected>Standaard</option><option value="solo">Solo (Sneak Attack, geen GP bij start)</option><option value="survival">Survival (Solo, 1 leven)</option><option value="team">Teammode (vaste teams van 5)</option><option value="race">Race Mode (meeste rondes gelopen wint, geen levens)</option></select>
+  <span>Modus:</span><select id="modus"><option value="std" selected>Standaard</option><option value="solo">Solo (Sneak Attack, geen GP bij start)</option><option value="survival">Survival (Solo, 1 leven)</option><option value="team">Teammode (vaste teams van 5)</option><option value="ctf">Capture the Flag (vlaggen naar je basis, niemand dood)</option><option value="race">Race Mode (meeste rondes gelopen wint, geen levens)</option></select>
   <span>Bots:</span><select id="botlv"><option value="0">Makkelijk</option><option value="1" selected>Gemiddeld</option><option value="2">Legend</option></select><span>Beurttimer:</span><select id="timer"><option value="0" selected>Uit</option><option value="20">20 sec</option><option value="30">30 sec</option><option value="60">60 sec</option></select>
   <span>Startgeld:</span><select id="startgeld"><option value="0" selected>€0 (zoals Ricky normaal speelt)</option><option value="500">€500</option><option>5000</option><option>10000</option><option>20000</option><option>50000</option></select></div>
   <button class="btn go" id="resB" style="display:none;margin-bottom:8px"></button>
@@ -2292,7 +2292,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797884263';
+const BUILD='1797884348';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2597,6 +2597,19 @@ async function spNpc(p){
 
 /* ===== v173: Race Mode ===== */
 {const _rk=rkCmp;rkCmp=function(a,b){if(typeof MODE!=='undefined'&&MODE==='race'){return (b.st.laps||0)-(a.st.laps||0)||rpTotal(b)-rpTotal(a)||kd(b)-kd(a)||b.kills-a.kills}return _rk.apply(this,arguments)}}
+
+/* ===== v174: Capture the Flag (aantallen/punten volgens handboek, 20 rondes = voorstel) ===== */
+const FLC=[['🟩Groen',1,20],['🟨Geel',2,14],['🟥Rood',3,10],['🟦Blauw',5,6],['⬛Zwart',8,3],['🟡Goud',15,1]];
+let FLAGS={},FLWAVES={};
+function ctfWave(){const maxT=Math.max(...Object.keys(DATA.zones||{}).flatMap(k=>DATA.zones[k]),150);const all=[];FLC.forEach((c,i)=>{for(let k=0;k<c[2];k++)all.push(i)});all.sort(()=>Math.random()-.5);const per=Math.ceil(all.length/4);const n=all.splice(0,per);n.forEach(ci=>{let t=0,g=0;do{t=1+Math.floor(Math.random()*(maxT-1));g++}while((FLAGS[t]&&FLAGS[t].length>=3||!tileOf(t))&&g<50);(FLAGS[t]=FLAGS[t]||[]).push(ci)});log(`🚩 Capture the Flag: ${n.length} vlaggen verschijnen op het veld`)}
+function ctfPts(p){return (p.ctf||[]).reduce((a,ci)=>a+FLC[ci][1],0)}
+function ctfScore(p){return p.ctfS||0}
+function isBase(p,id){const T=tileOf(id),pi=P.indexOf(p);if(!T)return false;if(T.t==='zone'&&zoneOwner[id]===pi)return true;if(T.d&&eigOwner[T.d]===pi)return true;return false}
+{const _de=die;die=async function(p,wat){if(MODE==='ctf'){const f=(p.ctf||[]);if(f.length){const ci=f.pop();(FLAGS[p.pos]=FLAGS[p.pos]||[]).push(ci);log(`🚩 ${p.name} verliest een ${FLC[ci][0]}-vlag (valt op het vakje)`)}p.shield=Math.max(p.shield||0,1);log(`🏳️ Capture the Flag: ${p.name} kan niet dood`);return}return _de.apply(this,arguments)}}
+{const _th=toHospital;toHospital=async function(p){if(MODE==='ctf'){return die(p,'Gevecht')}return _th.apply(this,arguments)}}
+{const _le=landEffect;landEffect=async function(p,t){const r=await _le.apply(this,arguments);if(MODE==='ctf'&&!p.out&&p.pos){const id=p.pos;p.ctf=p.ctf||[];if(FLAGS[id]&&FLAGS[id].length){while(p.ctf.length<3&&FLAGS[id].length){const ci=FLAGS[id].shift();p.ctf.push(ci);log(`🚩 ${p.name} pakt een ${FLC[ci][0]}-vlag (${FLC[ci][1]} punt${FLC[ci][1]>1?'en':''})`)}if(!FLAGS[id].length)delete FLAGS[id]}if(p.ctf.length&&isBase(p,id)){const pt=ctfPts(p);p.ctfS=(p.ctfS||0)+pt;log(`🏁 ${p.name} scoort ${pt} punten op de eigen basis (totaal ${p.ctfS})`);floatTxt(p,'🏁 +'+pt,'#7dff7d');p.ctf=[]}}return r}}
+{const _ptc=playTurn;playTurn=async function(p){if(MODE==='ctf'&&!FLWAVES[round]&&[0,5,10,15].includes(round)){FLWAVES[round]=1;ctfWave()}return _ptc.apply(this,arguments)}}
+{const _rk2=rkCmp;rkCmp=function(a,b){if(typeof MODE!=='undefined'&&MODE==='ctf'){return ctfScore(b)-ctfScore(a)||rpTotal(b)-rpTotal(a)}return _rk2.apply(this,arguments)}}
 
 </script>
 <script src="peer.js"></script>
