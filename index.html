@@ -921,14 +921,16 @@ $('#legBtn').onclick=()=>{$('#smodal').innerHTML='<h2>🎨 ZONE-KLEUREN</h2><div
 addEventListener('keydown',e=>{if(e.key==='Escape')$('#sov').style.display='none'});
 function renderHotbar(p){
   const h=$('#hotbar');let s='';
-  for(let i=0;i<5;i++){const it=p.items[i];s+=`<div class="slot ${it&&p.human&&canUse?'use':''}" data-i="${i}" title="${it||'leeg item-slot'}">${it?itemIcon(it):''}${it&&/^(Shield|Max Shield)$/.test(it)?'':''}</div>`}
+  for(let i=0;i<5;i++){const it=p.items[i];s+=`<div class="slot ${it&&p.human?'use':''}" data-i="${i}" title="${it||'leeg item-slot'}">${it?itemIcon(it):''}${it&&/^(Shield|Max Shield)$/.test(it)?'':''}</div>`}
   for(let i=0;i<2;i++){const w=p.wp[i];s+=`<div class="slot ${i==0?'sep':''}" title="${w?'Werkpas: '+w:'leeg werkpas-slot'}">${w?'💼':''}${w?'<small>'+w.slice(0,3)+'</small>':''}</div>`}
-  s+=`<div class="slot sep ${p.weapons.length&&p.human&&canUse?'use':''}" data-w="1" title="${p.weapons.join(', ')||'geen wapen'}${p.weapons.length?' (klik om te schieten)':''}">${p.weapons.length?'🔫':''}${p.weapons.length>1?'<small>'+p.weapons.length+'</small>':''}</div>`;
+  s+=`<div class="slot sep ${p.weapons.length&&p.human?'use':''}" data-w="1" title="${p.weapons.join(', ')||'geen wapen'}${p.weapons.length?' (klik om te schieten)':''}">${p.weapons.length?'🔫':''}${p.weapons.length>1?'<small>'+p.weapons.length+'</small>':''}</div>`;
   s+=`<div class="slot" title="${p.avatar?p.avatar+' ('+AVATARS[p.avatar][0]+' GP)':'geen avatar'}">${p.avatar?AVATARS[p.avatar][2]:''}</div>`;
   s+=`<div class="slot" title="${p.suit||hasWP(p,'Astronaut')?'Ruimtepak ':''}${p.ticket?'Raket Ticket ':''}${p.ufo?'UFO('+(p.fuel||0)+' trips)':''}">${p.suit||hasWP(p,'Astronaut')?'🧑‍🚀':''}${p.ticket?'🎫':''}${p.ufo?'🛸':''}</div>`;
   h.innerHTML=s;
 }
-$('#hotbar').addEventListener('click',e=>{const s=e.target.closest('.slot.use');if(s&&canUse){if(s.dataset.w){canUse=false;shootMenu(P[cur]).finally(()=>{canUse=true;updateCards()})}else useItem(P[cur],+s.dataset.i)}});
+let busyUse=false;$('#hotbar').addEventListener('click',async e=>{const s=e.target.closest('.slot[data-i],.slot[data-w]');if(!s||busyUse)return;const p=P[cur];if(!p||!p.human||p.out||over||!started)return;
+  if(!canUse&&(p.moving||$('#over').style.display==='flex'||$('#smodal')&&$('#sov').style.display==='flex')){floatTxt(p,'Even wachten...','#fff');return}
+  const was=canUse;busyUse=true;canUse=true;try{if(s.dataset.w){if(p.weapons.length){canUse=false;await shootMenu(p)}}else if(p.items[+s.dataset.i])await useItem(p,+s.dataset.i)}catch(er){console.error(er)}finally{busyUse=false;canUse=was;updateCards()}});
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function setDie(el,n){el.innerHTML=[...Array(9)].map((_,i)=>`<i class="${PIPS[n].includes(i)?'on':''}"></i>`).join('')}
 
@@ -2064,7 +2066,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797852230';
+const BUILD='1797852361';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
