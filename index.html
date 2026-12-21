@@ -1972,7 +1972,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797850778';
+const BUILD='1797850985';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2090,5 +2090,25 @@ addEventListener('resize',()=>{clamp();apply();try{layoutCards()}catch(e){}});ap
 <script src="peer.js"></script>
 <script src="online.js"></script>
 </body>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+/* ===== instellingen blijven bewaard (v107) ===== */
+(function(){const K='pl_prefs_v1',NM='PLPREFS:';
+ const get=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!o){try{if((window.name||'').startsWith(NM))o=JSON.parse(window.name.slice(NM.length))}catch(e){}}return o};
+ const snapP=()=>{const tm=[];for(let i=0;i<20;i++){const e=document.getElementById('tm'+i);tm.push(e?e.value:'0')}
+  let setup=null;try{setup=localStorage.getItem('pl_setup_v1')}catch(e){}return{speed,muted,mus:MUS.on,mapSz,S:+S.toFixed(3),tm,setup}};
+ const put=()=>{try{const js=JSON.stringify(snapP());try{localStorage.setItem(K,js)}catch(e){}try{window.name=NM+js}catch(e){}}catch(e){}};
+ let o=get();
+ if(o){try{
+  try{if(!localStorage.getItem('pl_setup_v1')&&o.setup){localStorage.setItem('pl_setup_v1',o.setup);loadSetup()}}catch(e){}
+  (o.tm||[]).forEach((v,i)=>{const e=document.getElementById('tm'+i);if(e&&[...e.options].some(op=>op.value===v))e.value=v});
+  if(o.speed&&o.speed!==speed){speed=o.speed;$('#spd').textContent='⏩ '+speed+'x'}
+  if(typeof o.muted==='boolean'&&o.muted!==muted){muted=o.muted;$('#snd').textContent=muted?'🔇':'🔊'}
+  if(typeof o.mus==='boolean'&&o.mus!==MUS.on)$('#mus').click();
+  if(o.mapSz)for(let i=0;i<o.mapSz;i++)$('#mapT').click();
+  if(o.S&&o.S>=.25&&o.S<=2.6){S=o.S;resize()}
+ }catch(e){}}
+ setInterval(put,2500);addEventListener('pagehide',put);document.addEventListener('visibilitychange',put);
+ document.addEventListener('change',put);document.addEventListener('click',()=>setTimeout(put,50));
+})();
+</script>
 </html>
