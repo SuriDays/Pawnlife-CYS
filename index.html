@@ -1398,12 +1398,13 @@ async function winSplash(w,l,got){try{const v=$('#vic'),W_=aniOf(w.animal),L_=an
   v.innerHTML=`<div class="bg"></div><div class="sh"></div><div class="crown">👑</div><div class="em">${W_.e}</div><div class="t">🏆 ${w.name} WINT!</div><div class="g">+${eur(got)}</div><div class="l"><span>${L_.e}</span><br>${l.name} ligt eruit</div>`;v.style.display='flex';
   try{shake(16,.7);flashScr('255,240,170',.65);zoomPunch(.06);jingle(JG.win,.1,.15,.9);confettiAt(w.d.x,w.d.y,140);fxAt(w,'win')}catch(e){}
   await sleep(2100);v.style.display='none'}catch(e){try{$('#vic').style.display='none'}catch(_){}}}
+const EVTT=new Set(['grab1','grab2','grab3','lucky','bless','tele','casino','rps','temple','dpb','bank','hotel','jailbtn','check','comeet','golem']);
 async function fight(a,b,why='gevecht'){
   {const zo=zoneOwner[a.pos];if(zo!==undefined&&a.pos===b.pos&&(P[zo]===a||P[zo]===b)&&(P[zo]!==a||P[zo]!==b)){log(`🏠 ${P[zo].name} staat veilig op eigen zone (vakje ${a.pos}): geen gevecht`);await sleep(300);return}}
   if(MODE==='team'&&a.team!==undefined&&a.team===b.team){log(`🤝 ${a.name} en ${b.name} zijn teamgenoten: geen gevecht`);await sleep(300);return}
   if(weer[0]==='🌫️ Mistig'){log(`🌫️ Mist: ${a.name} en ${b.name} zien elkaar niet, geen gevecht`);await sleep(400);return}
   if(!opened){log(`🤝 ${a.name} en ${b.name} staan samen: de game is nog niet open (niemand over Start), geen gevecht`);await sleep(500);return}
-  if(a.shield>0||b.shield>0){log(`${a.name} en ${b.name} staan samen, ❌ beschermt`);await sleep(600);return}
+  {const tt=tileOf(a.pos).t,onEvt=EVTT.has(tt);if((a.shield>0||b.shield>0)&&onEvt)log(`⚠️ Op een event-vakje (${tt}) ben je niet veilig: ❌ beschermt hier niet`);else if(a.shield>0||b.shield>0){log(`${a.name} en ${b.name} staan samen, ❌ beschermt`);await sleep(600);return}}
   for(const q of [b,a]){const fi=q.items.indexOf('Flee');if(fi>=0){q.items.splice(fi,1);log(`🏃 ${q.name} gebruikt Flee en ontsnapt aan het gevecht`);floatTxt(q,'Flee!','#fff');await sleep(500);return}}
   a.st.attacked++;b.st.defended++;const gps={[P.indexOf(a)]:gpOf(a),[P.indexOf(b)]:gpOf(b)};
   await vsSplash(a,b);
@@ -2143,7 +2144,7 @@ if(!d.prijzen.some(r=>r[1]==='Brandweerauto'))d.prijzen.push(['Black Smith','Bra
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797854477';
+const BUILD='1797854773';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
