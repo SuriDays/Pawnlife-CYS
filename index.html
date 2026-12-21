@@ -390,8 +390,20 @@ function landmark(ti,cx,cy,z,t,id){const yc=cy+TH/2-z*U;
 
 function bldDeco(b,cx,cy,t,x,y){const id=x*31+y*17,yc=cy+TH/2,top=yc-2.7*U;
  const n=nightness();
+ if(b.n==='Ziekenhuis'){
+  // ZIEKENHUIS-DESIGN (v196): wit gebouw, rode bandjes, kruis op de gevel, ramen in rijen, ambulance-ingang, helikopterplatform op het dak
+  for(let side=0;side<2;side++){
+   for(let r=0;r<2;r++){const z0=.5+r*.85,z1=z0+.55;for(const u of[[.1,.38],[.62,.9]]){const lit=((id+r*5+side*3+(u[0]>.5?1:0))%5)<1+n*4;fW(cx,cy,z0,z1,0,side,u[0],u[1],.15,.85,lit?'#ffe9a0':(side?'#9ccbe8':'#c4e6fa'))}}
+   fW(cx,cy,1.2,1.32,0,side,0,1,0,1,'#e53935');
+   fW(cx,cy,2.05,2.45,0,side,0,1,0,1,'#e53935');fW(cx,cy,2.0,2.05,0,side,0,1,0,1,'#fff')}
+  if(b.ox+b.oy===1){for(let side=0;side<2;side++){fW(cx,cy,.45,2.0,0,side,.18,.82,.1,.9,'#fff');fW(cx,cy,.45,2.0,0,side,.38,.62,.18,.82,'#e53935');fW(cx,cy,.45,2.0,0,side,.24,.76,.4,.6,'#e53935')}}
+  if(b.ox===0&&b.oy===0){fW(cx,cy,.4,1.35,0,0,.2,.8,0,.5,'#fff');fW(cx,cy,.4,1.35,0,0,.26,.74,0,.5,'#bfe6ff');fW(cx,cy,.4,1.35,0,0,.48,.52,0,.5,'#e53935');fW(cx,cy,1.4,1.6,0,0,.15,.85,0,1,'#2e9e5b')}
+  if(b.ox===1&&b.oy===0){const hy=top-2,rx=TW/2*.5,ry=TH/2*.5;ctx.fillStyle='#4a4f55';ctx.beginPath();ctx.ellipse(cx,hy,rx,ry,0,0,7);ctx.fill();ctx.strokeStyle='#ffd23f';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('H',cx,hy+5)}
+  if(b.ox===0&&b.oy===1){const on2=Math.sin(t*3)>0;ctx.fillStyle=on2?'#2ecc71':'#1b7a43';const q=top-8;ctx.fillRect(cx-2,q-18,4,12);ctx.fillRect(cx-6,q-14,12,4)}
+ }else{
  for(let r=0;r<2;r++){const z0=.55+r*.8,z1=z0+.7;for(let side=0;side<2;side++){const h=(id+r*5+side*3)%7,lit=h<2+n*5;fW(cx,cy,z0,z1,0,side,.28,.72,.18,.82,lit?(side?'#ffcf5a':'#ffe27a'):(side?'#4f6d92':'#8cc2ee'))}}
  for(let side=0;side<2;side++){fW(cx,cy,2.0,2.45,0,side,.0,1,0,1,((id+side)%2)?shade(b.c,1.35):'#fff')}
+ }
  if(b.ox===0&&b.oy===0){fW(cx,cy,.5,1.35,0,0,.38,.62,0,.5,'#3a2410')}
  if(b.n==='Ziekenhuis'||b.n==='Begraafplaats'||b.n==='Arena'||b.n==='Gym'||b.n==='PotionLab'||b.n==='Black Smith'||b.n==='RPS Shop'||b.n==='Ability Store'||b.n==='Ruimteshop'||b.n==='Arbeidsmarkt'||b.n==='Property Shop'){}
  if(b.ox===1&&b.oy===1){const sx=cx,sy=top-8;
@@ -2293,7 +2305,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797895553';
+const BUILD='1797895763';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
