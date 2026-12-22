@@ -1177,7 +1177,7 @@ function findWP(t){const n=ns(t);for(const[a,w]of Object.entries(WPALIAS))if(n.i
 function freeZone(name){const ids=DATA.zones[name]||[];return ids.find(i=>zoneOwner[i]===undefined)}
 function wpTaken(w,p){return P.some(q=>q!==p&&!q.out&&q.wp.includes(w))}
 function claim(p,id){zoneOwner[id]=P.indexOf(p);try{fxAt(p,'zone')}catch(e){}return tileOf(id).d}
-async function instantUp(p,zn){try{const row=zoneRows(p).find(r=>r.n===zn);if(!row||row.lv>=row.mx)return;const c=upCost(p,row.lv);if(p.money<c)return;let up=false;if(p.human)up=(await ask('⬆️ Meteen upgraden?',`Je hebt ${zn} net gekocht. Level ${row.lv} naar ${row.lv+1} voor <b>${eur(c)}</b>. Geld: ${eur(p.money)}.`,['⬆️ Meteen upgraden','Nee']))===0;else up=false;if(up)doUpgrade(p,row)}catch(e){}}
+async function instantUp(p,zn){try{const row=zoneRows(p).find(r=>r.n===zn);if(!row||row.lv>=row.mx)return;const c=upCost(p,row.lv);if(p.money<c)return;let up=false;if(p.human)up=(await ask('⬆️ Meteen upgraden?',`Je hebt ${zn} net gekocht. Level ${row.lv} naar ${row.lv+1} voor <b>${eur(c)}</b>. Geld: ${eur(p.money)}.<br><small>🎁 Zone-events: ${(typeof zevLadder==='function'?zevLadder(zn):'')}</small>`,['⬆️ Meteen upgraden','Nee']))===0;else up=false;if(up)doUpgrade(p,row)}catch(e){}}
 function makelaarBonus(p,id){return;if(!p.wp.includes('Makelaar')||(zoneLvl[id]||0)>0)return;zoneLvl[id]=1;try{bAnim(id,1)}catch(e){}log(`🏘️ Makelaar ${p.name} krijgt een gratis upgrade op vakje ${id} (voorstel)`)}
 async function destMove(p,text){
   const n=ns(text);let dest=null;
@@ -2305,7 +2305,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797921779';
+const BUILD='1797922115';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2637,6 +2637,11 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v204: Zone-events zichtbaar (doc Bord 2 Zone-events Definitief 25 nov): per zone toon je welk event elk level geeft; bij Meteen upgraden en bij landen ===== */
+const zevLadder=zn=>{const L=ZEV[zn]||ZEV.def;const mx=ZMAX(zn);return L.slice(0,mx).map((w,i)=>`L${i+1} ${w.replace(' (RP Select)','')}`).join(' · ')};
+window.zevLadder=zevLadder;
+{const _le2=landEffect;landEffect=async function(p,tp){try{if(p.human&&typeof tileOf==='function'){const T=tileOf(p.pos);if(T.t==='zone'){window._zs=window._zs||{};if(!window._zs[T.d]){window._zs[T.d]=1;log(`🎁 ${T.d}: eigen zone geeft 1x per ronde een event per level → ${zevLadder(T.d)}`);try{floatTxt(p,'🎁 '+zevLadder(T.d).split(' · ').slice(0,2).join(' · ')+' …','#ffe08a')}catch(e){}}}}}catch(e){}return _le2.apply(this,arguments)}}
 
 /* ===== v201: Commentator "wat kan er nog gebeuren" (doc Level-systeem/Commentator): beurtvolgorde-voordeel, kans om elkaar te bereiken (som van 2 dobbelstenen), laatste kans (🏥 + 1 leven), comeback-kans (minder RP maar meer GP). Zinnen = voorstel ===== */
 {const _gm2=golemsMove;golemsMove=async function(){try{if(COMM&&P.length>1&&round>=2){const o=P.filter(q=>!q.out).sort(rkCmp);if(o.length>1){const a=o[0],b=o[1],left=MAXR-round;
