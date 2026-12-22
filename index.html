@@ -2305,7 +2305,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797922931';
+const BUILD='1797924021';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2638,6 +2638,16 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
 
+/* ===== v208: Uit het Ziekenhuis: kies richting (links = terug naar Brug-begin, rechts = vooruit naar Brug-einde) en baan A, B of C (Ricky 22 dec; doc 24 nov: je mag zelf links of rechts kiezen) ===== */
+async function hospExitChoice(p){if(p.out||p.pos<166||p.pos>264)return;
+  let back=false,ln=p.pos<=198?'A':p.pos<=231?'B':'C';
+  if(p.human){const d=await ask('🏥 Uit het Ziekenhuis','Je loopt de Brug op. Welke kant op?',['▶️ Rechts: vooruit naar het Brug-einde','◀️ Links: terug naar het Brug-begin']);back=d===1;
+    const l=await ask('🛣️ Welke baan?','Kies baan A (buiten), B (midden) of C (binnen).',['Baan A','Baan B','Baan C']);ln=['A','B','C'][l<0?0:l]}
+  else{back=Math.random()<.35;ln=pick(['A','B','C'])}
+  const i=(p.pos<=198?p.pos-165:p.pos<=231?p.pos-198:p.pos-231),np=ln==='A'?165+i:ln==='B'?198+i:231+i;
+  if(np!==p.pos){try{await jump(p,np,500)}catch(e){p.pos=np}}
+  p.rev=back;log(`🏥➡️ ${p.name} verlaat het Ziekenhuis: baan ${ln}, richting ${back?'links (terug naar het Brug-begin)':'rechts (vooruit naar het Brug-einde)'}`)}
+
 /* ===== v207: Tak Tori-blog (doc Level-systeem/Commentator): "vertel het verhaal" van de speler die het slecht deed, respectvol en met feiten uit de stats. Open vraag in de docs: alleen slechte spelers of alle verhalen -> hier: de laagste plek + 1 opvallend verhaal (voorstel) ===== */
 {const _ft=finish;finish=async function(){try{if(typeof COMM!=='undefined'&&P.length>=3){const o=P.filter(q=>!q.sp&&q.sp===undefined||true).slice().sort(rkCmp);const w=o[o.length-1],top=o[0];
   if(w&&top&&w!==top){const st=w.st||{},d=st.deaths||0,h=st.hosp||0,lost=st.lost||0,r=Math.max(0,round),k=w.kills||0;
@@ -2722,7 +2732,7 @@ async function jailTile(p){const pi=P.indexOf(p);
 {const _th=toHospital;toHospital=async function(p){const b0=p.bed;const r=await _th.apply(this,arguments);try{if(p.bed&&p.bed!==b0){p.hospR=round;p.skip=0}}catch(e){}return r}}
 {const _pth=playTurn;playTurn=async function(p){
   if(p.bed&&!p.out){
-    if(p.hospR===undefined||round>p.hospR){log(`🚪 ${p.name} mag het Ziekenhuis uit (volgende ronde): kamer vrij`);try{bedFree(p)}catch(e){}p.grave=false;p.hospR=undefined;
+    if(p.hospR===undefined||round>p.hospR){log(`🚪 ${p.name} mag het Ziekenhuis uit (volgende ronde): kamer vrij`);try{bedFree(p)}catch(e){}p.grave=false;p.hospR=undefined;try{await hospExitChoice(p)}catch(e){console.error(e)}
       try{if(eigOwner['Ziekenhuis']===undefined)await eigArrive(p,'Ziekenhuis')}catch(e){console.error(e)}}
     else{log(`🏥 ${p.name} ligt nog in het Ziekenhuis (mag volgende ronde eruit)`);say(`🏥 ${p.name} ligt in het Ziekenhuis`);await sleep(600);return}}
   return _pth.apply(this,arguments)}}
