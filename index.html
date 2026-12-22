@@ -1759,7 +1759,7 @@ async function landEffect(p,teleported){
     case 'temple':await templeVisit(p);break;
     case 'start':if(!teleported){}break;
     case 'deur':case 'deurpost':{const f=T.t==='deur'?2000:3000;const a=payTo(p,'Deurwaarder',f);p.st.deurPaid+=a;sBad();floatTxt(p,'Deurwaarder −'+eur(a),'#ff6a6a');log(`👮 ${p.name} betaalt ${eur(a)} aan de Deurwaarder`);break}
-    case 'jailbtn':case 'gevangenis':await toJail(p);break;
+    case 'jailbtn':case 'gevangenis':await jailTile(p);break;
     case 'comeet':try{fxAt(p,'fire')}catch(e){}await comeet(p);break;
     case 'hotel':{let rest=false;if(p.money>=5000){if(p.human)rest=(await ask('🏨 Hotel',`Overnachten voor <b>€5K</b>? Je bent dan 2 beurten onkwetsbaar (❌).`,['Overnachten','Nee']))===0;else rest=p.money>15000&&Math.random()<.5}if(rest){const ho=eigOwner['Hotel'];if(ho!==undefined&&ho!==pi){pay(p,P[ho],5000);P[ho].st.eigInc+=5000}else pay(p,null,5000);{const hm=P.find(q=>q!==p&&q.wp.includes('Hotelmanager'));if(hm){gain(hm,1000);log(`🏨 Hotelmanager ${hm.name} +€1K`)}}p.shield=2;fxAt(p,'heal');log(`🏨 ${p.name} overnacht in het Hotel (❌)`)}break}
     case 'casino':{await casinoGame(p);break}
@@ -2305,7 +2305,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1797920692';
+const BUILD='1797921137';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2637,6 +2637,45 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v199: GEVANGENIS-SYSTEEM (docs: Dobbelspellen 21 okt, Werkpassen 26 okt, Eigendommen 26 okt): verhoor = gok 1-6 (goed = vrij, fout = vast voor het aantal ogen), hoger beroep max 2x per ronde voor €1K per vonnis-ronde (max €6K) naar de Advocaat, Rechter +€3K, blijft het vonnis staan dan blijf je zitten; eigenaar van de Gevangenis verlaat hem met ✖️; teamgenoten bevrijden. Uitkomst van het hoger beroep (zelfde gok) en Advocaat-vrijkopen €2K per ronde (oude Advocaat-prijslijst) = voorstel ===== */
+async function jailGuess(p,txt){let g;if(p.human){g=await ask('⚖️ '+txt,'Kies een getal van 1 t/m 6. Gooit de dobbelsteen jouw getal, dan ben je <b>vrij</b>. Anders blijf je zoveel rondes vast als de ogen.',['1','2','3','4','5','6']);if(g<0)g=rnd(6);else g=g+1}else g=1+rnd(6);const r=d6();return{g,r,ok:g===r}}
+{const _tj=toJail;toJail=async function(p){const was=p.jail>0;const r=await _tj.apply(this,arguments);
+  try{if(!was&&p.jail>0&&!p.out){const o=await jailGuess(p,'Verhoor in de Gevangenis');
+    if(o.ok){p.jail=0;p.skip=0;floatTxt(p,`⚖️ ${o.g}=${o.r}: VRIJ`,'#7CFC00');log(`⚖️ Verhoor: ${p.name} gokt ${o.g}, dobbelsteen ${o.r}: goed, direct vrij (✖️)`);p.shield=Math.max(p.shield||0,1)}
+    else{p.jail=o.r;p.skip=o.r;floatTxt(p,`⚖️ ${o.g}≠${o.r}: ${o.r} ronde(s)`,'#ff6b6b');log(`⚖️ Verhoor: ${p.name} gokt ${o.g}, dobbelsteen ${o.r}: fout, ${o.r} ronde(s) vast`)}}}catch(e){console.error(e)}
+  return r}}
+hogerBeroep=async function(p){
+  const adv=P.find(q=>!q.out&&q!==p&&q.wp.includes('Advocaat')),rch=P.find(q=>!q.out&&q!==p&&q.wp.includes('Rechter'));
+  const dd=(typeof dagdeel==='function'?dagdeel():'');
+  for(let n=0;n<2&&p.jail>0;n++){
+    const rest=Math.min(6,p.jail),tar=1000*rest,vrij=2000*Math.min(5,p.jail);
+    if(p.money<=0)return;
+    let k=-1;
+    if(p.human){k=await ask('⚖️ Gevangenis',`Je zit nog <b>${p.jail}</b> ronde(s) vast.<br>• <b>Hoger beroep</b>: ${eur(tar)} (€1K per ronde) naar de Advocaat. Je gokt opnieuw 1-6: goed = vrij, fout = het vonnis blijft staan. (poging ${n+1}/2 deze ronde)<br>• <b>Advocaat vrijkopen</b>: ${eur(vrij)} (€2K per ronde, zeker vrij). <small>(Uitkomst hoger beroep en vrijkopen = voorstel)</small>`,[`⚖️ Hoger beroep · ${eur(tar)}`,`🧑‍⚖️ Vrijkopen · ${eur(vrij)}`,'Nee, uitzitten']);if(k===2||k<0)return}
+    else{if(p.jail>=3&&p.money>=vrij+4000&&Math.random()<.45)k=1;else if(p.jail>=2&&p.money>=tar+3000&&Math.random()<(n?.15:.35))k=0;else return}
+    const cost=k===0?tar:vrij;if(p.money<cost){if(p.human)floatTxt(p,'Te weinig geld','#f88');return}
+    pay(p,adv||null,cost);if(adv)adv.st.eigInc+=cost;
+    if(k===0&&rch){gain(rch,3000);rch.st.eigInc+=3000;log(`⚖️ Rechter ${rch.name} +€3K (hoger beroep)`)}
+    if(k===1){p.jail=0;p.skip=0;p.shield=Math.max(p.shield||0,1);floatTxt(p,'🧑‍⚖️ Vrijgekocht','#7CFC00');log(`🧑‍⚖️ ${p.name} koopt zich vrij via de Advocaat${adv?' ('+adv.name+')':''} voor ${eur(cost)} (✖️)`);updateCards();return}
+    const o=await jailGuess(p,'Hoger beroep');
+    if(o.ok){p.jail=0;p.skip=0;p.shield=Math.max(p.shield||0,1);floatTxt(p,`⚖️ ${o.g}=${o.r}: VRIJ!`,'#7CFC00');log(`⚖️ ${p.name} wint hoger beroep (gok ${o.g}, dobbelsteen ${o.r}), betaalt ${eur(cost)}${adv?' aan Advocaat '+adv.name:''} (✖️)`);updateCards();return}
+    floatTxt(p,`⚖️ ${o.g}≠${o.r}: vonnis blijft`,'#ff6b6b');log(`⚖️ ${p.name} verliest hoger beroep (gok ${o.g}, dobbelsteen ${o.r}): het vonnis blijft staan, betaalt ${eur(cost)}`)}
+}
+async function jailTile(p){const pi=P.indexOf(p);
+  if(eigOwner['Gevangenis']===pi){p.shield=Math.max(p.shield||0,2);floatTxt(p,'✖️ eigen Gevangenis','#cfc');log(`⛓️ ${p.name} is eigenaar van de Gevangenis: niet vast, ✖️ (niemand kan hem doden)`);return}
+  if(typeof MODE!=='undefined'&&MODE==='team'&&p.team!==undefined){const m=P.filter(q=>q!==p&&!q.out&&q.team===p.team&&q.jail>0);if(m.length){m.forEach(q=>{q.jail=0;q.skip=0;q.shield=Math.max(q.shield||0,1)});log(`🤝 ${p.name} bevrijdt teamgenoot(en) uit de Gevangenis: ${m.map(q=>q.name).join(', ')} (✖️)`);floatTxt(p,'🤝 teamgenoten vrij','#7CFC00');return}}
+  await toJail(p)}
+{const _pt2=playTurn;playTurn=async function(p){const j0=p.jail;const r=await _pt2.apply(this,arguments);try{if(j0>0&&p.jail===0&&!p.out&&!(p.skip>0)){p.shield=Math.max(p.shield||0,1);log(`✖️ ${p.name} komt uit de Gevangenis: even onkwetsbaar`)}}catch(e){}return r}}
+
+/* ===== v199: Ziekenhuis: je mag de volgende ronde eruit (Ricky 22 dec) + Ziekenhuis kopen bij het verlaten als niemand het heeft (Ricky 22 dec) ===== */
+{const _th=toHospital;toHospital=async function(p){const b0=p.bed;const r=await _th.apply(this,arguments);try{if(p.bed&&p.bed!==b0){p.hospR=round;p.skip=0}}catch(e){}return r}}
+{const _pth=playTurn;playTurn=async function(p){
+  if(p.bed&&!p.out){
+    if(p.hospR===undefined||round>p.hospR){log(`🚪 ${p.name} mag het Ziekenhuis uit (volgende ronde): kamer vrij`);try{bedFree(p)}catch(e){}p.grave=false;p.hospR=undefined;
+      try{if(eigOwner['Ziekenhuis']===undefined)await eigArrive(p,'Ziekenhuis')}catch(e){console.error(e)}}
+    else{log(`🏥 ${p.name} ligt nog in het Ziekenhuis (mag volgende ronde eruit)`);say(`🏥 ${p.name} ligt in het Ziekenhuis`);await sleep(600);return}}
+  return _pth.apply(this,arguments)}}
 
 /* ===== v198: Commentator (GEKOZEN 18 okt: optie 1 sjabloon-zinnen uit het logboek + optie 3 stem via tekst-naar-spraak). Zinnen = voorstel ===== */
 let COMM=+(localStorage.getItem('pl_comm')||1);
