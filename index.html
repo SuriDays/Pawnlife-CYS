@@ -377,7 +377,7 @@ let TLAB=[];const LABC={bank:'#cfd8dc',casino:'#ff4fb8',hotel:'#40c4ff',gevangen
 function drawNode(id,cx,cy,t){drawNode0(id,cx,cy,t);const yc=cy+TH/2-U;
   if(id===starTile&&started){ctx.save();const bob=Math.sin(t*3)*5;ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(cx,yc-28,2,cx,yc-28,46);g.addColorStop(0,'rgba(255,230,90,.85)');g.addColorStop(1,'rgba(255,200,0,0)');ctx.fillStyle=g;ctx.fillRect(cx-50,yc-80,100,100);for(let k=0;k<8;k++){const an=t*.8+k*Math.PI/4;ctx.strokeStyle='rgba(255,236,120,'+(.35+.25*Math.sin(t*4+k))+')';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*20,yc-28+Math.sin(an)*20);ctx.lineTo(cx+Math.cos(an)*(34+6*Math.sin(t*5+k)),yc-28+Math.sin(an)*(34+6*Math.sin(t*5+k)));ctx.stroke()}ctx.restore();const sc=1+.12*Math.sin(t*5);ctx.font=Math.round(34*sc)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText('⭐',cx,yc-22+bob);ctx.font='14px sans-serif';ctx.fillText('✨',cx+22*Math.cos(t*2),yc-30+14*Math.sin(t*2));ctx.fillText('✨',cx-22*Math.cos(t*2+1),yc-30-14*Math.sin(t*2+1));TLAB.push({cx,cy:cy-U*2.2,s:'⭐ STAR '+eur(STARP),c:'#ffd23f'})}
   {const T0=tileOf(id),ti0=T0.t;if(cx>-60&&cx<W+60&&cy>-80&&cy<H+60){if(ti0==='zone'){const o=zoneOwner[id];if(o!==undefined&&P[o])TLAB.push({cx,cy:cy+TH/2-U*(1.6+(zoneLvl[id]||0)*.9),s:T0.d+(zoneLvl[id]?' L'+zoneLvl[id]:''),c:P[o].color,o:P[o].color})}else if(LABC[ti0]&&ti0!=='bless'&&ti0!=='lucky'&&!(id>165&&ti0==='leeg')){const hh={bank:3.4,casino:3.6,hotel:5.2,gevangenis:3.6,hosp:4.2}[ti0]||1.9;TLAB.push({cx,cy:cy+TH/2-U*hh,s:tileLabel(id),c:LABC[ti0]})}}}ctx.textAlign='center';ctx.font='18px sans-serif';
-  if(cones[id]&&round-cones[id].r<=1)ctx.fillText('🔶',cx,yc-4);else if(FLIT.includes(id))ctx.fillText('📸',cx,yc-4);else if(works&&works.id===id&&round-works.r<=0)ctx.fillText('🚧',cx,yc-4)}
+  if(window.__drops&&window.__drops[id])ctx.fillText('🎁',cx,yc-4);else if(cones[id]&&round-cones[id].r<=1)ctx.fillText('🔶',cx,yc-4);else if(FLIT.includes(id))ctx.fillText('📸',cx,yc-4);else if(works&&works.id===id&&round-works.r<=0)ctx.fillText('🚧',cx,yc-4)}
 let BANIM={},BCNT=0,lastHot=-9;
 function bAnim(i,nl){BANIM[i]={t:gT+.12*(BCNT++%8),lv:nl};if(nl>=5&&gT-lastHot>1.5){lastHot=gT;try{showBanner('🏨 HOTEL!','#7ab6f0')}catch(e){}}}
 function drawBuildings(cx,cy,lv,col,t,id){const A=BANIM[id];if(A&&t-A.t<1.6){const age=t-A.t;if(age<0)return drawBuildings0(cx,cy,Math.max(0,lv-1)||0,col,t);
@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798234923';
+const BUILD='1798235286';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3702,6 +3702,25 @@ const wItem=()=>{const w=LAD.map((_,i)=>LAD.length+2-i);let r=Math.random()*w.re
   if(part.some(q=>q.human))await ask('🟣 Rank Point Hunter',`Item: <b>${LAD[it]}</b><br>${part.map(q=>q.name+': '+num.get(q)).join(', ')}<br>${res.join('<br>')}`,['OK']);
   }catch(e){console.error(e)}return}
  return _sw.apply(this,arguments)}}
+})();
+</script>
+<script>
+/* v261: Item Drop (RP item placed on an empty Buitenstad tile, picked up when landing) + RangPointLottery name fix */
+(()=>{
+const DT=[7,67,72,81,163,165];window.__drops=window.__drops||{};
+const D=window.__drops;
+function expire(){for(const k of Object.keys(D)){if(round-D[k].r>=3){log(`🎁 Item Drop (${D[k].item}) on tile ${k} has disappeared`);delete D[k]}}}
+async function place(p,item){
+ expire();const free=DT.filter(t=>!D[t]&&P.every(q=>q.out||q.pos!==t));
+ if(Object.keys(D).length>=2){const old=Object.keys(D).sort((a,b)=>D[a].r-D[b].r)[0];delete D[old]}
+ if(!free.length){addRP(p,item,1);return item+' (no free tile: you get it)'}
+ const t=free[rnd(free.length)];D[t]={item,r:round};
+ log(`🎁 Item Drop: ${item} placed on tile ${t} (stays 3 rounds, first to land takes it)`);try{floatTxt(p,'🎁 '+item+' → tile '+t,'#ffd54a')}catch(e){}
+ return item+' dropped on tile '+t}
+window.__dropPlace=place;{const _ao=applyOutcome;applyOutcome=async function(p,text,cat,depth){if(CURW==='Item Drop'&&!(depth>0)){const t=String(text).replace(/^#\d+\s*/,'').trim();if(DATA.wheels['Item Drop'].some(o=>String(o[0]).replace(/^#\d+\s*/,'').trim()===t))return place(p,t)}return _ao.apply(this,arguments)}}
+{const _le=landEffect;landEffect=async function(p,t){const r=await _le.apply(this,arguments);try{if(!p.out&&D[p.pos]&&p.pos>=1){const d=D[p.pos];delete D[p.pos];addRP(p,d.item,1);sCoin();floatTxt(p,'🎁 '+d.item,'#ffd54a');log(`🎁 ${p.name} picks up the Item Drop: ${d.item}`)}}catch(e){}return r}}
+{const _pt=playTurn;playTurn=async function(){try{expire()}catch(e){}return _pt.apply(this,arguments)}}
+{const _sw=spinWheel;spinWheel=async function(p,w,d){if(w==='RangPointLottery'||w==='RangPointLottery Items'||w==='RangPoint Lottery')w=(w==='RangPointLottery'&&Math.random()<.7)?'RangPointLottery (Properties)':'RangPointLottery (Items)';return _sw.call(this,p,w,d)}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
