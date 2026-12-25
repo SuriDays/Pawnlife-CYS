@@ -21,7 +21,7 @@ function makeP2PDb(){
   function mkDoc(path){return{id:path.split('/').pop(),path,
     get:async()=>snapDoc(path),
     set:d=>write(path,d),
-    update:async d=>{if(!store[path])throw{code:'invalid_argument',message:'bestaat niet'};return write(path,Object.assign({},store[path],d))},
+    update:async d=>{if(!store[path])throw{code:'invalid_argument',message:'does not exist'};return write(path,Object.assign({},store[path],d))},
     delete:()=>write(path,null),
     onSnapshot:next=>{const l={type:'doc',path,fire:()=>next(snapDoc(path))};lis.push(l);setTimeout(()=>l.fire(),0);return()=>{const i=lis.indexOf(l);if(i>=0)lis.splice(i,1)}},
     collection:c=>mkCol(path+'/'+c)}}
@@ -34,8 +34,8 @@ function makeP2PDb(){
     const add=(src,next)=>{const sc=document.createElement('script');sc.src=src;sc.onload=()=>res();sc.onerror=next;document.head.appendChild(sc)};
     add('peerjs.min.js',()=>add('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',()=>add('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',()=>rej(new Error('lib')))));
   });
-  const ERR={'unavailable-id':'Deze kamercode is al in gebruik.','peer-unavailable':'Geen kamer gevonden met deze code. Klopt de code, en heeft de host de kamer nog open?',network:'Geen internetverbinding met de server.','server-error':'De verbindingsserver reageert niet. Probeer het zo opnieuw.','browser-incompatible':'Online spelen werkt niet in deze weergave. Open de link in Safari of Chrome.',lib:'De verbindingsbibliotheek kon niet laden. Controleer je internet.'};
-  const mkErr=t=>{const e=new Error(t);e.friendly=ERR[t]||('Verbindingsfout: '+t);return e};
+  const ERR={'unavailable-id':'This room code is already in use.','peer-unavailable':'No room found with this code. Is the code right, and does the host still have the room open?',network:'No internet connection to the server.','server-error':'The connection server is not responding. Try again in a moment.','browser-incompatible':'Online play does not work in this view. Open the link in Safari or Chrome.',lib:'The connection library could not load. Check your internet.'};
+  const mkErr=t=>{const e=new Error(t);e.friendly=ERR[t]||('Connection error: '+t);return e};
   const newPeer=id=>{const cfg=window.__PEERCFG||{};return new Peer(id,Object.assign({config:{iceServers:ICE}},cfg))};
   async function host(c){
     await lib();code=c;isHost=true;left=false;

@@ -1,4 +1,4 @@
-/* PawnLife online: de host-telefoon draait het spel, vrienden sluiten aan met een kamercode.
+/* PawnLife online: de host-telefoon draait het spel, friends sluiten aan met een kamercode.
    Opslag: de gedeelde db van dit artifact.
      rooms/CODE                {host, state:'lobby'|'play'|'done', ts}
      rooms/CODE/seats/UID      {name, animal, t}           (elke speler schrijft zijn eigen stoel)
@@ -33,27 +33,27 @@ box.innerHTML=`<style>
 #onl .code{font-size:44px;letter-spacing:8px;color:#ffd23f;text-align:center;text-shadow:0 3px 0 #000}
 #onl .seat{padding:4px 8px;margin:3px 0;background:#173a52;border-left:6px solid #6ad7ff;font-size:19px}
 #onl small{display:block;font-size:16px;opacity:.9;margin:4px 0}
-</style><h3>🌐 Online met vrienden</h3>
-<div id="onS"><small>Online laden...</small></div>
-<div id="onA" style="display:none"><div class="r"><button class="btn go" id="onHost">🏠 Maak een kamer (jij bent de host)</button><button class="btn" id="onJoin">🔑 Doe mee met een kamer</button><button class="btn" id="onBack" style="display:none"></button></div></div>
-<div id="onH" style="display:none"><small>Kamercode (geef dit aan je vrienden):</small><div class="code" id="onCode"></div>
-<small>Vrienden openen <b>dezelfde link</b>, tikken op “Doe mee met een kamer” en typen de code. Daarna zie je ze hieronder. Jij blijft de host: laat dit scherm open en je scherm aan staan tijdens het spelen.</small>
-<div id="onSeats"><small>Nog niemand binnen...</small></div><small>Tik daarna hieronder op START. Wie meedoet krijgt de volgende spelers-rijen (de rest blijft bot).</small></div>
-<div id="onJ" style="display:none"><small>Kamercode van de host:</small><input id="jCode" maxlength="4" placeholder="ABCD" autocapitalize="characters"><small>Jouw naam:</small><input id="jName" maxlength="20" placeholder="Naam"><small>Jouw poppetje:</small><select id="jAni"></select><div class="r"><button class="btn go" id="jGo">✅ Meedoen</button><button class="btn red" id="jX">Annuleren</button></div><div id="jMsg"><small></small></div></div>`;
+</style><h3>🌐 Online with friends</h3>
+<div id="onS"><small>Loading online...</small></div>
+<div id="onA" style="display:none"><div class="r"><button class="btn go" id="onHost">🏠 Create a room (you are the host)</button><button class="btn" id="onJoin">🔑 Join a room</button><button class="btn" id="onBack" style="display:none"></button></div></div>
+<div id="onH" style="display:none"><small>Room code (give this to your friends):</small><div class="code" id="onCode"></div>
+<small>Friends open <b>the same link</b>, tap “Join a room” and type the code. Then you will see them below. You stay the host: keep this screen open and your screen on while playing.</small>
+<div id="onSeats"><small>Nobody has joined yet...</small></div><small>Then tap START below. Whoever joins gets the next player rows (the rest stay bots).</small></div>
+<div id="onJ" style="display:none"><small>Room code of the host:</small><input id="jCode" maxlength="4" placeholder="ABCD" autocapitalize="characters"><small>Your name:</small><input id="jName" maxlength="20" placeholder="Name"><small>Your pawn:</small><select id="jAni"></select><div class="r"><button class="btn go" id="jGo">✅ Join</button><button class="btn red" id="jX">Cancel</button></div><div id="jMsg"><small></small></div></div>`;
 q$('#startBtn').parentNode.insertBefore(box,q$('#startBtn'));
 const O=id=>document.getElementById(id);
 const oshow=(id,v)=>{O(id).style.display=v?'':'none'};
 function msg(t){O('onS').innerHTML=`<small>${t}</small>`}
-function renderSeats(){const ids=Object.keys(ON.seats);O('onSeats').innerHTML=ids.length?ids.map(u=>`<div class="seat">${u===ON.uid?'👑 ':'📱 '}${esc(ON.seats[u].name)}${u===ON.uid?' (jij, host)':''}</div>`).join(''):'<small>Nog niemand binnen...</small>'}
+function renderSeats(){const ids=Object.keys(ON.seats);O('onSeats').innerHTML=ids.length?ids.map(u=>`<div class="seat">${u===ON.uid?'👑 ':'📱 '}${esc(ON.seats[u].name)}${u===ON.uid?' (you, host)':''}</div>`).join(''):'<small>Nobody has joined yet...</small>'}
 
 /* ---------- starten ---------- */
 (async()=>{
   if(PEER){ON.p2p=makeP2PDb();ON.db=ON.p2p.db;try{ON.uid=localStorage.getItem('pl_uid');if(!ON.uid){ON.uid='u'+Math.random().toString(36).slice(2,12);localStorage.setItem('pl_uid',ON.uid)}}catch(e){ON.uid='u'+Math.random().toString(36).slice(2,12)}}
   if(PEER&&/mock=p2p/.test(location.search))ON.uid=window.name;
   if(!PEER){ON.db=await useCap('db');const us=await useCap('user');try{ON.uid=us?await us.id():null}catch(e){ON.uid=null}}
-  if(!ON.db||!ON.uid){msg('Online spelen werkt alleen als je bent ingelogd op claude.ai in de Claude-app en de maker je als <b>Contributor</b> heeft toegevoegd.');return}
+  if(!ON.db||!ON.uid){msg('Online play only works if you are logged in to claude.ai in the Claude app and the creator has added you as a <b>Contributor</b>.');return}
   msg('');oshow('onA',1);
-  try{const s=JSON.parse(localStorage.getItem('pl_online')||'null');if(s&&s.code){const b=O('onBack');b.style.display='';b.textContent='↩️ Terug naar kamer '+s.code;b.onclick=()=>joinRoom(s.code,s.name,s.animal)}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('pl_online')||'null');if(s&&s.code){const b=O('onBack');b.style.display='';b.textContent='↩️ Back to room '+s.code;b.onclick=()=>joinRoom(s.code,s.name,s.animal)}}catch(e){}
 })();
 
 const ALF='ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -62,29 +62,29 @@ O('onHost').onclick=async()=>{
     for(let k=0;k<8;k++){const c=[...Array(4)].map(()=>ALF[Math.random()*ALF.length|0]).join('');
       if(PEER){try{await ON.p2p.host(c);code=c;break}catch(e){if(e.message==='unavailable-id')continue;throw e}}
       else{const s=await roomRef(c).get();if(!s.exists){code=c;break}}}
-    if(!code){msg('Geen vrije kamercode gevonden, probeer opnieuw.');return}
+    if(!code){msg('No free room code found, try again.');return}
     await roomRef(code).set({host:ON.uid,state:'lobby',ts:Date.now()});
     ON.mode='host';ON.code=code;ON.seats={};try{localStorage.setItem('pl_online_host',code)}catch(e){}
     oshow('onA',0);oshow('onH',1);O('onCode').textContent=code;watchSeats();
-  }catch(e){msg('Kamer maken mislukt: '+fm(e)+(PEER?'':'. Heb je schrijfrechten (Contributor)?'))}
+  }catch(e){msg('Creating room failed: '+fm(e)+(PEER?'':'. Do you have write access (Contributor)?'))}
 };
 function watchSeats(){ON.unsubs.push(seatsCol(ON.code).onSnapshot(sn=>{ON.seats={};sn.docs.forEach(d=>{if(d.id!==ON.uid)ON.seats[d.id]=d.data()});renderSeats()},()=>{}))}
 O('onJoin').onclick=()=>{oshow('onA',0);oshow('onJ',1);O('jAni').innerHTML=q$('#an1')?q$('#an1').innerHTML:'';try{O('jName').value=localStorage.getItem('pl_online_name')||'';const a=localStorage.getItem('pl_online_ani');if(a)O('jAni').value=a}catch(e){}};
 O('jX').onclick=()=>{oshow('onJ',0);oshow('onA',1)};
-O('jGo').onclick=()=>{const c=O('jCode').value.trim().toUpperCase(),n=O('jName').value.trim()||'Speler';try{localStorage.setItem('pl_online_name',n);localStorage.setItem('pl_online_ani',O('jAni').value)}catch(e){}if(c.length!==4){O('jMsg').innerHTML='<small>De code heeft 4 letters.</small>';return}joinRoom(c,n,O('jAni').value)};
+O('jGo').onclick=()=>{const c=O('jCode').value.trim().toUpperCase(),n=O('jName').value.trim()||'Speler';try{localStorage.setItem('pl_online_name',n);localStorage.setItem('pl_online_ani',O('jAni').value)}catch(e){}if(c.length!==4){O('jMsg').innerHTML='<small>The code has 4 letters.</small>';return}joinRoom(c,n,O('jAni').value)};
 
 /* ---------- speler: meedoen en meekijken ---------- */
 async function joinRoom(code,name,animal){
   const jm=t=>{O('jMsg').innerHTML=`<small>${t}</small>`;if(O('onJ').style.display==='none')msg(t)};
   try{
-    jm('Verbinden met kamer '+code+'...');if(PEER)await ON.p2p.join(code);
-    const r=await roomRef(code).get();if(!r.exists){jm('Kamer '+code+' bestaat niet. Klopt de code?');return}
+    jm('Connecting to room '+code+'...');if(PEER)await ON.p2p.join(code);
+    const r=await roomRef(code).get();if(!r.exists){jm('Room '+code+' does not exist. Is the code right?');return}
     ON.mode='client';ON.code=code;ON.myName=name;ON.myAnimal=animal;stopAll();
     await seatsCol(code).doc(ON.uid).set({name,animal,t:Date.now()});
     try{localStorage.setItem('pl_online',JSON.stringify({code,name,animal}))}catch(e){}
-    jm('✅ Je zit in kamer '+code+'. Wachten tot de host het spel start...');ac();
-    ON.unsubs.push(stateRef(code).onSnapshot(async sn=>{if(!sn.exists)return;try{const d=sn.data();const str=d.z?await ungz(d.s):d.s;clientApply(JSON.parse(str),d.ts)}catch(e){console.error(e)}},e=>jm('Verbinding verbroken: '+esc(e.code||''))));
-  }catch(e){jm('Meedoen lukt niet: '+fm(e)+(PEER?'':'<br>Vraag de maker om je als <b>Contributor</b> toe te voegen aan dit artifact.'))}
+    jm('✅ You are in room '+code+'. Waiting for the host to start the game...');ac();
+    ON.unsubs.push(stateRef(code).onSnapshot(async sn=>{if(!sn.exists)return;try{const d=sn.data();const str=d.z?await ungz(d.s):d.s;clientApply(JSON.parse(str),d.ts)}catch(e){console.error(e)}},e=>jm('Connection lost: '+esc(e.code||''))));
+  }catch(e){jm('Joining failed: '+fm(e)+(PEER?'':'<br>Ask the creator to add you as a <b>Contributor</b> to this artifact.'))}
 }
 function recFx(o){if(ON.mode!=='host')return;ON.fx=ON.fx||[];o.n=(ON.fxN=(ON.fxN||0)+1);ON.fx.push(o);if(ON.fx.length>24)ON.fx.shift()}
 fxAt=function(p,k){try{recFx({k,pid:P.indexOf(p)})}catch(e){}return _fxAt(p,k)};
@@ -102,7 +102,7 @@ function clientApply(o,ts){
     q$('#upBtn').onclick=()=>{if(ON.rollPid)sendCmd({type:'up',pid:ON.rollPid})};q$('#shBtn').onclick=()=>{if(ON.rollPid)sendCmd({type:'shop',pid:ON.rollPid})};
     q$('#setup').style.display='none';started=true;ac();
     const b=document.createElement('div');b.id='onInd';b.style.cssText='position:fixed;left:6px;bottom:6px;z-index:30;font:16px monospace;background:#000c;color:#fff;padding:3px 8px;border:2px solid #6ad7ff';document.body.appendChild(b);
-    setInterval(()=>{const age=(Date.now()-ON.lastTs)/1000;b.textContent=(age>25?'🔴 Host reageert niet ('+Math.round(age)+'s)':'🟢 Online · kamer '+ON.code)},1000);
+    setInterval(()=>{const age=(Date.now()-ON.lastTs)/1000;b.textContent=(age>25?'🔴 Host is not responding ('+Math.round(age)+'s)':'🟢 Online · room '+ON.code)},1000);
     setInterval(clientTween,33);
   }
   const old=P;startDag=o.startDag;MODE=o.MODE;cur=o.cur;round=o.round;MAXR=o.MAXR;jackpot=o.jackpot;cones=o.cones||{};works=o.works||null;planOwner=o.planOwner||{};mines=o.mines||{};traps=o.traps||{};zoneLvl=o.zoneLvl||{};spaceBank=o.spaceBank;eigOwner=o.eigOwner||{};zoneOwner=o.zoneOwner||{};genOwner=o.genOwner||{};genStock=o.genStock||{};avatarOwner=o.avatarOwner||{};intBank=o.intBank;extBank=o.extBank;spawns=o.spawns||{};golems=o.golems||[];weer=WEERS[o.weer]||WEERS[0];
@@ -119,7 +119,7 @@ function clientPrompt(pr){
   const mine=pr&&pr.uid===ON.uid,b=q$('#rollBtn');
   if(!mine){if(ON.shown){ON.shown=0;hide()}if(ON.rollPid){ON.rollPid=0;canUse=false;b.disabled=true;q$('#upBtn').style.display='none';q$('#shBtn').style.display='none'}return}
   if(ON.shown===pr.id)return;ON.shown=pr.id;
-  if(pr.kind==='roll'){ON.rollPid=pr.id;canUse=true;b.disabled=false;b.textContent='🎲 GOOI';const me=P.find(p=>p.remote===ON.uid);if(me)renderHotbar(me);q$('#upBtn').style.display='';q$('#shBtn').style.display='';say(`<b>${esc(ON.myName)}</b>, jij bent!<br>GOOI of gebruik een item.`);
+  if(pr.kind==='roll'){ON.rollPid=pr.id;canUse=true;b.disabled=false;b.textContent='🎲 ROLL';const me=P.find(p=>p.remote===ON.uid);if(me)renderHotbar(me);q$('#upBtn').style.display='';q$('#shBtn').style.display='';say(`<b>${esc(ON.myName)}</b>, it's you!<br>ROLL or use an item.`);
     b.onclick=()=>{b.disabled=true;canUse=false;ON.rollPid=0;q$('#upBtn').style.display='none';q$('#shBtn').style.display='none';sendCmd({pid:pr.id,val:0})};try{beep(660,.12)}catch(e){};return}
   const pid=pr.id,f=pr.kind==='ask'?_ask(pr.title,pr.text,pr.labels):_menu(pr.title,pr.text,pr.labels);
   f.then(v=>{if(ON.shown===pid){sendCmd({pid,val:v})}})
@@ -131,8 +131,8 @@ function remotePrompt(p,kind,title,text,labels){
   return new Promise(res=>{
     const pr={id:++ON.pid,uid:p.remote,kind,title,text,labels,pi:P.indexOf(p)};
     const e={res,pr,prev:ON.prompt,p};ON.pend[pr.id]=e;ON.prompt=pr;
-    e.t=setTimeout(()=>{p.afkN=(p.afkN||0)+1;log(`⏱️ ${p.name} reageert niet: automatisch gekozen`);if(p.afkN>=2){p.human=false;p.afk=true;p.remote=null;log(`🤖 ${p.name} is weg: een bot neemt over`)}pdone(pr.id,kind==='roll'?undefined:(kind==='menu'?-1:labels.length-1))},90000);
-    try{say(`📱 Wachten op <b style="color:${p.color}">${esc(p.name)}</b>...`)}catch(e2){}
+    e.t=setTimeout(()=>{p.afkN=(p.afkN||0)+1;log(`⏱️ ${p.name} is not responding: chosen automatically`);if(p.afkN>=2){p.human=false;p.afk=true;p.remote=null;log(`🤖 ${p.name} is gone: a bot takes over`)}pdone(pr.id,kind==='roll'?undefined:(kind==='menu'?-1:labels.length-1))},90000);
+    try{say(`📱 Waiting for <b style="color:${p.color}">${esc(p.name)}</b>...`)}catch(e2){}
     publish(true);
   });
 }
@@ -166,7 +166,7 @@ async function doPublish(){
   ON.writing=false;
 }
 
-/* ---------- host: spel starten met de vrienden erin ---------- */
+/* ---------- host: spel starten met de friends erin ---------- */
 startGame=function(){
   if(ON.mode!=='host')return _startGame();
   const uids=Object.keys(ON.seats);ON.hostSeats=uids;
@@ -183,12 +183,12 @@ function afterStart(){
   ON.mode='host';roomRef(ON.code).update({state:'play',ts:Date.now()}).catch(()=>{});
   stopAll();ON.unsubs.push(cmdCol(ON.code).onSnapshot(onCmds,()=>{}));
   const ind=document.createElement('div');ind.style.cssText='position:fixed;left:6px;bottom:6px;z-index:30;font:16px monospace;background:#000c;color:#fff;padding:3px 8px;border:2px solid #6ad7ff';ind.id='onInd';document.body.appendChild(ind);
-  setInterval(()=>{ind.textContent='🌐 Host · kamer '+ON.code+' · '+P.filter(p=>p.remote).length+' vrienden';if(over&&!ON.doneSent){ON.doneSent=1;roomRef(ON.code).update({state:'done'}).catch(()=>{});publish(true)}},1500);
+  setInterval(()=>{ind.textContent='🌐 Host · room '+ON.code+' · '+P.filter(p=>p.remote).length+' friends';if(over&&!ON.doneSent){ON.doneSent=1;roomRef(ON.code).update({state:'done'}).catch(()=>{});publish(true)}},1500);
   setInterval(()=>publish(false),500);publish(true);
 }
 q$('#startBtn').onclick=startGame;window.__test&&(window.__test.start=startGame);
 
-/* host hervat een opgeslagen game: de kamer en de vrienden-koppelingen komen mee */
-loadGame=function(){const ok=_loadGame();if(ok&&ON.db){try{const c=localStorage.getItem('pl_online_host');if(c&&P.some(p=>p.remote)){ON.mode='host';ON.code=c;if(PEER)ON.p2p.host(c).then(()=>{roomRef(c).set({host:ON.uid,state:'play',ts:Date.now()});afterStart()}).catch(e=>log('⚠️ Kamer heropenen mislukt: '+(e.friendly||e.message)));else afterStart();ON.seatsRestored=1}}catch(e){}}return ok};
+/* host hervat een opgeslagen game: de kamer en de friends-koppelingen komen mee */
+loadGame=function(){const ok=_loadGame();if(ok&&ON.db){try{const c=localStorage.getItem('pl_online_host');if(c&&P.some(p=>p.remote)){ON.mode='host';ON.code=c;if(PEER)ON.p2p.host(c).then(()=>{roomRef(c).set({host:ON.uid,state:'play',ts:Date.now()});afterStart()}).catch(e=>log('⚠️ Reopening room failed: '+(e.friendly||e.message)));else afterStart();ON.seatsRestored=1}}catch(e){}}return ok};
 q$('#resB').onclick=loadGame;
 window.__ON=ON;
