@@ -34,6 +34,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 #mini{display:block;image-rendering:pixelated;border:3px solid #555;border-color:#555 #fff #fff #555;background:#2a6fd1}
 #ctl{display:flex;gap:6px;pointer-events:auto}#menuP{position:fixed;top:54px;right:8px;z-index:30;display:none;grid-template-columns:repeat(3,minmax(96px,1fr));gap:6px;background:rgba(20,20,30,.94);border:3px solid #ffd23f;padding:8px;max-width:calc(100vw - 16px);max-height:calc(100vh - 66px);overflow:auto;pointer-events:auto}#menuP .btn{min-height:44px;font-size:13px;padding:6px 8px;white-space:normal}#menuP .full{grid-column:1/-1;font-family:'Press Start 2P',monospace;font-size:9px;color:#ffd23f;padding:2px}
 #ctl .btn{padding:8px 9px;font-size:12px}
+#top>#info,#top>#mapbox{flex:0 0 auto}#top{flex-wrap:wrap}#top>#ctl{flex:1 1 100%;order:3;margin-top:4px;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;padding:2px 2px 8px}#ctl::-webkit-scrollbar{display:none}#ctl .btn{flex:0 0 auto;white-space:nowrap}
 #cards{position:fixed;left:10px;top:150px;display:flex;flex-direction:column;gap:5px;width:290px}.card .st.big{font-size:1.2em;color:#fff}.card .rk{color:var(--gold);font-family:'Press Start 2P',monospace;font-size:9px}.card .wpl{color:#9fe;font-size:.9em;white-space:normal}.card .nm{max-width:220px!important}
 .card{padding:5px 7px;display:flex;gap:7px;align-items:center;font-size:18px;line-height:1.02}
 .card.act{box-shadow:inset 0 0 0 2px var(--gold),0 0 12px var(--gold);background:rgba(50,45,10,.92)}
@@ -1199,7 +1200,7 @@ async function overStart(p,landing){
 /* ===== bewegen ===== */
 async function moveBy(p,n){p.entered=true;p.noBend=false;
   for(let s=1;s<=n;s++){
-    const from=p.pos,to=(p.rev&&from>=166&&from<=264)?prevNode(from):nextNode(from);if(to<166){p.rev=false;if(from>=166)p.noBend=true}
+    const from=p.pos,to=(p.rev&&from>=166&&from<=264)?prevNode(from):nextNode(from);if(to<166){p.rev=false;if(from>=166){p.noBend=true;p.bOver=true}}
     await moveTween(p,path[from][0],path[from][1],path[to][0],path[to][1],190,12);sStep();p.pos=to;
     if(to===starTile&&s<n&&!p.out)await starBuy(p);
     if(from===165&&to===1){p.rounds++;p.st.laps++;await overStart(p,s===n)}
@@ -2202,8 +2203,9 @@ async function playTurn(p){
   do{p.extra=false;
     if(p.human){say(`<b style="color:${p.color}">${p.name}</b>, it's you!<br>ROLL or use an item.`);await waitRoll(p);if(p.sp!==undefined)return}
     else{say(`🤖 <b style="color:${p.color}">${p.name}</b> denkt na...`);await sleep(700);await botItems(p)}
-    const onBr=p.pos>165,dv=await rollDice(onBr?2:0),a=dv[0],b=dv[1],tot=dv.reduce((x,y)=>x+y,0);say(`${p.name} rolls <b>${tot}</b>${a===b&&onBr?' (doubles on the Bridge: again!)':''}`);log(`🎲 ${p.name} rolls ${dv.join('+')}=${tot}${onBr?' (Bridge: always 2 dice)':''}`);p.st.worpSum+=tot;p.st.worpN++;await sleep(300);
-    let kk2=tot;if(p.xdice){p.xdice=0;const e=d6();kk2+=e;log(`🎲 Extra Dice: +${e}`)}if(weer[0]==='❄️ Snow')kk2=Math.max(1,kk2-1);if(p.carBoost&&weer[0]==='🌧️ Rain'){p.carBoost=false;log('🌧️ Rain: the Car slips away, no bonus')}if(p.carBoost){const cb=p.carBoost===10?10:6;kk2+=cb;p.carBoost=false;log(`${cb===10?'🚒 Fire Truck':'🚗 Car'}: ${p.name} drives +${cb} steps`)}p.dbl=(a===b);await moveBy(p,kk2);await landEffect(p,false);
+    const onBr=p.pos>165,two2=!!p.twoDice;p.twoDice=false;const dv=await rollDice((onBr||two2)?2:0),a=dv[0],b=dv[1],tot=dv.reduce((x,y)=>x+y,0);say(`${p.name} rolls <b>${tot}</b>${a===b&&onBr?' (doubles on the Bridge: again!)':''}`);log(`🎲 ${p.name} rolls ${dv.join('+')}=${tot}${onBr?' (Bridge: always 2 dice)':''}`);p.st.worpSum+=tot;p.st.worpN++;await sleep(300);
+    let kk2=tot;if(p.xdice){p.xdice=0;const e=d6();kk2+=e;log(`🎲 Extra Dice: +${e}`)}if(weer[0]==='❄️ Snow')kk2=Math.max(1,kk2-1);if(p.carBoost&&weer[0]==='🌧️ Rain'){p.carBoost=false;log('🌧️ Rain: the Car slips away, no bonus')}if(p.carBoost){const cb=p.carBoost===10?10:6;kk2+=cb;p.carBoost=false;log(`${cb===10?'🚒 Fire Truck':'🚗 Car'}: ${p.name} drives +${cb} steps`)}p.dbl=(a===b);p.bOver=false;await moveBy(p,kk2);await landEffect(p,false);
+    if(p.bOver&&!p.out&&!p.extra){p.bOver=false;p.extra=true;p.twoDice=true;log(`🌉 ${p.name} went over the end of the Bridge: rolls again with 2 dice`)}
     if(a===b&&onBr){if(weer[0]==='⛈️ Thunder'){p.skip=1;log('⛈️ Thunder: doubles on the Bridge, turn over')}else{p.extra=true;log('✨ Doubles on the Bridge: extra roll')}}
     else if(round===0&&n<1){p.extra=true;log('0️⃣ Round 0: you may roll twice in a row')}
     if(p.tsExtra){p.tsExtra=false;p.extra=true}
@@ -2329,6 +2331,7 @@ async function gameLoop(){
     Object.keys(planOwner).forEach(n=>{const o=P[planOwner[n]];if(o){gain(o,500);o.st.eigInc+=500}});
     GENS.forEach(g=>{const m=DATA.gen.find(x=>x[0]===g)[5];if(round<=18)genStock[g]=Math.min(m,(genStock[g]||0)+1)});
     if(round>=5&&round%5===0)spawnCrates();
+    if(round>=2&&round%3===2&&round<=17){try{const live=P.filter(q=>!q.out&&!q.loc&&!q.jail&&!(q.hosp>0)&&q.pos>=1);const got=[];live.forEach(q=>{if(q.wp.length>=2)return;if(q.wp.length===1&&Math.random()>.25)return;const fr=DATA.werkpassen.filter(x=>!P.some(o=>o.wp.includes(x[0])));if(!fr.length)return;const w=fr[rnd(fr.length)][0];q.wp.push(w);got.push(q.name+' → '+w);try{floatTxt(q,'💼 '+w,'#c9f0c0')}catch(e){}});if(got.length)log(`💼 Job Fair (round ${round}, proposal): ${got.slice(0,6).join(', ')}${got.length>6?' +'+(got.length-6)+' more':''}`)}catch(e){console.error(e)}}
     await golemsMove();updateCards();
     if(round>MAXR){try{GENS.forEach(g=>{const o=genOwner[g],n=genStock[g]||0;if(o!==undefined&&P[o]&&n>0){addRP(P[o],genItem(g,DATA.gen.find(x=>x[0]===g)[4]),n);genStock[g]=0;log(`🏁 End: ${n}x ${genItem(g,DATA.gen.find(x=>x[0]===g)[4])} from ${g} goes to ${P[o].name} on top of his RP`)}})}catch(e){}await finish();return}
     log(`— Round ${round} · ${dagName()} —`);try{showBanner('ROUND '+round);const f=P.find(q=>!q.out);if(f){confettiAt(f.d.x,f.d.y,60);jingle(JG.round,.12,.12,.7)}}catch(e){}try{if(round>=3&&round%3===0)jingle(JG.mini,.11)}catch(e){}await partyMini();cur=0;saveGame()}}
@@ -2417,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798235286';
+const BUILD='1798235958';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3667,12 +3670,17 @@ async function cpMenu(p,id){try{
  opts.push({k:'buy',l:`🛒 Buy a Checkpoint (+2K RP) · €2K`,ok:p.money>=2000});
  if(!trip&&to!==undefined)opts.push({k:'train',l:`🚆 Train to Checkpoint ${to} · ${fee?eur(fee):'free (owner)'}`,ok:p.money>=fee});
  if(pil&&to!==undefined)opts.push({k:'heli',l:`🚁 Helicopter to Checkpoint ${to} · ${free?'free (first time)':'€2K'}`,ok:p.money>=hf});
+ if(!trip)opts.push({k:'train3',l:'🚆 Train to anywhere in the Outer City · €3K (proposal)',ok:p.money>=3000});
  opts.push({k:'no',l:'Nothing',ok:true});
  let pick_;
  if(p.human){const av=opts.filter(o=>o.ok);const c=await ask('🚩 Checkpoint',`You are at a Checkpoint. Buy a Checkpoint (RP item), take the train or the helicopter. (train and helicopter prices are a proposal)`,av.map(o=>o.l));pick_=av[c]?av[c].k:'no'}
- else{pick_=opts[0].ok&&p.money>=5000&&Math.random()<.7?'buy':'no'}
+ else{pick_=opts[0].ok&&p.money>=5000&&Math.random()<.7?'buy':(p.money>=9000&&!trip&&Math.random()<.15?'train3':'no')}
  if(pick_==='buy'){const a=pay(p,null,2000);if(a>=2000||p.money>=0){addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} buys a Checkpoint for €2K (to the External Bank)`)}}
  else if(pick_==='train'){if(fee){if(ownP&&ownP!==p){const a=pay(p,ownP,fee);ownP.st.eigInc+=a}else pay(p,null,fee)}p.st.trainRides=(p.st.trainRides||0)+1;if(rail&&ownP&&ownP!==p){gain(p,3000)}log(`🚆 ${p.name} takes the train to Checkpoint ${to}${fee?' for '+eur(fee):''}`);p.__cpTrip=true;await jump(p,to,800);await landEffect(p,true);p.__cpTrip=false}
+ else if(pick_==='train3'){const G=[],seen={};for(let i=1;i<=165;i++){const T=tileOf(i);if(['leeg','bbegin','bend','comeet','deur','deurpost','tele','grab1','grab2','grab3','lucky','bless'].includes(T.t))continue;const k=T.t+'|'+T.d;if(seen[k])continue;seen[k]=1;if(i===id)continue;G.push([i,T.t==='zone'?T.d:tileLabel(i)])}
+  let dest;if(p.human){const c=await ask('🚆 Train · €3K','Where do you want to go in the Outer City?',G.map(g=>g[1]));dest=G[c][0]}else dest=G[rnd(G.length)][0];
+  pay(p,ownP&&ownP!==p?ownP:null,3000);if(ownP&&ownP!==p){ownP.st.eigInc=(ownP.st.eigInc||0)+3000}
+  p.st.trainRides=(p.st.trainRides||0)+1;log(`🚆 ${p.name} takes the train for €3K to tile ${dest} (${tileLabel(dest)})`);p.__cpTrip=true;await jump(p,dest,900);await landEffect(p,true);p.__cpTrip=false}
  else if(pick_==='heli'){p.heliR=round;p.heliFree=true;if(hf)pay(p,null,hf);log(`🚁 Pilot ${p.name} flies to Checkpoint ${to}${free?' (free)':' (€2K)'}`);try{fxAt(p,'up')}catch(e){}p.__cpTrip=true;await jump(p,to,900);await landEffect(p,true);p.__cpTrip=false}
 }catch(e){console.log('cpMenu',e)}}
 </script>
@@ -3686,9 +3694,9 @@ const wItem=()=>{const w=LAD.map((_,i)=>LAD.length+2-i);let r=Math.random()*w.re
  if(wname===DPN&&!(depth>0)){try{
   const zi=(DATA.zones['Dark Purple Zone']||[])[0],ow=zi!==undefined&&zoneOwner[zi]!==undefined?P[zoneOwner[zi]]:null;
   const part=[p];
-  for(const q of P){if(part.length>=6)break;if(q===p||q.out||q.loc||q.jail||q.money<2000)continue;
-   let join=false;if(q.human)join=(await ask('🟣 Rank Point Hunter',`${p.name} pressed the Dark Purple Button. Join for €2K (to the Dark Purple Zone owner${ow?'':', or the External Bank'})?`,['Join','No']))===0;else join=Math.random()<.35&&q.money>=6000;
-   if(join){const a=ow&&ow!==q?pay(q,ow,2000):pay(q,null,2000);if(ow&&ow!==q){ow.st.eigInc=(ow.st.eigInc||0)+a}part.push(q)}}
+  for(const q of P){if(part.length>=6)break;if(q===p||q.out||q.loc||q.jail||q.money<2000)continue;const tix=q.items.indexOf('Dark Purple Ticket'),onZ=q.pos>=1&&q.pos<=165&&tileOf(q.pos).t==='zone'&&tileOf(q.pos).d==='Dark Purple Zone';if(tix<0&&!onZ)continue;
+   let join=false;if(q.human)join=(await ask('🟣 Rank Point Hunter',`${p.name} pressed the Dark Purple Button. ${onZ?'You stand on the Dark Purple Zone.':'You use your Dark Purple Ticket.'} Join for €2K (to the Dark Purple Zone owner${ow?'':', or the External Bank'})?`,['Join','No']))===0;else join=onZ||(Math.random()<.8&&q.money>=4000);
+   if(join){if(!onZ){const ti=q.items.indexOf('Dark Purple Ticket');if(ti>=0)q.items.splice(ti,1)}const a=ow&&ow!==q?pay(q,ow,2000):pay(q,null,2000);if(ow&&ow!==q){ow.st.eigInc=(ow.st.eigInc||0)+a}part.push(q)}}
   let it=wItem();log(`🟣 Rank Point Hunter: ${part.map(x=>x.name).join(', ')} play for ${LAD[it]}`);
   if(ow){let re=false;if(ow.human)re=(await ask('🟣 Dark Purple Zone owner',`The wheel chose <b>${LAD[it]}</b>. Spin again (1x)?`,['Spin again','Keep']))===0;else re=it<4;if(re){it=wItem();log(`🟣 ${ow.name} (zone owner) spins again: ${LAD[it]}`)}}
   const taken=new Set(),num=new Map();
@@ -3721,6 +3729,18 @@ window.__dropPlace=place;{const _ao=applyOutcome;applyOutcome=async function(p,t
 {const _le=landEffect;landEffect=async function(p,t){const r=await _le.apply(this,arguments);try{if(!p.out&&D[p.pos]&&p.pos>=1){const d=D[p.pos];delete D[p.pos];addRP(p,d.item,1);sCoin();floatTxt(p,'🎁 '+d.item,'#ffd54a');log(`🎁 ${p.name} picks up the Item Drop: ${d.item}`)}}catch(e){}return r}}
 {const _pt=playTurn;playTurn=async function(){try{expire()}catch(e){}return _pt.apply(this,arguments)}}
 {const _sw=spinWheel;spinWheel=async function(p,w,d){if(w==='RangPointLottery'||w==='RangPointLottery Items'||w==='RangPoint Lottery')w=(w==='RangPointLottery'&&Math.random()<.7)?'RangPointLottery (Properties)':'RangPointLottery (Items)';return _sw.call(this,p,w,d)}}
+})();
+</script>
+<script>
+/* v262: Dark Purple Ticket: zone owner gets 1 ticket; ticket holders may start the minigame on their turn (proposal) */
+(()=>{const DPN='Dark Purple Button (RP Select)';
+{const _pt=playTurn;playTurn=async function(p){try{
+ const ids=DATA.zones['Dark Purple Zone']||[];
+ if(p&&!p.out&&!p.dpTix&&ids.some(i=>zoneOwner[i]===P.indexOf(p))){p.dpTix=1;if(giveItem(p,'Dark Purple Ticket'))log(`🎟️ ${p.name} gets a free Dark Purple Ticket for the Dark Purple Zone`)}
+ if(p&&!p.out&&!p.loc&&p.pos>=1&&p.dpR!==round){const ti=p.items.indexOf('Dark Purple Ticket');
+  if(ti>=0&&p.money>=2000){let go=false;if(p.human)go=(await ask('🎟️ Dark Purple Ticket','Use your Dark Purple Ticket now and start the Rank Point Hunter minigame? (others with a ticket can join)',['Start minigame','Not now']))===0;else go=Math.random()<.25;
+   if(go){p.items.splice(ti,1);p.dpR=round;log(`🎟️ ${p.name} activates a Dark Purple Ticket`);await spinWheel(p,DPN)}}}
+ }catch(e){console.error(e)}return _pt.apply(this,arguments)}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
