@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798234841';
+const BUILD='1798234923';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3675,6 +3675,34 @@ async function cpMenu(p,id){try{
  else if(pick_==='train'){if(fee){if(ownP&&ownP!==p){const a=pay(p,ownP,fee);ownP.st.eigInc+=a}else pay(p,null,fee)}p.st.trainRides=(p.st.trainRides||0)+1;if(rail&&ownP&&ownP!==p){gain(p,3000)}log(`🚆 ${p.name} takes the train to Checkpoint ${to}${fee?' for '+eur(fee):''}`);p.__cpTrip=true;await jump(p,to,800);await landEffect(p,true);p.__cpTrip=false}
  else if(pick_==='heli'){p.heliR=round;p.heliFree=true;if(hf)pay(p,null,hf);log(`🚁 Pilot ${p.name} flies to Checkpoint ${to}${free?' (free)':' (€2K)'}`);try{fxAt(p,'up')}catch(e){}p.__cpTrip=true;await jump(p,to,900);await landEffect(p,true);p.__cpTrip=false}
 }catch(e){console.log('cpMenu',e)}}
+</script>
+<script>
+/* v260: Dark Purple Button = Rank Point Hunter (Ricky's rules, chat 15 sep): number 2-12, 2 dice */
+(()=>{
+const LAD=['Checkpoint','Kroontje','Redstone','Diamond','Comeetstone','Sunstone','Earthstone','Survival Chip','Crystal','Edelsteen'];
+const DPN='Dark Purple Button (RP Select)';
+const wItem=()=>{const w=LAD.map((_,i)=>LAD.length+2-i);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return 0};
+{const _sw=spinWheel;spinWheel=async function(p,wname,depth){
+ if(wname===DPN&&!(depth>0)){try{
+  const zi=(DATA.zones['Dark Purple Zone']||[])[0],ow=zi!==undefined&&zoneOwner[zi]!==undefined?P[zoneOwner[zi]]:null;
+  const part=[p];
+  for(const q of P){if(part.length>=6)break;if(q===p||q.out||q.loc||q.jail||q.money<2000)continue;
+   let join=false;if(q.human)join=(await ask('🟣 Rank Point Hunter',`${p.name} pressed the Dark Purple Button. Join for €2K (to the Dark Purple Zone owner${ow?'':', or the External Bank'})?`,['Join','No']))===0;else join=Math.random()<.35&&q.money>=6000;
+   if(join){const a=ow&&ow!==q?pay(q,ow,2000):pay(q,null,2000);if(ow&&ow!==q){ow.st.eigInc=(ow.st.eigInc||0)+a}part.push(q)}}
+  let it=wItem();log(`🟣 Rank Point Hunter: ${part.map(x=>x.name).join(', ')} play for ${LAD[it]}`);
+  if(ow){let re=false;if(ow.human)re=(await ask('🟣 Dark Purple Zone owner',`The wheel chose <b>${LAD[it]}</b>. Spin again (1x)?`,['Spin again','Keep']))===0;else re=it<4;if(re){it=wItem();log(`🟣 ${ow.name} (zone owner) spins again: ${LAD[it]}`)}}
+  const taken=new Set(),num=new Map();
+  for(const q of part){let n;if(q.human){const opts=[];for(let k=2;k<=12;k++)if(!taken.has(k))opts.push(k);const i=await ask('🟣 Rank Point Hunter',`Pick your number (2–12). Two dice are thrown; if the total is your number you win <b>${LAD[it]}</b>. Taken: ${[...taken].join(', ')||'none'}.`,opts.map(String));n=opts[i]}
+   else{const c=[7,6,8,5,9,4,10,3,11,2,12].filter(k=>!taken.has(k));n=c[Math.floor(Math.random()*Math.min(3,c.length))]}
+   taken.add(n);num.set(q,n)}
+  const throws=Math.max(3,part.length);let res=[];
+  for(let k=0;k<throws;k++){const d1=1+rnd(6),d2=1+rnd(6),sum=d1+d2;const w=part.find(q=>num.get(q)===sum);
+   if(w){addRP(w,LAD[it],1);try{w.st.dpb=(w.st.dpb||0)+1}catch(e){}res.push(`${d1}+${d2}=${sum} → ${w.name} wins ${LAD[it]}`)}else res.push(`${d1}+${d2}=${sum} → nobody`)}
+  log(`🟣 Numbers: ${part.map(q=>q.name+' '+num.get(q)).join(', ')}. Throws: ${res.join(' | ')}`);
+  if(part.some(q=>q.human))await ask('🟣 Rank Point Hunter',`Item: <b>${LAD[it]}</b><br>${part.map(q=>q.name+': '+num.get(q)).join(', ')}<br>${res.join('<br>')}`,['OK']);
+  }catch(e){console.error(e)}return}
+ return _sw.apply(this,arguments)}}
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
