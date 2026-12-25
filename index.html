@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798227905';
+const BUILD='1798228190';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3625,6 +3625,11 @@ window.__plRating=rate;
 (function(){try{
 {const _c=casinoGame;casinoGame=async function(p){const m0=p.money;const r=await _c.apply(this,arguments);try{const own=eigOwner['Casino']===P.indexOf(p);const lost=m0-p.money;if(own&&lost>0&&!p.st.casRetry){p.st.casRetry=1;p.money+=lost;try{trackMoney(p)}catch(e){}log(`🎰 ${p.name} owns the Casino: 1 free retry after a lost minigame (${eur(lost)} refunded)`);return await _c.apply(this,arguments)}}catch(e){console.log('casretry',e)}return r}}
 }catch(e){console.log('casretry',e)}})();
+</script>
+<script>
+(function(){try{
+{const _d=die;die=async function(p,wat){const r=await _d.apply(this,arguments);try{if(p&&(p.dieren||[]).length&&p.out!==true){const ac=eigOwner['Animal Care'];const lost=[];for(const an of p.dieren.slice()){if(p.money>=6000){p.money-=6000;p.st.lost+=6000;try{trackMoney(p)}catch(e){}const dv=WPH('Dierenarts',p),ct=WPH('Caretaker',p);if(dv)gain(dv,3000);else intBank+=3000;if(ct)gain(ct,3000);else intBank+=3000;const o=ac!==undefined?P[ac]:null;if(o&&o!==p){gain(o,6000);extBank-=6000}log(`🐾 ${p.name}'s ${an} went to the Cemetery: ${p.name} pays €6K (€3K Vet, €3K Caretaker, Animal Care owner +€6K) and keeps it`)}else{p.dieren.splice(p.dieren.indexOf(an),1);lost.push(an)}}if(lost.length)log(`🐾 ${p.name} can't pay €6K per animal: ${lost.join(', ')} gone for good`)}}catch(e){console.log('aniDeath',e)}return r}}
+}catch(e){console.log('aniDeath',e)}})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
