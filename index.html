@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798189353';
+const BUILD='1798189437';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3111,7 +3111,8 @@ LIVESM.warzone=1;
 <script src="peer.js"></script>
 <script src="online.js"></script>
 </body>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}/* ===== v222: PROFILE (continue playing with your Sheet data, like a game-center profile) + BLOCKS (A-N, Game 57 roster, all-time block stats) ===== */
+<script>
+/* ===== v222: PROFILE (continue playing with your Sheet data, like a game-center profile) + BLOCKS (A-N, Game 57 roster, all-time block stats) ===== */
 {
 let PR=null;const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pers=s=>String(s).split(' (')[0].trim(),lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -3178,4 +3179,5 @@ const _fp=finish;finish=async function(){try{await prLoad();const r=[...P].sort(
  return _fp.apply(this,arguments)}
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
