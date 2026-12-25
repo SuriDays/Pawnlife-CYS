@@ -1171,7 +1171,7 @@ function bossOf(p){if(p.avatar)return p.avatar;if((MODE==='std'||MODE==='team'))
 const ABGP={'Ninja':1,'Hulk':1,'Grand Priest':2,'Nemisis':2,'GodOfDestruction':1,'Grimm Reaper':1,'Killer Ghost':2,'Arch Angel':2,'Puppet Master':1,'Zeus':2};
 function gpOf(p){let ab=0;if(MODE==='std'||MODE==='team')p.items.forEach(i=>{if(ABGP[i])ab=Math.max(ab,ABGP[i])});const base=Math.max(p.avatar?AVATARS[p.avatar][0]:0,ab,p.wp.includes('Kickboxer')?1:0,p.gpw);return Math.min(5,base+(p.gymGP||0)+((p.dieren||[]).includes('Leeuw')?1:0))}
 function addKill(w,kp=0){try{fxAt(w,'kill')}catch(e){}w.kills++;if(cityOn('jacht')){gain(w,5000)}{const k=w.st.kt=w.st.kt||{};k[w.pos]=(k[w.pos]||0)+1}w.st.streak++;if(w.st.streak>w.st.maxStreak)w.st.maxStreak=w.st.streak;if(kp){w.kp++}else{if(w.gpw>=3){w.gpw=1;w.kp++}else w.gpw++}}
-function addRP(p,name,n=1){p.rpi[name]=(p.rpi[name]||0)+n}
+function addRP(p,name,n=1){if(p.rp2R===round)n*=2;p.rpi[name]=(p.rpi[name]||0)+n}
 let ABN=null;function abTaken(n){if(!ABN)ABN=new Set(DATA.prijzen.filter(r=>r[3]==='Ability').map(r=>r[1]));return ABN.has(n)&&P.some(q=>q.items.includes(n))}
 function giveItem(p,name){if(p.items.length>=5)return false;if(abTaken(name)){log(`🔒 ${name} exists only once and already belongs to someone`);return false}p.items.push(name);p.st.itemsGot=(p.st.itemsGot||0)+1;(p.st.itemLog=p.st.itemLog||[]).push(round+':'+name);return true}
 function hasWP(p,n){return p.wp.includes(n)}
@@ -1547,7 +1547,7 @@ async function heist(p){
   const f=d6()+d6();await moveBy(p,f);await landEffect(p,true)}
 /* ===== gevecht ===== */
 function weaponBonus(p,...a){return cityOn('wapen')?0:weaponBonus0(p,...a)}
-function weaponBonus0(p){let b=0;p.weapons.forEach(w=>{if(ammoOf(p,w)>0)b=Math.max(b,WEAP[w]||0)});if(p.items.includes('Grenade 💣'))b+=3;if((p.dieren||[]).includes('Luipaard'))b+=1;const AB={'Hulk':3,'Ninja':2,'Rambo':2,'Terminator':1,'Bomberman':1,'Zeus':1};p.items.forEach(i=>{if(AB[i])b+=AB[i]});return b}
+function weaponBonus0(p){let b=0;p.weapons.forEach(w=>{if(ammoOf(p,w)>0)b=Math.max(b,WEAP[w]||0)});if(p.items.includes('Grenade 💣'))b+=3;if((p.dieren||[]).includes('Luipaard'))b+=1;const AB={'Hulk':3,'Ninja':2,'Rambo':2,'Terminator':1,'Bomberman':1,'Zeus':1};p.items.forEach(i=>{if(AB[i])b+=AB[i]});if(p.ik)b+=100;return b}
 
 /* ===== VS-scherm en K.O. (v120) ===== */
 async function vsSplash(a,b){try{const v=$('#vs'),A=aniOf(a.animal),B=aniOf(b.animal);v.innerHTML=`<div class="l" style="background:linear-gradient(120deg,${a.color},#111)"><div class="em">${A.e}</div><div class="n">${a.name}</div><div class="g">${gpOf(a)} GP · +${weaponBonus(a)}</div></div><div class="r" style="background:linear-gradient(240deg,${b.color},#111)"><div class="em">${B.e}</div><div class="n">${b.name}</div><div class="g">${gpOf(b)} GP · +${weaponBonus(b)}</div></div><div class="x">VS</div>`;v.style.display='block';try{shake(14,.5);flashScr('255,255,255',.55);beep(110,.35,'sawtooth',.07,60)}catch(e){}await sleep(1250);v.style.display='none'}catch(e){try{$('#vs').style.display='none'}catch(_){}}}
@@ -1559,6 +1559,9 @@ async function winSplash(w,l,got){try{const v=$('#vic'),W_=aniOf(w.animal),L_=an
   await sleep(2100);v.style.display='none'}catch(e){try{$('#vic').style.display='none'}catch(_){}}}
 const EVTT=new Set(['grab1','grab2','grab3','lucky','bless','tele','casino','rps','temple','dpb','bank','hotel','jailbtn','check','comeet','golem']);
 async function fight(a,b,why='gevecht'){
+  if((a.invR||-1)>=round||(b.invR||-1)>=round){log(`👻 ${(a.invR||-1)>=round?a.name:b.name} is invisible: no fight`);await sleep(300);return}
+  {const _ik=[a,b].filter(x=>x.ik);try{return await fight0(a,b,why)}finally{_ik.forEach(x=>{x.ik=false})}}}
+async function fight0(a,b,why='gevecht'){
   {const zo=zoneOwner[a.pos];if(zo!==undefined&&a.pos===b.pos&&(P[zo]===a||P[zo]===b)&&(P[zo]!==a||P[zo]!==b)){log(`🏠 ${P[zo].name} is safe on own zone (tile ${a.pos}): no fight`);await sleep(300);return}}
   if(MODE==='team'&&a.team!==undefined&&a.team===b.team){log(`🤝 ${a.name} and ${b.name} are teammates: no fight`);await sleep(300);return}
   if(weer[0]==='🌫️ Mistig'){log(`🌫️ Fog: ${a.name} and ${b.name} cannot see each other, no fight`);await sleep(400);return}
@@ -1898,6 +1901,10 @@ async function useItem(p,i){
   if(ABUSE[it]){canUse=false;try{await useAbility(p,it)}finally{canUse=true}return}
   if(wn){p.items.splice(i,1);canUse=false;await spinWheel(p,wn);canUse=true;updateCards();return}
   if(it==='Landmine'||it==='Trapcard'){if(p.sp!==undefined||p.pos<1||p.pos>296){floatTxt(p,'Can only be placed on the board','#fff');return}p.items.splice(i,1);(it==='Landmine'?mines:traps)[p.pos]=P.indexOf(p);floatTxt(p,it==='Landmine'?'💣 gelegd':'🪤 gelegd','#fff');log(`${it==='Landmine'?'💣':'🪤'} ${p.name} places a ${it} on tile ${p.pos}`);updateCards();return}
+  if(it==='2X RP'){p.items.splice(i,1);p.rp2R=round;floatTxt(p,'✨ 2X RP this round','#ffd23f');log(`✨ ${p.name} drinks 2X RP: all RP gained this round counts double (proposal)`);updateCards();return}
+  if(it==='Instant Kill'){p.items.splice(i,1);p.ik=true;floatTxt(p,'☠️ Instant Kill ready','#f55');log(`☠️ ${p.name} drinks Instant Kill: wins the next fight (proposal)`);updateCards();return}
+  if(it==='Invisible'){p.items.splice(i,1);p.invR=round+1;floatTxt(p,'👻 Invisible','#fff');log(`👻 ${p.name} drinks Invisible: cannot be attacked until the end of next round (proposal)`);updateCards();return}
+  if(it==='Extra Dice'){p.items.splice(i,1);p.xdice=1;floatTxt(p,'🎲 +1 die next roll','#fff');log(`🎲 ${p.name} drinks Extra Dice: +1 die on the next roll (proposal)`);updateCards();return}
   if(it==='Time-Stop'){p.items.splice(i,1);p.tsExtra=true;floatTxt(p,'⏱️ extra roll after this one','#fff');log(`⏱️ ${p.name} uses Time-Stop: extra roll`);updateCards();return}
   if(it==='Fire Truck'){p.items.splice(i,1);p.carBoost=10;floatTxt(p,'🚒 Fire truck: range 10 on your next roll','#fff');updateCards();return}
   if(it==='Car'){p.items.splice(i,1);p.carBoost=true;floatTxt(p,'🚗 +6 steps on your next roll','#fff');updateCards();return}
@@ -2180,7 +2187,7 @@ async function playTurn(p){
     if(p.human){say(`<b style="color:${p.color}">${p.name}</b>, it's you!<br>ROLL or use an item.`);await waitRoll(p);if(p.sp!==undefined)return}
     else{say(`🤖 <b style="color:${p.color}">${p.name}</b> denkt na...`);await sleep(700);await botItems(p)}
     const onBr=p.pos>165,dv=await rollDice(onBr?2:0),a=dv[0],b=dv[1],tot=dv.reduce((x,y)=>x+y,0);say(`${p.name} rolls <b>${tot}</b>${a===b&&onBr?' (doubles on the Bridge: again!)':''}`);log(`🎲 ${p.name} rolls ${dv.join('+')}=${tot}${onBr?' (Bridge: always 2 dice)':''}`);p.st.worpSum+=tot;p.st.worpN++;await sleep(300);
-    let kk2=tot;if(weer[0]==='❄️ Snow')kk2=Math.max(1,kk2-1);if(p.carBoost&&weer[0]==='🌧️ Rain'){p.carBoost=false;log('🌧️ Rain: the Car slips away, no bonus')}if(p.carBoost){const cb=p.carBoost===10?10:6;kk2+=cb;p.carBoost=false;log(`${cb===10?'🚒 Fire Truck':'🚗 Car'}: ${p.name} drives +${cb} steps`)}p.dbl=(a===b);await moveBy(p,kk2);await landEffect(p,false);
+    let kk2=tot;if(p.xdice){p.xdice=0;const e=d6();kk2+=e;log(`🎲 Extra Dice: +${e}`)}if(weer[0]==='❄️ Snow')kk2=Math.max(1,kk2-1);if(p.carBoost&&weer[0]==='🌧️ Rain'){p.carBoost=false;log('🌧️ Rain: the Car slips away, no bonus')}if(p.carBoost){const cb=p.carBoost===10?10:6;kk2+=cb;p.carBoost=false;log(`${cb===10?'🚒 Fire Truck':'🚗 Car'}: ${p.name} drives +${cb} steps`)}p.dbl=(a===b);await moveBy(p,kk2);await landEffect(p,false);
     if(a===b&&onBr){if(weer[0]==='⛈️ Thunder'){p.skip=1;log('⛈️ Thunder: doubles on the Bridge, turn over')}else{p.extra=true;log('✨ Doubles on the Bridge: extra roll')}}
     else if(round===0&&n<1){p.extra=true;log('0️⃣ Round 0: you may roll twice in a row')}
     if(p.tsExtra){p.tsExtra=false;p.extra=true}
@@ -2394,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798189204';
+const BUILD='1798189313';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
