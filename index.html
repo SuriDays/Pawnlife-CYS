@@ -2416,7 +2416,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798192905';
+const BUILD='1798193001';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3400,6 +3400,47 @@ window.__plGens=function(){const me=(P[cur]&&P[cur].human)?P[cur]:(P.find(q=>q.h
 /* v238: all Sheet standard stats (Season4_Statinvoer columns) visible by default */
 (()=>{const ids=['rp','kills','deaths','att','def','hosp','rounds','avg','kd','nw','money','ap','bp','gk','hok','hfl','dcom','dgol','rpi','gp','cs','duel','ond','ks','big','cb','vz','end','tw','wap'];
 try{if(localStorage.getItem('pl_stats_v238')!=='1'){ids.forEach(k=>{statOn[k]=true});localStorage.setItem('pl_stats_v238','1');try{saveOn()}catch(e){}}}catch(e){}})();
+</script>
+<script>
+/* v239: more Sheet stats: Finishplek, Streaks, Dynastie (cross-game, this device), Plekken, Comeet, Space, Dieren */
+(()=>{
+const lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const per=p=>p.name.replace(/\s*\([^)]*\)\s*$/,'').trim();
+// landing hooks: exactly on Start, Comeet tile
+{const _le=landEffect;landEffect=async function(p,t){try{const T=tileOf(p.pos);if(T&&T.t==='start')p.st.onStart=(p.st.onStart||0)+1;if(p.pos===132)p.st.cmHit=(p.st.cmHit||0)+1;if(p.sp!==undefined)p.st.spEv=(p.st.spEv||0)+1}catch(e){}return _le.apply(this,arguments)}}
+{const _op=onPlanet;onPlanet=async function(p,i){try{p.st.spArr=(p.st.spArr||0)+1}catch(e){}return _op.apply(this,arguments)}}
+{const _d=die;die=async function(p,w){const was=p.st.deaths||0;const sp=p.sp!==undefined;const r=await _d.apply(this,arguments);try{if((p.st.deaths||0)>was){if(p.grave)p.st.graveN=(p.st.graveN||0)+1;if(sp)p.st.spDie=(p.st.spDie||0)+1}}catch(e){}return r}}
+{const _f=fight;fight=async function(a,b,w){const fa=a.st.fw||0,fb=b.st.fw||0,sa=a.sp!==undefined&&b.sp!==undefined;const r=await _f.apply(this,arguments);try{if(sa){if((a.st.fw||0)>fa){a.st.spW=(a.st.spW||0)+1;b.st.spL=(b.st.spL||0)+1}if((b.st.fw||0)>fb){b.st.spW=(b.st.spW||0)+1;a.st.spL=(a.st.spL||0)+1}}}catch(e){}return r}}
+// finish places per person (Finishplek_Stats)
+{const _fi=finish;finish=async function(){const r=await _fi.apply(this,arguments);try{const F=lsg('pl_finish',{});const rk=[...P].sort((a,b)=>(!!a.out-!!b.out)||rkCmp(a,b));rk.forEach((p,i)=>{const n=per(p),f=F[n]=F[n]||{g:0,w:0,t3:0,t5:0,t10:0,last:0,sum:0,best:99};f.g++;f.sum+=i+1;if(i===0)f.w++;if(i<3)f.t3++;if(i<5)f.t5++;if(i<10)f.t10++;if(i===rk.length-1)f.last++;f.best=Math.min(f.best,i+1)});lss('pl_finish',F)}catch(e){console.error(e)}return r}}
+const F=p=>lsg('pl_finish',{})[per(p)]||null,S=p=>lsg('pl_streaks',{})[per(p)]||null;
+const add=[
+['fgm','Finish: games on this device','Career',p=>(F(p)||{}).g||0,0,'🏁'],
+['fw','Finish: 1st places','Career',p=>(F(p)||{}).w||0,0,'🥇'],
+['ft3','Finish: Top 3','Career',p=>(F(p)||{}).t3||0,0,'🥉'],
+['ft10','Finish: Top 10','Career',p=>(F(p)||{}).t10||0,0,'🔟'],
+['flast','Finish: last places','Career',p=>(F(p)||{}).last||0,0,'🐌'],
+['favg','Finish: average place','Career',p=>{const f=F(p);return f&&f.g?(f.sum/f.g).toFixed(1):'–'},0,'📊'],
+['fbest','Finish: best place','Career',p=>{const f=F(p);return f&&f.g?f.best:'–'},0,'🌟'],
+['sk1','Streak: games in a row (now)','Career',p=>(S(p)||{}).play||0,0,'🔥'],
+['sk2','Streak: win streak (best)','Career',p=>(S(p)||{}).winB||0,0,'🔥🥇'],
+['sk3','Streak: no-death games (best)','Career',p=>(S(p)||{}).nodeathB||0,0,'🔥💀'],
+['dy5','Dynasty: longest Top 5 streak','Career',p=>(S(p)||{}).top5B||0,0,'🏰5'],
+['dy10','Dynasty: longest Top 10 streak','Career',p=>(S(p)||{}).top10B||0,0,'🏰10'],
+['pst','Places: exactly on Start','Places',p=>p.st.onStart||0,0,'🚩'],
+['pgr','Places: Cemetery (times)','Places',p=>p.st.graveN||0,0,'🪦'],
+['pcm','Places: Comeet tile hit','Places',p=>p.st.cmHit||0,0,'☄️'],
+['sp1','Space: events in space','Space',p=>p.st.spEv||0,0,'🚀'],
+['sp2','Space: arrivals on a planet','Space',p=>p.st.spArr||0,0,'🪐'],
+['sp3','Space: fights won','Space',p=>p.st.spW||0,0,'🚀⚔️'],
+['sp4','Space: fights lost','Space',p=>p.st.spL||0,0,'🚀💥'],
+['sp5','Space: deaths in space','Space',p=>p.st.spDie||0,0,'🚀💀'],
+['gol1','Golem: kills','Golem',p=>p.st.golemK||0,0,'🗿'],
+['gol2','Golem: deaths','Golem',p=>p.st.golemD||0,0,'🗿💀'],
+['dir1','Animals owned','Animals',p=>p.st.ani||0,0,'🐾']
+];
+add.forEach(x=>{if(!STATS.some(s=>s[0]===x[0])){STATS.push(x);statOn[x[0]]=false}});
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
