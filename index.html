@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798191483';
+const BUILD='1798191649';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3195,7 +3195,7 @@ function build(){const nr=+(localStorage.getItem('pl_gamenr')||58),mode=(typeof 
   set('Attacked',st.attacked||'');set('Kills',p.kills||'');set('Deaths',st.deaths||'');set('Hospital',st.hosp||'');set('Rondes',p.rounds||'');set('Wapens/Shield',(p.weapons||[]).join(', '));set('Worth',nw(p));
   set('RP (opgegeven)',rpK(rp));set('RP (inventaris)',rpK(rp));set('RP-verschil',0);set('Aantal RP-items',n);set('Eind geld',p.money);set('Plek',i+1);set('BP',p.bp||'');set('Defended',st.defended||'');
   set('Dood door Comeet',st.comeetD||'');set('Dood door Golem',st.golemD||'');set('Golem-kills',st.golemK||'');set('Heists gelukt',st.heistOk||'');set('Heists mislukt',st.heistFail||'');
-  set('Generators',gen(p)||'');set('Eigendommen',eg(p)||'');set('Zones',zn(p)||'');set('Persoon in register?','JA');set('Sleutel',nr+'|'+p.name);set('Team',bl(p.name));set('GP',typeof gpOf==='function'?gpOf(p):'');
+  set('Generators',gen(p)||'');set('Eigendommen',eg(p)||'');set('Zones',zn(p)||'');set('Persoon in register?','JA');set('Sleutel',nr+'|'+p.name);set('Team',bl(p.name));set('GP',typeof gpOf==='function'?gpOf(p):'');try{set('AP (punten)',Math.round(score(p)));const top5=(f,asc)=>{const L=[...P].sort((x,y)=>asc?f(x)-f(y):f(y)-f(x)).slice(0,5);return L.includes(p)&&(asc||f(p)>0)?1:0};set('Trofeeen (aantal)',top5(q=>q.kills||0)+top5(q=>rpTotal(q))+top5(q=>nw(q))+top5(q=>q.st.deaths||0,true)+top5(q=>q.rounds||0))}catch(e){}
   rows.push(r)});
  return{game:nr,mode,header:GH,rows,t:Date.now()}}
 const tsv=R=>[R.header.join('\t'),...R.rows.map(r=>r.join('\t'))].join('\n');
@@ -3346,11 +3346,12 @@ const LAD=['Checkpoint','Kroontje','Redstone','Diamond','Comeetstone','Sunstone'
 const DPN='Dark Purple Button (RP Select)';
 {const _sw=spinWheel;spinWheel=async function(p,wname,depth){
  if(wname===DPN&&!(depth>0)){try{
-  const won=[];let n=0;log(`🟣 ${p.name} presses the Dark Purple Button: guess a number (1-6), each correct guess wins the next RP item (proposal)`);
-  while(n<LAD.length){let g;if(p.human){const i=await ask('🟣 Dark Purple Button',`Guess the number (die 1–6). Correct = <b>${LAD[n]}</b>${won.length?'<br>Won so far: '+won.join(', '):''}. Wrong = it ends.`,['1','2','3','4','5','6']);g=i+1}else g=1+rnd(6);
-   const d=1+rnd(6);if(g!==d){if(p.human)await ask('🟣 Wrong',`You guessed ${g}, the die shows <b>${d}</b>.${won.length?' You keep: '+won.join(', '):''}`,['OK']);log(`🟣 ${p.name} guessed ${g}, die ${d}: wrong`);break}
-   addRP(p,LAD[n],1);won.push(LAD[n]);log(`🟣 ${p.name} guessed ${g} correctly: wins ${LAD[n]}!`);try{p.st.dpb=(p.st.dpb||0)+1}catch(e){}n++;
-   if(p.human)await ask('🟣 Correct!',`The die shows ${d}. You win <b>${LAD[n-1]}</b>.${n<LAD.length?' Guess again for '+LAD[n]+'?':''}`,['Continue'])}
+  const won=[];let n=0;log(`🟣 ${p.name} presses the Dark Purple Button: guess a number (1-6), 2 dice; every die that shows your number wins the next RP item (proposal)`);
+  while(n<LAD.length){let g;if(p.human){const i=await ask('🟣 Dark Purple Button',`Guess a number (1–6) and throw <b>2 dice</b>. Every die that shows your number wins the next item: <b>${LAD[n]}</b>${won.length?'<br>Won so far: '+won.join(', '):''}. No die right = it ends.`,['1','2','3','4','5','6']);g=i+1}else g=1+rnd(6);
+   const d1=1+rnd(6),d2=1+rnd(6),h=(d1===g)+(d2===g);if(!h){if(p.human)await ask('🟣 Wrong',`You guessed ${g}, the dice show <b>${d1} and ${d2}</b>.${won.length?' You keep: '+won.join(', '):''}`,['OK']);log(`🟣 ${p.name} guessed ${g}, dice ${d1}+${d2}: wrong`);break}
+   const got=[];for(let k=0;k<h&&n<LAD.length;k++){addRP(p,LAD[n],1);won.push(LAD[n]);got.push(LAD[n]);try{p.st.dpb=(p.st.dpb||0)+1}catch(e){}n++}
+   log(`🟣 ${p.name} guessed ${g} (dice ${d1}+${d2}): wins ${got.join(' + ')}!`);
+   if(p.human)await ask('🟣 Correct!',`Dice: ${d1} and ${d2}. You win <b>${got.join(' + ')}</b>.${n<LAD.length?' Guess again for '+LAD[n]+'?':''}`,['Continue'])}
   }catch(e){console.error(e)}return}
  return _sw.apply(this,arguments)}}
 if(!STATS.some(s=>s[0]==='dpb')){STATS.push(['dpb','Dark Purple Button correct guesses','Other',p=>p.st.dpb||0,0,'🟣']);statOn.dpb=false}
