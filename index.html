@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798190638';
+const BUILD='1798190876';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2410,7 +2410,7 @@ const BUILD='1798190638';
 {const ctl=$('#ctl');const menuB=document.createElement('button');menuB.className='btn go';menuB.id='menuB';menuB.textContent='☰ MENU';
  const P_=document.createElement('div');P_.id='menuP';document.body.appendChild(P_);
  const keep=new Set(['pauseB','folB']);
- const grp=[['GAME',['rbB','prBtn','blkBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
+ const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Map on/off';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
@@ -2420,7 +2420,7 @@ const BUILD='1798190638';
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
  ctl.appendChild(menuB);
  menuB.onclick=e=>{e.stopPropagation();P_.style.display=P_.style.display==='grid'?'none':'grid'};
- P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
+ P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
  document.addEventListener('click',e=>{if(!P_.contains(e.target)&&e.target!==menuB)P_.style.display='none'});
  cv.addEventListener('pointerdown',()=>{P_.style.display='none'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')P_.style.display='none'});
@@ -3253,6 +3253,38 @@ const add=[
 ];
 add.forEach(x=>{if(!STATS.some(s=>s[0]===x[0]))STATS.push(x)});
 STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]});
+})();
+</script>
+<script>
+/* v231: FIFA-style PLAYER CARD (doc "Spelerkaart (FIFA-stijl) en Formuleboek", 18 okt): 24 stats 1-100 in 6 groups + Overall + tier. In-game version: percentiles are within this game. */
+(()=>{
+const cl=(v,a=1,b=100)=>Math.max(a,Math.min(b,Math.round(v))),r1=v=>cl(100*v);
+const pct=(f,p)=>{const L=P.map(f),v=f(p);if(L.length<2)return 50;const lo=L.filter(x=>x<v).length,eq=L.filter(x=>x===v).length;return cl(100*(lo+(eq-1)/2)/(L.length-1))};
+const rn=()=>Math.max(1,round);
+{const _pt=playTurn;playTurn=async function(p){try{if(round>=5&&p.st.rp5===undefined)p.st.rp5=rpTotal(p);if(MAXR>=4&&round>=MAXR-3&&p.st.rp17===undefined)p.st.rp17=rpTotal(p)}catch(e){}return _pt.apply(this,arguments)}}
+function card(p){const st=p.st,n=rn(),def=st.defended||0,bad=(st.hosp||0)+(st.deaths||0);
+ const aW=st.atkW||0,aL=st.atkL||0,dW=st.defWon||0,dL=st.defLost||0,tv=q=>q.money+rpTotal(q)+nw(q);
+ const rank=[...P].sort((a,b)=>rkCmp(a,b)).indexOf(p),rhi=st.rHi===undefined?0:st.rHi,rlo=st.rLo===undefined||st.rLo>90?0:st.rLo;
+ const G={
+ '🏃 Tempo':[['Speed (laps ÷ rounds)',r1(Math.min(1,(p.rounds||0)/n)),(p.rounds||0)>20?'History':''],['Growth (RP per round)',pct(q=>rpTotal(q)/n,p)],['Money pace',pct(q=>q.money/n,p)],['Opening (RP rank after round 5)',st.rp5===undefined?50:pct(q=>q.st.rp5||0,p)]],
+ '⚔️ Attack':[['Kill pace',pct(q=>q.kills/n,p)],['Finishing (attack win %)',(aW+aL)?r1(aW/(aW+aL)):50],['Power (best killstreak ÷ 5)',r1(Math.min(1,(st.maxStreak||0)/5))],['Final blow (kills + 3×golems)',pct(q=>q.kills+3*(q.st.golemK||0),p)]],
+ '🛡️ Defence':[['Defence (Defended ÷ (Def+🏥+☠))',(def+bad)?r1(def/(def+bad)):50],['Resistance (1 − (🏥+☠) ÷ rounds)',r1(1-bad/n)],['Armour (defences won)',(dW+dL)?r1(dW/(dW+dL)):50],['Recovery (rating now − lowest)',r1(Math.max(0,liveRating(p)-rlo)/10)]],
+ '💪 Stamina':[['Endurance (rounds to first ☠)',r1(st.fd?Math.min(1,(st.fd)/Math.max(n,MAXR||n)):1)],['Immortality (1 − deaths ÷ rounds)',r1(1-Math.min(1,(st.deaths||0)/n))],['Final sprint (RP gain last 4 rounds)',st.rp17===undefined?50:pct(q=>rpTotal(q)-(q.st.rp17||0),p)],['Persistence (turns played)',r1(Math.min(1,(st.alive||0)/n))]],
+ '💰 Economy':[['Wealth (total value)',pct(tv,p)],['Efficiency (earned ÷ (earned+lost))',r1((st.earned||0)/Math.max(1,(st.earned||0)+(st.lost||0)))],['Investing (net worth ÷ total)',r1(nw(p)/Math.max(1,tv(p)))],['Passive income',pct(q=>((q.st.eigInc||0)+(q.st.genInc||0))/n,p)]],
+ '🧠 Mind':[['Consistency (rating swing)',r1(1-Math.min(1,(rhi-rlo)/10))],['Clutch (rating now)',r1(Math.min(1,liveRating(p)/10))],['Move quality (wheel luck)',pct(q=>q.st.wD||0,p)],['Winner mentality (rank)',P.length>1?r1(1-rank/(P.length-1)):50]]};
+ const W={'⚔️ Attack':20,'🛡️ Defence':18,'💪 Stamina':18,'💰 Economy':17,'🧠 Mind':15,'🏃 Tempo':12};let ov=0;const gm={};
+ for(const k in G){gm[k]=Math.round(G[k].reduce((s,x)=>s+x[1],0)/4);ov+=gm[k]*W[k]/100}
+ ov=cl(ov);return{G,gm,ov,tier:ov>=85?'Legend':ov>=70?'Gold':ov>=60?'Silver':'Bronze'}}
+window.__plCard=card;
+const TC={Legend:'#c78bff',Gold:'#ffd23f',Silver:'#cfd8dc',Bronze:'#d08a4e'};
+function show(i){const p=P[i]||P[0];if(!p)return;const c=card(p),bar=v=>`<div style="height:7px;background:#0005;border-radius:4px;margin-top:2px"><div style="height:7px;width:${v}%;background:${v>=85?'#c78bff':v>=70?'#ffd23f':v>=60?'#cfd8dc':'#d08a4e'};border-radius:4px"></div></div>`;
+ $('#smodal').innerHTML=`<h2>🃏 Player card</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <select id="pcS" style="font-size:16px;max-width:200px">${P.map((q,k)=>`<option value="${k}" ${k===i?'selected':''}>${q.name}</option>`).join('')}</select></div>
+ <div style="text-align:center;padding:8px;border-radius:12px;background:linear-gradient(#0004,#0002);border:2px solid ${TC[c.tier]}"><div style="font-size:42px;font-weight:bold;color:${TC[c.tier]}">${c.ov}</div><div>${c.tier} · ${p.name}</div><small>stats 1-100 · percentiles within this game</small></div>
+ ${Object.entries(c.G).map(([k,a])=>`<h4>${k} <small>(${c.gm[k]})</small></h4>`+a.map(x=>`<div style="font-size:14px">${x[0]} <b style="float:right">${x[1]}${x[2]?' 🏅'+x[2]:''}</b>${bar(x[1])}</div>`).join('')).join('')}
+ <p><small>Overall = Attack 20 · Defence 18 · Stamina 18 · Economy 17 · Mind 15 · Tempo 12. Tiers: Bronze 1-59, Silver 60-69, Gold 70-84, Legend 85-100. Trophies, MVP and Perfect 10's are shown next to the card, not in the Overall. Where data is missing (e.g. no fights yet) a stat shows 50.</small></p>`;
+ $('#sov').style.display='flex';$('#pcS').onchange=e=>show(+e.target.value)}
+{const b=document.createElement('button');b.className='btn';b.id='pcBtn';b.textContent='🃏 PLAYER CARD';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=()=>show(Math.max(0,P.findIndex(q=>q.human)))}
+{if(!STATS.some(s=>s[0]==='ovr')){STATS.push(['ovr','Overall (Player Card, 1-100)','Other',p=>{try{const c=card(p);return c.ov+' '+c.tier}catch(e){return'–'}},0,'🃏']);STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]})}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
