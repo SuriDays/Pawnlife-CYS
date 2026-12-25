@@ -2416,7 +2416,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798191901';
+const BUILD='1798192079';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3371,6 +3371,12 @@ const DPN='Dark Purple Button (RP Select)';
  return _sw.apply(this,arguments)}}
 if(!STATS.some(s=>s[0]==='dpb')){STATS.push(['dpb','Dark Purple Button correct guesses','Other',p=>p.st.dpb||0,0,'🟣']);statOn.dpb=false}
 })();
+</script>
+<script>
+/* v236: Block Rain fix: wheel name alias */
+(()=>{try{if(DATA.wheels['Block Rain (RP Items)']&&!DATA.wheels['Block Rain (Items)'])DATA.wheels['Block Rain (Items)']=DATA.wheels['Block Rain (RP Items)']}catch(e){}
+const fix=()=>{try{if(DATA&&DATA.wheels&&DATA.wheels['Block Rain (RP Items)']&&!DATA.wheels['Block Rain (Items)'])DATA.wheels['Block Rain (Items)']=DATA.wheels['Block Rain (RP Items)']}catch(e){}};setInterval(fix,500);
+const _sw2=spinWheel;spinWheel=async function(p,w,d){fix();if(w==='Block Rain (Items)'&&!DATA.wheels[w])w='Block Rain (RP Items)';return _sw2.call(this,p,w,d)}})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
