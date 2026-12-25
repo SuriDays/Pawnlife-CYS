@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798190876';
+const BUILD='1798191303';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2410,7 +2410,7 @@ const BUILD='1798190876';
 {const ctl=$('#ctl');const menuB=document.createElement('button');menuB.className='btn go';menuB.id='menuB';menuB.textContent='☰ MENU';
  const P_=document.createElement('div');P_.id='menuP';document.body.appendChild(P_);
  const keep=new Set(['pauseB','folB']);
- const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
+ const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','epBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Map on/off';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
@@ -2420,7 +2420,7 @@ const BUILD='1798190876';
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
  ctl.appendChild(menuB);
  menuB.onclick=e=>{e.stopPropagation();P_.style.display=P_.style.display==='grid'?'none':'grid'};
- P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
+ P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','epBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
  document.addEventListener('click',e=>{if(!P_.contains(e.target)&&e.target!==menuB)P_.style.display='none'});
  cv.addEventListener('pointerdown',()=>{P_.style.display='none'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')P_.style.display='none'});
@@ -3125,7 +3125,7 @@ const open=h=>{$('#smodal').innerHTML=h;$('#sov').style.display='flex'};
 function card(x){const l=loc(x.n),b=x.blk||blkOf(x.n);
  return`<h3>👤 ${esc(x.n)} <small>(${esc(x.p)})</small></h3><div class="sbar"><span class="chip">🌌 ${esc(x.u||'–')}</span> <span class="chip">👥 Team ${esc(x.t||'–')}</span> <span class="chip">🛡️ Squad ${esc(x.sq||'–')}</span> ${b?`<span class="chip">🧱 Block ${b}</span>`:''}</div>
  <h4>📊 Sheet career</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',x.g)}${stat('Wins',x.w)}${stat('Top 5',x.top5)}${stat('Best RP',x.best)}${stat('RP total',x.rp)}${stat('Kills',x.k)}${stat('Deaths',x.d)}${stat('Attacked',x.att)}${stat('🏥',x.hosp)}${stat('Rounds',x.rd)}${stat('AP',x.ap)}${stat('Worth',x.worth)}${stat('🏆',x.tr)}</div>
- <h4>📱 Played on this device <small>(added after every game)</small></h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',l.g)}${stat('Wins',l.w)}${stat('Kills',l.k)}${stat('Deaths',l.d)}${stat('Best RP',eur(l.best))}${stat('RP total',eur(l.rp))}</div>`}
+ <h4>📱 Played on this device <small>(added after every game)</small></h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',l.g)}${stat('Wins',l.w)}${stat('Kills',l.k)}${stat('Deaths',l.d)}${stat('Best RP',eur(l.best))}${stat('RP total',eur(l.rp))}</div>${window.__plStreak?window.__plStreak(x.n):''}`}
 async function prHome(q){await prLoad();q=(q||'').toLowerCase();const m=me(),x=m&&PR.by[m];
  let h=`<h2>👤 Profile</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <button class="btn" id="prB">🧱 Blocks</button> <button class="btn" id="prBk">💾 Backup / restore</button></div>`;
  if(x){h+=card(x)+`<div class="sbar" style="margin-top:8px"><button class="btn go" id="prPlay">▶ Play as me</button> <button class="btn go" id="prBlk">▶ Play with my block</button> <button class="btn" id="prOut">🔁 Switch profile</button></div><small>"Play as me" puts you in slot 1 as a human player. "Play with my block" also fills slots 2-5 with your block mates (bots). Then press Start in the setup.</small>`}
@@ -3285,6 +3285,48 @@ function show(i){const p=P[i]||P[0];if(!p)return;const c=card(p),bar=v=>`<div st
  $('#sov').style.display='flex';$('#pcS').onchange=e=>show(+e.target.value)}
 {const b=document.createElement('button');b.className='btn';b.id='pcBtn';b.textContent='🃏 PLAYER CARD';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=()=>show(Math.max(0,P.findIndex(q=>q.human)))}
 {if(!STATS.some(s=>s[0]==='ovr')){STATS.push(['ovr','Overall (Player Card, 1-100)','Other',p=>{try{const c=card(p);return c.ov+' '+c.tier}catch(e){return'–'}},0,'🃏']);STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]})}}
+})();
+</script>
+<script>
+/* v232: Clutch, News (positive/negative/Chosen One), property visit stats, cross-game streaks (profile) */
+(()=>{
+const lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// --- Clutch: fight won while on last Guard Point or last life
+{const _fg=fight;fight=async function(a,b,why){const pre=[a,b].map(q=>({q,gp:(typeof gpOf==='function'?gpOf(q):0),lv:q.lives,fw:q.st.fw||0}));const r=await _fg.apply(this,arguments);try{pre.forEach(x=>{if((x.q.st.fw||0)>x.fw&&(x.gp===1||x.lv===1))x.q.st.clutch=(x.q.st.clutch||0)+1})}catch(e){}return r}}
+// --- first death of the game
+{const _d=die;die=async function(p,wat){const had=p.st.deaths||0;const r=await _d.apply(this,arguments);try{if((p.st.deaths||0)>had&&!window.FDEAD)window.FDEAD=p}catch(e){}return r}}
+// --- property visits
+window.EIGV2=window.EIGV2||{};
+{const _ef=eigFx;eigFx=async function(p,ow,n){try{const v=EIGV2[n]=EIGV2[n]||{n,visits:0,who:{},owner:null};v.visits++;v.who[p.name]=(v.who[p.name]||0)+1;v.owner=ow?ow.name:null;p.st.eigVis=(p.st.eigVis||0)+1;if(ow&&ow!==p)ow.st.eigVisited=(ow.st.eigVisited||0)+1}catch(e){}return _ef.apply(this,arguments)}}
+// --- news (derived from game events, proposal): lists follow the Sheet tab Nieuws_Categorieen
+const pos=p=>{const s=p.st;return(window.FBLOOD===p?1:0)+(s.maxStreak>=3?1:0)+(s.golemK||0)+(s.heistOk||0)+(s.revenge||0)+(s.perf10||0)+((s.rHi||0)-(s.rLo>90?0:s.rLo||0)>=5?1:0)+(s.zb||0>0?1:0)+(s.clutch||0)};
+const neg=p=>{const s=p.st;return(window.FDEAD===p?1:0)+(s.comeetD||0)+(s.golemD||0)+(s.heistFail||0)+(s.deaths||0)+(s.jailN||0)};
+const tot=p=>pos(p)+neg(p),avg=p=>pos(p)-neg(p);
+const chosen=()=>{const c=P.filter(p=>avg(p)>=0&&tot(p)>0).sort((a,b)=>tot(b)-tot(a))[0];return c};
+const negInf=()=>{const c=[...P].sort((a,b)=>neg(b)-neg(a))[0];return c&&neg(c)>0?c:null};
+const add=[
+['clu','Clutch wins (won on last Guard Point or last life)','Fight',p=>p.st.clutch||0,0,'😤'],
+['npos','News: positive','Other',p=>pos(p),0,'📰+'],
+['nneg','News: negative','Other',p=>neg(p),0,'📰−'],
+['ntot','News: total','Other',p=>tot(p),0,'📰'],
+['navg','News average (positive − negative)','Other',p=>avg(p),0,'📰±'],
+['nrat','News ratio (% positive)','Other',p=>tot(p)?Math.round(pos(p)/tot(p)*100)+'%':'–',0,'📰%'],
+['chos','The Chosen One (most news, average ≥ 0)','Other',p=>chosen()===p?'👑 yes':'no',0,'👑'],
+['ninf','Negative Influence (most negative news)','Other',p=>negInf()===p?'⚠️ yes':'no',0,'⚠️'],
+['evis','Property visits (you visited)','Property',p=>p.st.eigVis||0,0,'🏢👣'],
+['evid','Visits to your properties','Property',p=>p.st.eigVisited||0,0,'🏢🚶']
+];
+add.forEach(x=>{if(!STATS.some(s=>s[0]===x[0]))STATS.push(x)});STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]});
+// property table modal
+window.__plProps=function(){const R=Object.values(EIGV2).sort((a,b)=>b.visits-a.visits);
+ $('#smodal').innerHTML=`<h2>🏢 Property statistics</h2><div class="sbar"><button class="btn red" data-a="close">Close</button></div><div class="twrap" style="max-height:60vh"><table><tr><th>#</th><th>Property</th><th>Owner</th><th>Visits</th><th>Unique</th><th>Top visitor</th></tr>${R.map((v,i)=>{const t=Object.entries(v.who).sort((a,b)=>b[1]-a[1])[0];return`<tr><td>${i+1}</td><td>${esc(v.n)}</td><td>${esc(v.owner||'–')}</td><td>${v.visits}</td><td>${Object.keys(v.who).length}</td><td>${t?esc(t[0].split(' (')[0])+' ×'+t[1]:'–'}</td></tr>`}).join('')||'<tr><td colspan=6><i>No property visited yet.</i></td></tr>'}</table></div><p><small>Visits count every time a player uses a property building (rent/ticket/service). Busiest property = rank 1.</small></p>`;$('#sov').style.display='flex'};
+{const b=document.createElement('button');b.className='btn';b.id='epBtn';b.textContent='🏢 PROPERTY STATS';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=window.__plProps}
+// --- cross-game streaks per person (this device), shown in the profile
+{const _f=finish;finish=async function(){const r=await _f.apply(this,arguments);try{const S=lsg('pl_streaks',{}),rk=[...P].sort((a,b)=>(!!a.out-!!b.out)||rkCmp(a,b)),inG={};
+ rk.forEach((p,i)=>{const n=p.name.split(' (')[0].trim();inG[n]=1;const s=S[n]=S[n]||{};const bump=(k,ok)=>{s[k]=ok?(s[k]||0)+1:0;s[k+'B']=Math.max(s[k+'B']||0,s[k])};bump('play',true);bump('win',i===0);bump('top5',i<5);bump('top10',i<10);bump('nodeath',!(p.st.deaths>0));s.games=(s.games||0)+1;s.last=Date.now()});
+ Object.keys(S).forEach(n=>{if(!inG[n]){S[n].play=0}});lss('pl_streaks',S)}catch(e){console.error(e)}return r}}
+window.__plStreak=n=>{const s=lsg('pl_streaks',{})[n];if(!s)return'<p><i>No streaks yet: they start after your first game on this device.</i></p>';const c=(l,k)=>`<div style="background:#0003;border-radius:8px;padding:5px 8px;min-width:90px"><small style="opacity:.7">${l}</small><br><b>${s[k]||0}</b> <small>(best ${s[k+'B']||0})</small></div>`;return`<h4>🔥 Streaks on this device</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${c('Games in a row','play')}${c('Win streak','win')}${c('Top 5 streak','top5')}${c('Top 10 streak','top10')}${c('Games without death','nodeath')}</div>`};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
