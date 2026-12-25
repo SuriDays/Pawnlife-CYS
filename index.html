@@ -1866,10 +1866,11 @@ async function teleMenu(p){
   if(t[0].startsWith('🌐')){await anyProp(p,own,ow,t);return}
   if(t[0].startsWith('🏢')){const un=DATA.eig.filter(e=>eigOwner[e[0]]===undefined);if(!un.length){p.teleC--;floatTxt(p,'All properties have already been bought','#fff');return}let e=null;if(p.human){const lst=un.slice(0,30);const i=await menu('🏢 To which property?','Properties that belong to nobody (first 30).',lst.map(x=>({l:`${x[0]} · ${eur(x[1])}${VEIG.has(x[0])?' (proposal)':''}`})));if(i<0){p.teleC--;return}e=lst[i]}else{const aff=un.filter(x=>x[1]+3000<p.money);if(!aff.length){p.teleC--;return}e=pick(aff)}const fee=own?0:t[1];if(fee&&p.money<fee){p.teleC--;return}if(fee)pay(p,null,fee);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2));log(`🌀 ${p.name} teleports to ${e[0]} (nobody's)`);await eigArrive(p,e[0]);return}if(t[0].startsWith('🏠')){const zs=ownedZones(p).filter(z=>zoneLevelOf(P.indexOf(p),z)>=1);if(!zs.length||p.zeR===round){p.teleC--;floatTxt(p,'No zone event to claim','#fff');log(`🌀 ${p.name}: no zone with level 1+ or already claimed this round`);return}let z=zs[0];if(p.human&&zs.length>1){const i=await menu('🏠 Which zone?','Choose your zone for the zone event (claim 1x per round).',zs.map(n=>({l:`${n} · level ${zoneLevelOf(P.indexOf(p),n)}`})));z=zs[Math.max(0,i)]}else if(!p.human)z=zs.sort((a,b)=>zoneLevelOf(P.indexOf(p),b)-zoneLevelOf(P.indexOf(p),a))[0];const fee=own?0:t[1];if(fee&&p.money<fee){p.teleC--;return}if(fee)pay(p,null,fee);log(`🌀 ${p.name} teleports to own zone ${z}`);await zoneEvent(p,z);if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2));return}if(t[0]==='Casino'||t[0]==='Bank'){const fee=own?0:t[1];if(fee&&p.money<fee)return;if(fee)pay(p,null,fee);log(`🌀 ${p.name} teleports to the ${t[0]}`);if(t[0]==='Casino')await casinoGame(p);else{const bo=eigOwner['Bank'];if(bo!==undefined&&P[bo]===p){const g=intBank;if(g>0){intBank=0;p.money+=g;p.st.earned+=g;sCoin();log(`🏦 ${p.name} takes ${eur(g)} from the Internal Bank`)}}else await heistAsk(p)}await eigArrive(p,t[0])}else{await visitShop(p,t[0],own?0:t[1]);await eigArrive(p,t[0])}if(!own&&ow!==undefined&&P[ow])gain(P[ow],Math.round(t[1]/2))}}
 /* v235: teleport to ANY property */
-async function anyProp(p,own,ow,t){
+async function anyProp(p,own,ow,t,pre){
  const fee=own?0:t[1];if(fee&&p.money<fee){p.teleC--;floatTxt(p,'Not enough money','#fff');return}
  let e=null;
- if(p.human){const groups=[['🏪 Shops & services',DATA.eig.filter(x=>TELE.some(y=>y[0]===x[0]))],['🔓 Nobody owns',DATA.eig.filter(x=>eigOwner[x[0]]===undefined)],['👥 Owned by others',DATA.eig.filter(x=>eigOwner[x[0]]!==undefined&&P[eigOwner[x[0]]]!==p)],['🏢 Mine',DATA.eig.filter(x=>P[eigOwner[x[0]]]===p)],['📋 All, A–Z',[...DATA.eig].sort((a,b)=>a[0].localeCompare(b[0]))]].filter(g=>g[1].length);
+ if(pre){e=DATA.eig.find(x=>x[0]===pre)||null;if(!e){p.teleC--;return}}
+ else if(p.human){const groups=[['🏪 Shops & services',DATA.eig.filter(x=>TELE.some(y=>y[0]===x[0]))],['🔓 Nobody owns',DATA.eig.filter(x=>eigOwner[x[0]]===undefined)],['👥 Owned by others',DATA.eig.filter(x=>eigOwner[x[0]]!==undefined&&P[eigOwner[x[0]]]!==p)],['🏢 Mine',DATA.eig.filter(x=>P[eigOwner[x[0]]]===p)],['📋 All, A–Z',[...DATA.eig].sort((a,b)=>a[0].localeCompare(b[0]))]].filter(g=>g[1].length);
   const gi=await menu('🌐 Any property',`Choose a list (${DATA.eig.length} properties in total). Fee ${eur(fee)}.`,groups.map(g=>({l:`${g[0]} (${g[1].length})`})));if(gi<0){p.teleC--;return}
   const L=groups[gi][1];let off=0;for(;;){const pg=L.slice(off,off+12);const opts=pg.map(x=>{const o=eigOwner[x[0]];return{l:`${x[0]} · ${o===undefined?'free '+eur(x[1]):P[o]===p?'yours':'of '+P[o].name}`}});if(off+12<L.length)opts.push({l:'➡️ More…'});const i=await menu('🌐 Which property?',`${off+1}–${Math.min(L.length,off+12)} of ${L.length}`,opts);if(i<0){p.teleC--;return}if(i<pg.length){e=pg[i];break}off+=12}}
  else{const un=DATA.eig.filter(x=>eigOwner[x[0]]===undefined&&x[1]+3000<p.money);e=un.length?pick(un):pick(DATA.eig)}
@@ -2416,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798193001';
+const BUILD='1798193290';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2425,7 +2426,7 @@ const BUILD='1798193001';
 {const ctl=$('#ctl');const menuB=document.createElement('button');menuB.className='btn go';menuB.id='menuB';menuB.textContent='☰ MENU';
  const P_=document.createElement('div');P_.id='menuP';document.body.appendChild(P_);
  const keep=new Set(['pauseB','folB']);
- const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','epBtn','gnBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
+ const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','epBtn','gnBtn','tnBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Map on/off';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
@@ -2435,7 +2436,7 @@ const BUILD='1798193001';
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
  ctl.appendChild(menuB);
  menuB.onclick=e=>{e.stopPropagation();P_.style.display=P_.style.display==='grid'?'none':'grid'};
- P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','epBtn','gnBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
+ P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','epBtn','gnBtn','tnBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
  document.addEventListener('click',e=>{if(!P_.contains(e.target)&&e.target!==menuB)P_.style.display='none'});
  cv.addEventListener('pointerdown',()=>{P_.style.display='none'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')P_.style.display='none'});
@@ -3440,6 +3441,76 @@ const add=[
 ['dir1','Animals owned','Animals',p=>p.st.ani||0,0,'🐾']
 ];
 add.forEach(x=>{if(!STATS.some(s=>s[0]===x[0])){STATS.push(x);statOn[x[0]]=false}});
+})();
+</script>
+<script>
+/* v240: Tournament engine (prelims of 70 + final), points, standings, play-in-app */
+(()=>{
+const lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const per=n=>String(n||'').replace(/\s*\([^)]*\)\s*$/,'').trim();
+const K=v=>{v=String(v==null?'':v).trim();if(/k$/i.test(v))return parseFloat(v)*1000;return parseFloat(v)||0};
+const pts=(place,size,max)=>size<=1?max:Math.round((max-(place-1)*(max-2000)/(size-1))/50)*50;   // 1st = max, last = €2K (proposal: linear)
+let T=lsg('pl_tourn',null);const save=()=>lss('pl_tourn',T);
+function names(n){let base=[];try{if(PR&&PR.pers&&PR.pers.length)base=PR.pers.map(x=>x.n)}catch(e){}if(!base.length&&DATA.spelers)base=DATA.spelers.map(x=>per(Array.isArray(x)?x[0]:(x.n||x)));while(base.length<n)base.push('Player '+(base.length+1));return base.slice(0,n)}
+function create(kind,n){const nm=names(n),pre=Math.ceil(n/70),games=[];const shuf=[...nm].sort(()=>Math.random()-.5);
+ for(let g=0;g<pre;g++)games.push({id:'P'+(g+1),label:'Qualifier '+(g+1),type:'pre',players:shuf.filter((_,i)=>i%pre===g),res:null});
+ games.push({id:'F',label:'Final',type:'final',players:null,res:null});
+ T={kind,n,created:Date.now(),games,pts:{},stat:{}};nm.forEach(x=>T.pts[x]=0);save()}
+function standings(){const rows=Object.keys(T.pts).map(n=>{const s=T.stat[n]||{};return{n,p:T.pts[n]||0,rp:s.rp||0,k:s.k||0,d:s.d||0,g:s.g||0}});return rows.sort((a,b)=>b.p-a.p||b.rp-a.rp||b.k-a.k||a.d-b.d)}
+function finalists(){const pre=T.games.filter(g=>g.type==='pre');
+ if(T.kind==='major'){const top=[];const nine=[];pre.forEach(g=>{if(!g.res)return;g.res.forEach((r,i)=>{if(i<8)top.push(r.n);if(i===8)nine.push(r)})});nine.sort((a,b)=>b.pts-a.pts||b.rp-a.rp||b.k-a.k||a.d-b.d);return[...top,...nine.map(x=>x.n)].slice(0,70)}
+ return standings().filter(r=>r.g>0).slice(0,70).map(r=>r.n)}
+function record(g,rows){ // rows: [{n,place,rp,k,d}] sorted by place
+ const size=rows.length,max=g.type==='final'?50000:30000;g.res=rows.map((r,i)=>({n:r.n,place:i+1,pts:pts(i+1,size,max),rp:r.rp,k:r.k,d:r.d}));
+ g.res.forEach(r=>{T.pts[r.n]=(T.pts[r.n]||0)+r.pts;const s=T.stat[r.n]=T.stat[r.n]||{rp:0,k:0,d:0,g:0};s.rp+=r.rp;s.k+=r.k;s.d+=r.d;s.g++});save()}
+function fromLast(g){const R=lsg('pl_lastres',null);if(!R)return null;const h=R.header,ix=n=>h.indexOf(n);const rows=R.rows.map(r=>({n:per(r[ix('Persoon')]||r[ix('Speler')]),pl:+r[ix('Plek')]||99,rp:K(r[ix('RP (inventaris)')]),k:+r[ix('Kills')]||0,d:+r[ix('Deaths')]||0})).sort((a,b)=>a.pl-b.pl);return rows}
+function playSetup(g){const pl=(g.players||[]).slice(0,70);const me=localStorage.getItem('pl_me')||'';
+ for(let i=0;i<70;i++){const on=$('#on'+i),nm=$('#nm'+i),ty=$('#ty'+i);if(!on)continue;if(i<pl.length){on.checked=true;nm.value=pl[i];ty.value=(me&&per(pl[i])===per(me))?'1':'0'}else on.checked=false}
+ try{const nd=$('#ndice');if(nd)nd.value=String(Math.min(18,Math.max(2,Math.round(pl.length/4))))}catch(e){}
+ try{localStorage.setItem('pl_gamenr',String((+localStorage.getItem('pl_gamenr')||58)))}catch(e){}$('#sov').style.display='none'}
+window.__plTourn=function(msg){
+ let h=`<h2>🏆 Tournaments & seasons</h2><div class="sbar"><button class="btn red" data-a="close">Close</button></div>`;
+ if(msg)h+=`<p>${msg}</p>`;
+ if(!T){h+=`<p>Rules (decided 28 Nov, 70 players per game): qualifiers of ≈65–70 players, then one final with the top 70. Qualifier max 30K points, final max 50K, last place always 2K. Tie: most RP, then most kills, then fewest deaths.</p>
+  <div style="display:grid;gap:6px"><button class="btn go" id="tnA">🏆 Season 3 individual tournament (520 players)</button><button class="btn go" id="tnB">🏆 Season 4 Major (560 players, top 5 + 6th-8th + best 9ths)</button><button class="btn" id="tnC">🏆 Small tournament (custom size)</button></div>
+  <p><small>Points inside a game: linear from the maximum to €2K for last place (proposal). Everything on this device; export at the bottom.</small></p>`;$('#smodal').innerHTML=h;
+  const mk=(id,kind,n)=>{const e=$(id);if(e)e.onclick=async()=>{try{await prLoad()}catch(x){}create(kind,n);window.__plTourn('Created.')}};mk('#tnA','ind',520);mk('#tnB','major',560);const c=$('#tnC');if(c)c.onclick=async()=>{const n=Math.max(10,Math.min(560,+prompt('How many players?','140')||140));try{await prLoad()}catch(x){}create('ind',n);window.__plTourn('Created.')};$('#sov').style.display='flex';return}
+ const pre=T.games.filter(g=>g.type==='pre'),fin=T.games[T.games.length-1],done=pre.filter(g=>g.res).length,allPre=done===pre.length;
+ if(allPre&&!fin.players)fin.players=finalists(),save();
+ h+=`<p><b>${T.kind==='major'?'Season 4 Major':'Individual tournament'}</b> · ${T.n} players · ${done}/${pre.length} qualifiers done</p><div style="display:grid;gap:5px">`+
+  T.games.map((g,i)=>{const avail=g.type==='pre'||allPre;return`<div style="background:#0003;border-radius:8px;padding:6px 8px"><b>${esc(g.label)}</b> · ${g.players?g.players.length+' players':'waits for the qualifiers'} · ${g.res?'✅ done · winner '+esc(g.res[0].n)+' ('+g.res[0].pts+')':'⏳ open'}<br>${avail&&g.players&&!g.res?`<button class="btn go" data-tp="${i}">▶ Play in the app</button> <button class="btn" data-ti="${i}">📥 Import last game</button>`:''}${g.res?`<button class="btn" data-tv="${i}">📋 Result</button>`:''}</div>`}).join('')+`</div>`;
+ const S=standings().slice(0,25);
+ h+=`<h3>Standings (top 25)</h3><div class="twrap" style="max-height:30vh"><table><tr><th>#</th><th>Player</th><th>Points</th><th>RP</th><th>Kills</th><th>Deaths</th><th>G</th></tr>${S.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.p}</td><td>${Math.round(r.rp/1000)}K</td><td>${r.k}</td><td>${r.d}</td><td>${r.g}</td></tr>`).join('')}</table></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="tnX">📋 Copy standings (Sheet)</button><button class="btn red" id="tnDel">🗑 Delete tournament</button></div><p id="tnm"></p>`;
+ $('#smodal').innerHTML=h;$('#sov').style.display='flex';
+ $('#smodal').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{const g=T.games[+b.dataset.tp];playSetup(g);try{alert('Setup filled with the '+g.players.length+' players of "'+g.label+'". Press START, play the game and come back here to import the result.')}catch(e){}});
+ $('#smodal').querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{const g=T.games[+b.dataset.ti],R=fromLast(g);if(!R||!R.length){window.__plTourn('No finished game found on this device yet.');return}const need=new Set(g.players),got=R.filter(r=>need.has(r.n));if(got.length<Math.min(5,g.players.length)){window.__plTourn('The last game does not contain the players of this tournament game ('+got.length+' matches).');return}
+   const rest=g.players.filter(n=>!got.some(r=>r.n===n)).map(n=>({n,pl:999,rp:0,k:0,d:0}));record(g,[...got,...rest].sort((a,b)=>a.pl-b.pl));window.__plTourn('Result saved: '+got.length+' players matched.')});
+ $('#smodal').querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{const g=T.games[+b.dataset.tv];$('#tnm').innerHTML='<div class="twrap" style="max-height:30vh"><table><tr><th>#</th><th>Player</th><th>Pts</th></tr>'+g.res.map(r=>`<tr><td>${r.place}</td><td>${esc(r.n)}</td><td>${r.pts}</td></tr>`).join('')+'</table></div>'});
+ $('#tnX').onclick=async()=>{const t=['Place\tPlayer\tPoints\tRP\tKills\tDeaths\tGames',...standings().map((r,i)=>[i+1,r.n,r.p,Math.round(r.rp/1000)+'K',r.k,r.d,r.g].join('\t'))].join('\n');try{await navigator.clipboard.writeText(t);$('#tnm').textContent='✅ Copied'}catch(e){$('#tnm').innerHTML='<textarea style="width:100%;height:90px">'+esc(t)+'</textarea>'}};
+ $('#tnDel').onclick=()=>{if(confirm('Delete this tournament?')){T=null;try{localStorage.removeItem('pl_tourn')}catch(e){}window.__plTourn()}}};
+const mk=(id,c)=>{const b=document.createElement('button');b.className='btn';b.id=id;b.textContent='🏆 TOURNAMENT';b.onclick=()=>window.__plTourn();c.insertBefore(b,c.firstChild)};
+try{const c=$('#ctl');if(c)mk('tnBtn',c)}catch(e){}
+try{const top=$('#prBtn2');if(top&&top.parentNode){const b=document.createElement('button');b.className=top.className;b.id='tnBtn2';b.textContent='🏆 TOURNAMENT';b.onclick=()=>window.__plTourn();top.parentNode.insertBefore(b,top)}}catch(e){}
+window.__tnDebug={create,record,standings,finalists,pts,get:()=>T,set:x=>{T=x}};
+})();
+</script>
+<script>
+/* v240b: click any property: all stats + use (teleport on your next turn) */
+(()=>{const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lookup=(x,y)=>{try{const b=eigB(x,y);return b?b.n:null}catch(e){return null}};
+const _bA=bldAt;bldAt=function(mx,my){const r=_bA.apply(this,arguments);if(r)return r;try{if(!EIGB)eigInit();let best=null,bd=1e9;const seen=new Set();EIGB.forEach((b,k)=>{if(b.ox!==0||b.oy!==0||seen.has(b.n))return;seen.add(b.n);const sx=(isoX(b.lx+1,b.ly+1)-cam.x+W/2)*S,sy=(isoY(b.lx+1,b.ly+1)-cam.y+H/2)*S-18*S,d=Math.hypot(mx-sx,my-sy);if(d<bd&&d<46*S){bd=d;best=b.n}});return best}catch(e){return null}};
+let EIGSRC=null;function effects(n){try{if(!EIGSRC){const all=[...document.scripts].map(x=>x.textContent).join('\n');const a=all.indexOf('async function eigFx(p,ow,n){');EIGSRC=a>=0?all.slice(a,a+30000):''}const src=EIGSRC;const out=[];let m=src.indexOf("n==='"+n+"'");if(m<0)m=src.indexOf("case '"+n+"'");if(m<0)return[];let seg=src.slice(m+8,m+1400);{const cut=[seg.search(/else if\(n===/),seg.search(/\n\s*(?:case ')/),seg.search(/\n\s*else if\(/)].filter(x=>x>0);if(cut.length)seg=seg.slice(0,Math.min(...cut))}const r2=/fx\.push\((?:'([^']*)'|`([^`]*)`)/g;let q;while((q=r2.exec(seg))&&out.length<4){const t=(q[1]||q[2]||'').replace(/\$\{[^}]*\}/g,'…');if(t)out.push(t)}return out}catch(e){return[]}}
+const _sb=showBld;showBld=function(nm){if(BLD.find(x=>x[0]===nm))return _sb.apply(this,arguments);
+ const e=DATA.eig.find(x=>x[0]===nm);if(!e)return;const oi=eigOwner[nm],ow=oi!==undefined?P[oi]:null,pc=q=>`<b style="color:${q.color}">${esc(q.name)}</b>`,V=(window.EIGV2||{})[nm]||{visits:0,who:{}};
+ const top=Object.entries(V.who).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>esc(n)+' ×'+c).join(', ')||'–';
+ const fx=effects(nm),fee=Math.round(e[1]/10/100)*100;
+ const rows=[['Owner',ow?pc(ow):'<i>nobody (free to buy)</i>'],['Price',eur(e[1])+' · sells for '+eur(Math.round(e[1]/2))],['Visit fee (10%, proposal)',eur(fee)],['Start income',eur((typeof EIGSTART!=='undefined'&&EIGSTART[nm])||250)],['Visits total',V.visits||0],['Unique visitors',Object.keys(V.who).length],['Top visitors',top],['Owner income (all properties)',ow?eur(ow.st.eigInc||0):'–'],['Proposal property',VEIG.has(nm)?'yes':'no']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ const me=P.find(q=>q.human&&!q.out);
+ modal(`<h2>${(EIGV[nm]||[0,'🏢'])[1]} ${esc(nm)}</h2><div style="max-height:56vh;overflow:auto"><table class="tb">${rows}</table>${fx.length?'<h3>What it does</h3><ul style="margin:2px 0 6px 16px;padding:0"><li>'+fx.map(esc).join('</li><li>')+'</li></ul>':'<p><small>Effect: see the property rules (it works when you visit).</small></p>'}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${me?`<button class="btn go" id="epUse">🌀 Use: teleport here on my next turn (€2K)</button>`:''}<button class="btn" onclick="hide()">Close</button></div><p id="epMsg"></p>`);
+ const u=$('#epUse');if(u)u.onclick=()=>{me.__want=nm;$('#epMsg').innerHTML='✅ On your next turn you go to <b>'+esc(nm)+'</b> first (pays the teleport fee, then the property works).'}};
+{const _pt=playTurn;playTurn=async function(p){try{if(p.__want&&p.human&&!p.out){const n=p.__want;p.__want=null;if(p.teleR!==round){p.teleR=round;p.teleC=0}if((p.teleC||0)<2){const own=eigOwner['Teleport']===P.indexOf(p),ow=eigOwner['Teleport'];p.teleC=(p.teleC||0)+1;await anyProp(p,own,ow,['🌐',2000],n)}}}catch(e){console.error(e)}return _pt.apply(this,arguments)}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
