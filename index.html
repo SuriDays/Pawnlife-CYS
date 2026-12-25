@@ -826,7 +826,7 @@ async function openRegelboek(){await rbLoad();rbDraw()}
 function rbDraw(){const sc=RB.secties,q=RBq.trim().toLowerCase();let body='',cnt=0;
   const list=q?sc.map((x,i)=>[x,i]):[[sc[RBsec],RBsec]];
   for(const[sec,si]of list){const its=sec.items.filter(it=>!q||(it.t+' '+it.d+' '+(it.m||'')).toLowerCase().includes(q));if(!its.length)continue;cnt+=its.length;
-   body+=`<h3 class="rbh">${rbEsc(sec.titel)}${q?` <small>(${its.length})</small>`:''}</h3>${!q&&sec.note?`<div class="rbn">${rbEsc(sec.note)}</div>`:''}`+its.slice(0,q?60:2000).map(it=>`<div class="rbi"><div class="rbt">${rbEsc(it.t)}${it.s?`<span class="rbs ${/Bevestigd|Goedgekeurd|Besloten/.test(it.s)?'ok':/Voorstel|Open|Te bevestigen|Deels/.test(it.s)?'op':''}">${rbEsc(it.s)}</span>`:''}</div>${it.d?`<div class="rbd">${rbEsc(it.d)}</div>`:''}${it.m?`<div class="rbm">${rbEsc(it.m)}</div>`:''}</div>`).join('')}
+   body+=`<h3 class="rbh">${rbEsc(sec.titel)}${q?` <small>(${its.length})</small>`:''}</h3>${!q&&sec.note?`<div class="rbn">${rbEsc(sec.note)}</div>`:''}`+its.slice(0,q?60:2000).map(it=>`<div class="rbi"><div class="rbt">${rbEsc(it.t)}${it.s?`<span class="rbs ${/Confirmed|Approved|Decided/.test(it.s)?'ok':/Proposal|Open|To be confirmed|TO BE CONFIRMED|Partly/.test(it.s)?'op':''}">${rbEsc(it.s)}</span>`:''}</div>${it.d?`<div class="rbd">${rbEsc(it.d)}</div>`:''}${it.m?`<div class="rbm">${rbEsc(it.m)}</div>`:''}</div>`).join('')}
   if(!cnt)body='<i>Nothing found.</i>';
   const tabs=sc.map((x,i)=>`<button class="btn ${!q&&i===RBsec?'go':''}" data-rb="${i}" style="padding:3px 7px;font-size:14px">${rbEsc(x.titel.replace(/ \(.*\)/,''))} <small>${x.items.length}</small></button>`).join(' ');
   $('#smodal').innerHTML=`<h2>📖 Rulebook</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <input id="rbq" type="search" placeholder="🔎 search all rules…" value="${rbEsc(RBq)}" style="font-size:18px;padding:4px 8px;flex:1;min-width:140px"></div><div class="sbar">${tabs}</div><div class="rbbody">${body}</div>`;
@@ -2381,7 +2381,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798187270';
+const BUILD='1798188172';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
