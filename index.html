@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798195160';
+const BUILD='1798195196';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3486,7 +3486,7 @@ function advance(){if(!T||T.kind!=='s4')return;const gs=T.games,st=g=>gs.filter(
  if(T.stage==='major'){const pre=st('major').filter(x=>x.type==='pre'),f=st('major').find(x=>x.type==='final');if(f&&!f.players&&pre.every(x=>x.res)){f.players=finalists();save()}}}
 function standings(major){const B=major?T.mpts:T.pts;const rows=Object.keys(B||{}).map(n=>{const s=T.stat[n]||{};return{n,p:B[n]||0,rp:s.rp||0,k:s.k||0,d:s.d||0,g:s.g||0}});return rows.sort((a,b)=>b.p-a.p||b.rp-a.rp||b.k-a.k||a.d-b.d)}
 function finalists(){const pre=T.games.filter(g=>g.type==='pre'&&(T.kind!=='s4'||g.stage==='major'));
- if(T.kind==='nations'){const w=[],rest=[];pre.forEach(g=>{if(!g.res)return;g.res.forEach((r,i)=>{if(i===0)w.push(r.n);else if(i<10)rest.push(r)})});rest.sort((a,b)=>b.pts-a.pts||b.rp-a.rp||b.k-a.k||a.d-b.d);return[...w,...rest.map(x=>x.n)].slice(0,70)}
+ if(T.kind==='nations'){const w=[],rest=[];pre.forEach(g=>{if(!g.res)return;g.res.forEach((r,i)=>{if(i===0)w.push(r.n);else if(i<10)rest.push(r)})});const t10={};T.games.forEach(g=>(g.res||[]).forEach(r=>{if(r.place<=10)t10[r.n]=(t10[r.n]||0)+1}));rest.sort((a,b)=>(t10[b.n]||0)-(t10[a.n]||0)||b.pts-a.pts||b.rp-a.rp||b.k-a.k||a.d-b.d);return[...w,...rest.map(x=>x.n)].slice(0,70)}
  if(T.kind==='major'||T.kind==='s4'){const top=[];const nine=[];pre.forEach(g=>{if(!g.res)return;g.res.forEach((r,i)=>{if(i<8)top.push(r.n);if(i===8)nine.push(r)})});nine.sort((a,b)=>b.pts-a.pts||b.rp-a.rp||b.k-a.k||a.d-b.d);return[...top,...nine.map(x=>x.n)].slice(0,70)}
  return standings().filter(r=>r.g>0).slice(0,70).map(r=>r.n)}
 function record(g,rows){ // rows: [{n,place,rp,k,d}] sorted by place
