@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798228190';
+const BUILD='1798228270';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3630,6 +3630,19 @@ window.__plRating=rate;
 (function(){try{
 {const _d=die;die=async function(p,wat){const r=await _d.apply(this,arguments);try{if(p&&(p.dieren||[]).length&&p.out!==true){const ac=eigOwner['Animal Care'];const lost=[];for(const an of p.dieren.slice()){if(p.money>=6000){p.money-=6000;p.st.lost+=6000;try{trackMoney(p)}catch(e){}const dv=WPH('Dierenarts',p),ct=WPH('Caretaker',p);if(dv)gain(dv,3000);else intBank+=3000;if(ct)gain(ct,3000);else intBank+=3000;const o=ac!==undefined?P[ac]:null;if(o&&o!==p){gain(o,6000);extBank-=6000}log(`🐾 ${p.name}'s ${an} went to the Cemetery: ${p.name} pays €6K (€3K Vet, €3K Caretaker, Animal Care owner +€6K) and keeps it`)}else{p.dieren.splice(p.dieren.indexOf(an),1);lost.push(an)}}if(lost.length)log(`🐾 ${p.name} can't pay €6K per animal: ${lost.join(', ')} gone for good`)}}catch(e){console.log('aniDeath',e)}return r}}
 }catch(e){console.log('aniDeath',e)}})();
+</script>
+<script>
+(function(){try{
+const T={'Loan Shop':['loan',3000],'Insurance Office':['shield',1000],'Harbor Master':['gain',1000],'Museum / Treasury':['rp','Checkpoint',1500],'Black Market':['item','Landmine',1500],'Customs':['gain',500],'Dojo / Training Camp':['item','Shield',1000],'Garage':['item','Rope',1000],'Scrapyard':['gain',1000],'Ad Agency':['gain',1000],'Luggage Depot':['item','Shield',500],'Safari / Animal Catcher':['gain',500],'Counterfeit Mint':['gamble',1500],'Treasure Hunter':['gamble',2000],'Thrift Store':['item','Flee',1000],'Bookmaker':['gamble',2000],'Detective Agency':['gain',500],'Locksmith':['item','Trapcard',1500],'Debt Help':['heal0'],'Parcel Service':['gain',500],'Music Studio':['gain',1000],'Clubhouse':['gain',500],'Art Gallery':['gain',1500],'Farm':['gain',1000],'Shipyard':['gain',1000],'Time Machine':['gain',2000],'Telephone Exchange':['item','Cancel',1500],'Race Track':['gamble',2000],'Laboratory':['rp','Kroontje',2500],'Driving School':['gain',500],'Trade Union':['gain',1000],'Hot Air Balloon':['gain',1000],'Ammo Factory':['item','Landmine',1000],'Food Bank':['gain',1000]};
+const _e=eigFx;eigFx=async function(p,ow,n){const r=await _e.apply(this,arguments);try{const t=T[n];if(!t||!p||p.out)return r;const lg=m=>log(`🏢 ${n} (proposal): ${p.name} ${m}`);
+ if(t[0]==='gain'){gain(p,t[1]);extBank-=t[1];lg(`gets ${eur(t[1])} from the External Bank`)}
+ else if(t[0]==='loan'){p.money+=t[1];p.schuld=(p.schuld||0)+Math.round(t[1]*1.1);intBank-=0;lg(`takes a loan of ${eur(t[1])} (repay ${eur(Math.round(t[1]*1.1))} from future income)`)}
+ else if(t[0]==='shield'){if(p.money>=t[1]&&!(p.shield>0)){p.money-=t[1];intBank+=t[1];p.shield=1;lg(`buys cover for ${eur(t[1])}: 1 turn ❌`)}}
+ else if(t[0]==='item'){if(p.money>=t[2]&&(p.items||[]).length<5){const a=payTo(p,n,t[2]);if(giveItem(p,t[1]))lg(`buys a ${t[1]} for ${eur(t[2])}`)}}
+ else if(t[0]==='rp'){if(p.money>=t[2]){payTo(p,n,t[2]);addRP(p,t[1],1);lg(`buys a ${t[1]} for ${eur(t[2])}`)}}
+ else if(t[0]==='gamble'){if(p.money>=1000){if(Math.random()<.4){gain(p,t[1]);extBank-=t[1];lg(`wins ${eur(t[1])}`)}else{payTo(p,n,1000);lg('loses €1K')}}}
+ else if(t[0]==='heal0'){if((p.schuld||0)>0){const k=Math.min(p.schuld,2000);p.schuld-=k;extBank-=0;lg(`gets ${eur(k)} of debt forgiven`)}}
+}catch(e){console.log('eigprop',e)}return r}}catch(e){console.log('eigprop',e)}})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
