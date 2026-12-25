@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798189437';
+const BUILD='1798189789';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3117,7 +3117,7 @@ LIVESM.warzone=1;
 let PR=null;const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pers=s=>String(s).split(' (')[0].trim(),lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 async function prLoad(){if(PR)return PR;try{PR=await (await fetch('profielen.json')).json()}catch(e){PR={pers:[],blocks:{roster:[],all:[],tr:[],rec:[],allH:[],trH:[],recH:[]}}}PR.by={};PR.pers.forEach(x=>PR.by[x.n]=x);return PR}
-const blkOf=n=>{const r=(PR.blocks.roster.find(x=>pers(x[1])===pers(n)));return r?r[0]:''};
+const blkOf=n=>{const r=(PR.blocks.roster.find(x=>pers(x[1])===pers(n)));return r?r[0]:''};window.__blkOf=n=>PR?blkOf(n):'';
 const me=()=>localStorage.getItem('pl_me')||'';
 const loc=n=>lsg('pl_career',{})[n]||{g:0,w:0,k:0,d:0,rp:0,best:0};
 const stat=(l,v)=>`<div style="background:#0003;border-radius:8px;padding:5px 8px;min-width:78px"><small style="opacity:.7">${l}</small><br><b>${esc(v===''?'–':v)}</b></div>`;
@@ -3177,6 +3177,43 @@ const _fp=finish;finish=async function(){try{await prLoad();const r=[...P].sort(
  const top=Object.entries(bt).sort((a,b)=>b[1]-a[1]);top.forEach(([b,v],i)=>{const c=BC[b]||{g:0,w:0,rp:0};c.g++;c.rp+=v;if(i===0)c.w++;BC[b]=c});
  lss('pl_career',C);lss('pl_blkcareer',BC);if(top.length)log('🧱 Block standing: '+top.slice(0,5).map(([b,v],i)=>`${i+1}. Block ${b} (${eur(v)})`).join(' · '))}catch(e){console.error(e)}
  return _fp.apply(this,arguments)}
+}
+</script>
+<script>
+/* v229: Game result -> Google Sheet. (1) copy as tab-separated rows in the Game_Data layout (42 columns), (3) auto-send to your Apps Script web app (URL saved on this device) */
+{
+const GH=['Game','Gamemode','Seizoen','Block','Poppetje','Persoon','Speler','Status/tekst','Attacked','Kills','Deaths','Hospital','Rondes','Gemiddelde','Levens','Wapens/Shield','AP (punten)','Worth','RP (opgegeven)','RP (inventaris)','RP-verschil','Aantal RP-items','Eind geld','Plek','BP','Defended','Dood door Comeet','Kokoshima gedood','Golem-kills','Dood door Golem','Dood door Kokoshima','Heists gelukt','Heists mislukt','Generators','Eigendommen','Zones','Trofeeen (aantal)','Persoon in register?','Sleutel','Team','GP','Max GP'];
+const lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rpK=v=>v>=1e6?(+(v/1e6).toFixed(2))+'M':v>=1e3?(+(v/1e3).toFixed(1))+'K':String(v);
+function build(){const nr=+(localStorage.getItem('pl_gamenr')||58),mode=(typeof MODE2!=='undefined'?MODE2:'std'),rk=[...P].sort((a,b)=>(!!a.out-!!b.out)||rkCmp(a,b)),rows=[];
+ const bl=n=>{try{return (window.__blkOf||(()=>''))(n)}catch(e){return ''}};
+ const gen=p=>GENS.filter(g=>genOwner[g]===P.indexOf(p)).length,eg=p=>DATA.eig.filter(e=>eigOwner[e[0]]===P.indexOf(p)).length,zn=p=>{try{return zNames(p).length}catch(e){return 0}};
+ rk.forEach((p,i)=>{const m=p.name.match(/^(.*?) \((.*)\)$/),a=m?m[1]:p.name,b=m?m[2]:'',rp=rpTotal(p),n=Object.values(p.rpi).reduce((x,y)=>x+y,0),st=p.st;
+  const r=Array(GH.length).fill('');const set=(h,v)=>{r[GH.indexOf(h)]=v};
+  set('Game',nr);set('Gamemode',mode);set('Seizoen','Season 4 (app)');set('Block',bl(p.name));set('Poppetje',b);set('Persoon',a);set('Speler',p.name);set('Status/tekst','(RP: '+rpK(rp)+')'+(p.out?' out':''));
+  set('Attacked',st.attacked||'');set('Kills',p.kills||'');set('Deaths',st.deaths||'');set('Hospital',st.hosp||'');set('Rondes',p.rounds||'');set('Wapens/Shield',(p.weapons||[]).join(', '));set('Worth',nw(p));
+  set('RP (opgegeven)',rpK(rp));set('RP (inventaris)',rpK(rp));set('RP-verschil',0);set('Aantal RP-items',n);set('Eind geld',p.money);set('Plek',i+1);set('BP',p.bp||'');set('Defended',st.defended||'');
+  set('Dood door Comeet',st.comeetD||'');set('Dood door Golem',st.golemD||'');set('Golem-kills',st.golemK||'');set('Heists gelukt',st.heistOk||'');set('Heists mislukt',st.heistFail||'');
+  set('Generators',gen(p)||'');set('Eigendommen',eg(p)||'');set('Zones',zn(p)||'');set('Persoon in register?','JA');set('Sleutel',nr+'|'+p.name);set('Team',bl(p.name));set('GP',typeof gpOf==='function'?gpOf(p):'');
+  rows.push(r)});
+ return{game:nr,mode,header:GH,rows,t:Date.now()}}
+const tsv=R=>[R.header.join('\t'),...R.rows.map(r=>r.join('\t'))].join('\n');
+async function send(R){const u=localStorage.getItem('pl_sheeturl');if(!u)return'no-url';try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:localStorage.getItem('pl_sheettoken')||'',game:R.game,mode:R.mode,header:R.header,rows:R.rows})});return'sent'}catch(e){return'error: '+e.message}}
+window.__plSend=send;
+window.__plSheet=function(){const R=lsg('pl_lastres',null),nr=localStorage.getItem('pl_gamenr')||58,u=localStorage.getItem('pl_sheeturl')||'';
+ const h=`<h2>📤 Google Sheet</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <button class="btn" id="shP">👤 Profile</button></div>
+ <h4>1. Copy the last game</h4>${R?`<p>Last game: <b>Game ${esc(R.game)}</b> (${esc(R.mode)}), ${R.rows.length} players. Paste in your Sheet under the last row of <b>Game_Data</b>: it has the same 42 columns.</p><textarea id="shT" readonly style="width:100%;height:90px;font-size:12px">${esc(tsv(R))}</textarea><div class="sbar"><button class="btn go" id="shC">📋 Copy result</button> <span id="shM"></span></div>`:'<p>No game played yet on this device. Play a game first.</p>'}
+ <h4>2. Send automatically</h4><p>Paste the Web app URL of your Apps Script here (see the instructions). After every game the result goes to your Sheet tab <b>App_Uitslagen</b>.</p>
+ <input id="shU" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(u)}" style="width:100%;font-size:14px;padding:6px"><input id="shK" type="text" placeholder="secret word (same as in the script, optional)" value="${esc(localStorage.getItem('pl_sheettoken')||'')}" style="width:100%;font-size:14px;padding:6px;margin-top:4px">
+ <div class="sbar" style="margin-top:6px">Next game number: <input id="shN" type="number" value="${esc(nr)}" style="width:80px;font-size:16px"> <button class="btn go" id="shS">💾 Save</button> ${R?'<button class="btn" id="shSend">📤 Send last game now</button>':''} <span id="shM2"></span></div>`;
+ $('#smodal').innerHTML=h;$('#sov').style.display='flex';
+ const g=i=>$(i);if(g('#shC'))g('#shC').onclick=async()=>{const t=g('#shT');t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(x){}}g('#shM').textContent=ok?'✅ Copied':'Select the text above and copy it'};
+ g('#shS').onclick=()=>{localStorage.setItem('pl_sheeturl',g('#shU').value.trim());localStorage.setItem('pl_sheettoken',g('#shK').value.trim());localStorage.setItem('pl_gamenr',String(+g('#shN').value||58));g('#shM2').textContent='✅ Saved'};
+ if(g('#shSend'))g('#shSend').onclick=async()=>{g('#shS').click();g('#shM2').textContent='… sending';const r=await send(R);g('#shM2').textContent=r==='sent'?'✅ Sent (check your Sheet)':r==='no-url'?'Fill in the URL first':'⚠️ '+r};
+ g('#shP').onclick=()=>$('#prBtn').click()};
+{const b=document.createElement('button');b.className='btn';b.id='shBtn';b.textContent='📤 SHEET';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=window.__plSheet;const t=$('#blkBtn2');if(t){const x=document.createElement('button');x.className='btn';x.id='shBtn2';x.style.fontSize='16px';x.textContent='📤 SHEET';t.after(x);x.onclick=window.__plSheet}}
+{const _f=finish;finish=async function(){const r=await _f.apply(this,arguments);try{const R=build();lss('pl_lastres',R);localStorage.setItem('pl_gamenr',String(R.game+1));log(`📤 Result of Game ${R.game} saved. Open 📤 SHEET to copy it or send it to your Sheet.`);if(localStorage.getItem('pl_sheeturl')){const s=await send(R);log(s==='sent'?'📤 Sent to your Google Sheet (tab App_Uitslagen)':'📤 Sheet: '+s)}}catch(e){console.error(e)}return r}}
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
