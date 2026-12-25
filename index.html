@@ -1566,7 +1566,7 @@ async function fight0(a,b,why='gevecht'){
   if(MODE==='team'&&a.team!==undefined&&a.team===b.team){log(`🤝 ${a.name} and ${b.name} are teammates: no fight`);await sleep(300);return}
   if(weer[0]==='🌫️ Mistig'){log(`🌫️ Fog: ${a.name} and ${b.name} cannot see each other, no fight`);await sleep(400);return}
   if(!opened){log(`🤝 ${a.name} and ${b.name} are together: the game is not open yet (nobody over Start), no fight`);await sleep(500);return}
-  {const tt=tileOf(a.pos).t,onEvt=EVTT.has(tt);if((a.shield>0||b.shield>0)&&onEvt)log(`⚠️ On an event tile (${tt}) you are not safe: ❌ does not protect here`);else if(a.shield>0||b.shield>0){log(`${a.name} and ${b.name} are together, ❌ protects`);await sleep(600);return}}
+  {if(a.shield>0||b.shield>0){log(`${a.name} and ${b.name} are together, ❌ protects`);await sleep(600);return}}
   for(const q of [b,a]){const fi=q.items.indexOf('Flee');if(fi>=0){q.items.splice(fi,1);log(`🏃 ${q.name} uses Flee and escapes the fight`);floatTxt(q,'Flee!','#fff');await sleep(500);return}}
   a.st.attacked++;b.st.defended++;const gps={[P.indexOf(a)]:gpOf(a),[P.indexOf(b)]:gpOf(b)};
   await vsSplash(a,b);
@@ -2416,7 +2416,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798192079';
+const BUILD='1798192733';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2425,7 +2425,7 @@ const BUILD='1798192079';
 {const ctl=$('#ctl');const menuB=document.createElement('button');menuB.className='btn go';menuB.id='menuB';menuB.textContent='☰ MENU';
  const P_=document.createElement('div');P_.id='menuP';document.body.appendChild(P_);
  const keep=new Set(['pauseB','folB']);
- const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','epBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
+ const grp=[['GAME',['rbB','prBtn','blkBtn','pcBtn','epBtn','gnBtn','shBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Map on/off';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
@@ -2435,7 +2435,7 @@ const BUILD='1798192079';
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
  ctl.appendChild(menuB);
  menuB.onclick=e=>{e.stopPropagation();P_.style.display=P_.style.display==='grid'?'none':'grid'};
- P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','epBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
+ P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','pcBtn','epBtn','gnBtn','shBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
  document.addEventListener('click',e=>{if(!P_.contains(e.target)&&e.target!==menuB)P_.style.display='none'});
  cv.addEventListener('pointerdown',()=>{P_.style.display='none'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')P_.style.display='none'});
@@ -3377,6 +3377,24 @@ if(!STATS.some(s=>s[0]==='dpb')){STATS.push(['dpb','Dark Purple Button correct g
 (()=>{try{if(DATA.wheels['Block Rain (RP Items)']&&!DATA.wheels['Block Rain (Items)'])DATA.wheels['Block Rain (Items)']=DATA.wheels['Block Rain (RP Items)']}catch(e){}
 const fix=()=>{try{if(DATA&&DATA.wheels&&DATA.wheels['Block Rain (RP Items)']&&!DATA.wheels['Block Rain (Items)'])DATA.wheels['Block Rain (Items)']=DATA.wheels['Block Rain (RP Items)']}catch(e){}};setInterval(fix,500);
 const _sw2=spinWheel;spinWheel=async function(p,w,d){fix();if(w==='Block Rain (Items)'&&!DATA.wheels[w])w='Block Rain (RP Items)';return _sw2.call(this,p,w,d)}})();
+</script>
+<script>
+/* v237: generators panel (upgrade any time on your turn + all rules) */
+(()=>{const esc=x=>String(x==null?'':x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+window.__plGens=function(){const me=(P[cur]&&P[cur].human)?P[cur]:(P.find(q=>q.human)||P[cur]);if(!me){return}const pi=P.indexOf(me),yourTurn=P[cur]===me;
+ const rows=GENS.map(g=>{const info=DATA.gen.find(x=>x[0]===g)||[g,0,0,'-','Checkpoint',0],o=genOwner[g],L=GLV[g],lv=genLvl[g]||1,mine=o===pi,st=genStock[g]||0;
+  const next=L&&lv<L.length?L[lv]:null;
+  return`<tr><td><b>${esc(g)}</b></td><td>${o===undefined?'<i>free</i> (claim: free)':mine?'<b>you</b>':esc(P[o].name)}</td><td>${o===undefined?'–':'L'+lv+'/'+(L?L.length:1)}</td><td>${esc(genItem(g,info[4]))} ×${st}</td><td>${eur(info[2])}</td><td>${esc(info[3])}</td><td>${mine&&next?`<button class="btn go" data-g="${esc(g)}" ${(!yourTurn||me.money<next[1])?'disabled':''}>⬆️ ${eur(next[1])}</button><br><small>→ ${esc(next[0])}</small>`:mine?'max':''}</td></tr>`}).join('');
+ $('#smodal').innerHTML=`<h2>🏭 Generators</h2><div class="sbar"><button class="btn red" data-a="close">Close</button></div><p>${esc(me.name)} · ${eur(me.money)}${yourTurn?'':' · <i>upgrade only on your own turn</i>'}</p><div class="twrap" style="max-height:48vh"><table><tr><th>Generator</th><th>Owner</th><th>Level</th><th>Stock</th><th>Per Start</th><th>Avatar</th><th>Upgrade</th></tr>${rows}</table></div>
+ <details open><summary><b>Generator rules</b></summary><small><ul style="margin:4px 0 4px 16px;padding:0">
+ <li>A generator that belongs to nobody is free to claim when you land on it (or teleport there). You also get its avatar if it is free and you have none.</li>
+ <li>The owner receives the "per Start" amount every time he passes Start, and collects the stocked RP items when he visits (they refill; from round 19 they no longer come back).</li>
+ <li>Level 1 is the start level. Each upgrade unlocks a better RP item: costs per level are in the table. Upgrade from this panel on your own turn (proposal), or when you visit the generator.</li>
+ <li>You cannot buy several generators in the same move/round, but you may own any number.</li>
+ <li>Someone else's generator: The Landing (heist), you each guess a number and throw 3 dice; the heister ahead wins RP items, the owner ahead = the heister dies, tied = a fight to the death for the generator. Island: €5K entrance to the owner. Kokoshima: a Guardian takes 1 item without a fight.</li>
+ <li>Kill = the killer takes all your generators and properties (zones and Tree House stay).</li>
+ <li>Anti-snowball: generator + avatar of €10K or more = Start money max 2× per move; the 3rd counts as a round but pays no Start money.</li></ul></small></details>`;$('#smodal').onclick=async e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g,L=GLV[g],lv=genLvl[g]||1,c=L[lv][1];if(P[cur]!==me||me.money<c)return;pay(me,null,c);genLvl[g]=lv+1;sCoin();log(`⬆️ ${me.name} upgrades ${g} to level ${lv+1} (${L[lv][0]})`);try{updateCards()}catch(x){}window.__plGens()};$('#sov').style.display='flex'};
+ const b=document.createElement('button');b.className='btn';b.id='gnBtn';b.textContent='🏭 GENERATORS';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=window.__plGens})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
