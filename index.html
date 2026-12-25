@@ -1753,7 +1753,7 @@ async function eigFx(p,ow,n){
       case 'Money Transfer':gain(p,500);fx.push('+€500 overgemaakt');break;
     }}
   if(fx.length){log(`🏛️ ${p.name} at ${n}: ${fx.join(', ')}`);updateCards();await sleep(500)}}
-async function checkStation(p,id,teleported,rp){if(rp){addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} takes a Checkpoint`)}
+async function checkStation(p,id,teleported,rp){if(rp){await cpMenu(p,id)}
   const co=eigOwner['Checkpoint Station'];if(co===undefined||!P[co])return;
   if(P[co]===p&&!teleported){const cks=CPS.filter(q=>q!==id);let go=false;if(p.human)go=(await ask('🚩 Checkpoint Station (owner)','Travel for free to another Checkpoint?',['🚩 Travel','Stay']))===0;else go=Math.random()<.3;if(go){const to=pick(cks);log(`🚩 ${p.name} travels for free to Checkpoint ${to}`);await jump(p,to,800);await landEffect(p,true)}}
   else if(P[co]!==p){gain(P[co],1500);P[co].st.eigInc+=1500;log(`🚩 ${P[co].name} (Checkpoint Station owner) gets €1.5K`)}}
@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798228603';
+const BUILD='1798234841';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3655,6 +3655,26 @@ if(!STATS.some(x=>x[0]==='dsv')){STATS.push(['dsv','Death Save used','Death caus
 {const _t=playTurn;playTurn=async function(p){window.__tid=(window.__tid||0)+1;return _t.apply(this,arguments)}}
 {const _g=graveJudge;graveJudge=async function(p,wat){try{if(window.__lastGT===window.__tid&&graveN>0){graveN--;log(`🪦 Judged together with the other dead of this turn (proposal): same gravestone`)}window.__lastGT=window.__tid}catch(e){}return _g.apply(this,arguments)}}
 }catch(e){console.log('gravetogether',e)}})();
+</script>
+<script>
+async function cpMenu(p,id){try{
+ const trip=!!p.__cpTrip;p.__cpTrip=false;
+ const own=eigOwner['Checkpoint Station'],ownP=own!==undefined?P[own]:null,rail=p.wp.includes('Railmaster');
+ const fee=ownP===p?0:(rail?750:1500);
+ const to=trip?undefined:(CPS.find(c=>c>id)!==undefined?CPS.find(c=>c>id):CPS.find(c=>c!==id));
+ const pil=!trip&&p.wp.includes('Pilot')&&p.heliR!==round;const free=!p.heliFree,hf=free?0:2000;
+ const opts=[];
+ opts.push({k:'buy',l:`🛒 Buy a Checkpoint (+2K RP) · €2K`,ok:p.money>=2000});
+ if(!trip&&to!==undefined)opts.push({k:'train',l:`🚆 Train to Checkpoint ${to} · ${fee?eur(fee):'free (owner)'}`,ok:p.money>=fee});
+ if(pil&&to!==undefined)opts.push({k:'heli',l:`🚁 Helicopter to Checkpoint ${to} · ${free?'free (first time)':'€2K'}`,ok:p.money>=hf});
+ opts.push({k:'no',l:'Nothing',ok:true});
+ let pick_;
+ if(p.human){const av=opts.filter(o=>o.ok);const c=await ask('🚩 Checkpoint',`You are at a Checkpoint. Buy a Checkpoint (RP item), take the train or the helicopter. (train and helicopter prices are a proposal)`,av.map(o=>o.l));pick_=av[c]?av[c].k:'no'}
+ else{pick_=opts[0].ok&&p.money>=5000&&Math.random()<.7?'buy':'no'}
+ if(pick_==='buy'){const a=pay(p,null,2000);if(a>=2000||p.money>=0){addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} buys a Checkpoint for €2K (to the External Bank)`)}}
+ else if(pick_==='train'){if(fee){if(ownP&&ownP!==p){const a=pay(p,ownP,fee);ownP.st.eigInc+=a}else pay(p,null,fee)}p.st.trainRides=(p.st.trainRides||0)+1;if(rail&&ownP&&ownP!==p){gain(p,3000)}log(`🚆 ${p.name} takes the train to Checkpoint ${to}${fee?' for '+eur(fee):''}`);p.__cpTrip=true;await jump(p,to,800);await landEffect(p,true);p.__cpTrip=false}
+ else if(pick_==='heli'){p.heliR=round;p.heliFree=true;if(hf)pay(p,null,hf);log(`🚁 Pilot ${p.name} flies to Checkpoint ${to}${free?' (free)':' (€2K)'}`);try{fxAt(p,'up')}catch(e){}p.__cpTrip=true;await jump(p,to,900);await landEffect(p,true);p.__cpTrip=false}
+}catch(e){console.log('cpMenu',e)}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
