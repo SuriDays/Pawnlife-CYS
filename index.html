@@ -660,6 +660,7 @@ function drawCell(x,y,t){
   if(c.k==='in'){
     if(lake(x,y)){cube(cx,cy,0,.25,'#8a6a40',0,'#8a6a40');flatTop(cx,cy,.18,`rgb(60,${130+Math.sin(t+x)*10|0},225)`);return}
     const py=pyr(x,y);cube(cx,cy,0,.5,'#7a5230',0,'#5fae3a');
+    {const eb=eigB(x,y);if(eb){drawEig(cx,cy,eb);return}}
     if(py>0){const cols=['#9a9a9a','#b7b0a0','#d6c88d','#e9d36a','#ffd23f'];const col=cols[Math.min(py-1,4)];cube(cx,cy,.5,.5+py*.9,col,0,shade(col,1.1))}
     else{const h=hash(x*3,y*5);
       if(h<.1&&!lake(x+1,y)&&!lake(x,y+1)){cube(cx,cy,.5,1.7,'#6b4a26',.62,'#7b5a30');{const sw=Math.sin(t*1.3+x*.9+y*.4)*1.6;cube(cx+sw*.5,cy,1.7,2.8,'#2f8a2f',.1,'#3fa03f');cube(cx+sw,cy,2.8,3.3,'#3a9a3a',.45,'#4cb64c')}}
@@ -885,6 +886,7 @@ function drawLabels(t){
   for(const g of GENS){const[cx,cy]=GC[g];const o=genOwner[g];const st=genStock[g]||0;lab(cx,cy,g+(o!==undefined?' 🚩':'')+(GLV[g]&&o!==undefined?' L'+(genLvl[g]||1):'')+' ['+st+' '+(genItem(g,DATA.gen.find(x=>x[0]===g)[4]))+']',o!==undefined?P[o].color:'#fff',6.5)}
   lab(-10.5,31.5,'HAVEN-STAD','#ffd23f',5);
   BLD.forEach(b=>lab(b[1]+.5,b[2]+.5,b[0],'#fff',3.4));
+  eigLabels(lab);
   // spawn blocks en loopbalken zijn in cellen getekend
 }
 function drawPlates(t){const L=TLAB;TLAB=[];ctx.save();ctx.textAlign='center';ctx.font='10px "Press Start 2P",monospace';ctx.lineJoin='round';
@@ -2356,7 +2358,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798184161';
+const BUILD='1798184389';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2688,6 +2690,34 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== eigendom-gebouwen op het middenland (v216) ===== */
+const EIGV={'Brandweerkazerne':['#d32f2f','🚒'],'Politiebureau':['#1e3a8a','🚓'],'Justitie':['#6d4c41','⚖️'],'Stadshuis':['#eceff1','🏛️'],'Restaurant':['#e67e22','🍽️'],'Animal Care':['#66bb6a','🐾'],'Colosseum':['#d7b98a','🏟️'],'Veilinghuis':['#8e24aa','🔨'],'Café (Pact)':['#795548','☕'],'School':['#ffb300','🏫'],'Borgkantoor':['#455a64','🔑'],'Stadion':['#2e7d32','🏟️'],'Wasserette':['#4fc3f7','🧺'],'Nachtclub':['#311b92','🪩'],'Autoverhuur':['#546e7a','🚗'],'Geldfabriek':['#2e7d32','💵'],'Sprintbaan':['#ef5350','🏃'],'Pinautomaat':['#26a69a','🏧'],'Groothandel':['#8d6e63','📦'],'Boksring':['#b71c1c','🥊'],'Concertzaal':['#ad1457','🎤'],'Datingbureau':['#f48fb1','💘'],'Stripclub':['#880e4f','💃'],'Tankstation':['#ff7043','⛽'],'Kinderopvang':['#ffee58','🧸'],'Kledingwinkel':['#ba68c8','👗'],'Juwelier':['#80deea','💍'],'Vakantiepark':['#26c6da','🏖️'],'Kapper':['#7e57c2','💈'],'Kerk / Trouwlocatie':['#f5f5f5','⛪'],'Kraamkliniek':['#f8bbd0','👶'],'Fotograaf':['#607d8b','📷'],'Supermarkt':['#43a047','🛒'],'Speeltuin':['#fdd835','🛝'],'Wellness / Spa':['#80cbc4','🧖'],'Dierentuin':['#9ccc65','🦁'],'Tandarts':['#e0f7fa','🦷'],'Luchthaven':['#90a4ae','✈️'],'Meubelzaak':['#a1887f','🛋️'],'Loterij-kantoor':['#fbc02d','🎟️'],'Radiostation':['#5c6bc0','📻'],'Bioscoop':['#37474f','🎬'],'Pretpark':['#ec407a','🎡'],'Snackbar / Patatzaak':['#ffa726','🍟'],'Bowlingbaan':['#3949ab','🎳'],'Baseball Stadium':['#1565c0','⚾'],'Bunker':['#4e5d4a','🛡️'],'Schietbaan':['#5d4037','🎯'],'Wedkantoor':['#00897b','🏇'],'Rechtbank':['#8d6e63','👨‍⚖️'],'Dierenrennen':['#7cb342','🐎'],'Talentenjacht':['#ff4081','🌟'],'Beveiligingsbedrijf':['#283593','🛡️'],'Tattooshop':['#212121','🖋️'],'Hackerspace':['#00c853','💻'],'Escape Room':['#6a1b9a','🔐'],'Weerstation':['#42a5f5','🌦️'],'Money Transfer':['#00acc1','💸'],'Attack Tower':['#b71c1c','🗼'],'Renbaan':['#ff6f00','🏁'],'Laboratorium':['#00bfa5','🧪'],'Rijschool':['#fbc02d','🚦'],'Vakbond':['#c62828','✊'],'Heteluchtballon':['#ff8a65','🎈'],'Munitiefabriek':['#6d4c41','💥'],'Voedselbank':['#8bc34a','🥫']};
+let EIGB=null;
+function eigInit(){
+  EIGB=new Map();if(typeof DATA==='undefined'||!DATA.eig)return;
+  const ok=(x,y)=>x>=2&&y>=2&&x<=39&&y<=39&&cellKind(x,y).k==='in'&&!lake(x,y)&&pyr(x,y)===0;
+  const near=(x,y)=>{for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const X=x+dx,Y=y+dy;if(!(X>=1&&X<=40&&Y>=1&&Y<=40&&cellKind(X,Y).k==='in')||lake(X,Y)||pyr(X,Y)>0)return true}return false};
+  const lots=[];for(let y=2;y<=38;y+=3)for(let x=2;x<=38;x+=3){let g=true;for(let i=0;i<2&&g;i++)for(let j=0;j<2;j++)if(!ok(x+i,y+j)||near(x+i,y+j)){g=false;break}if(g)lots.push([x,y])}
+  lots.sort((a,b)=>Math.hypot(a[0]+1-21,a[1]+1-21)-Math.hypot(b[0]+1-21,b[1]+1-21));
+  const SK=new Set(['Gym','Casino','Bank','Hotel']);
+  const names=DATA.eig.map(e=>e[0]).filter(n=>!SK.has(n));if(!names.includes('Attack Tower'))names.push('Attack Tower');
+  // eigendommen volgens volgorde: eerst verdeel, mix zodat gelijksoortige niet naast elkaar staan
+  {const used=new Set();const fit=(x,y)=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++)if(!ok(x+i,y+j)||used.has((x+i)+','+(y+j)))return false;return true};
+   lots.forEach(L=>{for(let i=0;i<2;i++)for(let j=0;j<2;j++)used.add((L[0]+i)+','+(L[1]+j))});
+   for(let y=2;y<=38&&lots.length<names.length;y++)for(let x=2;x<=38&&lots.length<names.length;x++){if(fit(x,y)){let tooNear=false;for(let i=-1;i<=2&&!tooNear;i++)for(let j=-1;j<=2;j++){const X=x+i,Y=y+j;if(X<1||Y<1||X>40||Y>40||cellKind(X,Y).k!=='in'||lake(X,Y)||pyr(X,Y)>0){tooNear=true;break}}if(tooNear)continue;lots.push([x,y]);for(let i=0;i<2;i++)for(let j=0;j<2;j++)used.add((x+i)+','+(y+j))}}}
+  names.forEach((n,i)=>{const L=lots[i];if(!L)return;const v=EIGV[n]||['#9e9e9e','🏢'];EIGB.set(L[0]+','+L[1],{n,e:v[1],c:v[0],ox:0,oy:0,lx:L[0],ly:L[1]});for(let a=0;a<2;a++)for(let b=0;b<2;b++)EIGB.set((L[0]+a)+','+(L[1]+b),{n,e:v[1],c:v[0],ox:a,oy:b,lx:L[0],ly:L[1]})});
+}
+function eigB(x,y){if(!EIGB)eigInit();return EIGB.get(x+','+y)}
+function drawEig(cx,cy,b){
+  const oi=eigOwner[b.n],ow=oi!==undefined&&P[oi]?P[oi]:null;
+  cube(cx,cy,.5,1.9,b.c,.0,shade(b.c,1.08));
+  const rc=ow?ow.color:shade(b.c,.62),rt=ow?shade(ow.color,1.15):shade(b.c,.7);
+  cube(cx,cy,1.9,2.4,rc,.1,rt);
+  if(b.ox===1&&b.oy===1){ctx.save();ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText(b.e,cx-TW/2*0.0,cy+TH/2-2.6*U-4);ctx.restore()}
+  if(b.ox===0&&b.oy===1){ctx.fillStyle='#fff6df';ctx.fillRect(cx-3,cy+TH/2-1.4*U-2,6,9)}
+}
+function eigLabels(lab){if(!EIGB)eigInit();for(const [k,b] of EIGB){if(b.ox||b.oy)continue;const oi=eigOwner[b.n],ow=oi!==undefined&&P[oi]?P[oi]:null;lab(b.lx+1,b.ly+1,b.n+(ow?' 🚩':''),ow?ow.color:'#fff',3.1)}}
 
 /* ===== v214: Mario Party-beurtmelding: "Jouw beurt!" pop-up voor menselijke spelers + ronde-pop bij een nieuwe ronde ===== */
 function turnPop(txt,ico,col){try{const old=document.getElementById('evPop');if(old)old.remove();const d=document.createElement('div');d.id='evPop';d.innerHTML=`<div class="r" style="border-color:${col||'#ffe36b'}"></div><div class="e" style="font-size:90px">${ico}</div><div class="t">${txt}</div>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1400)}catch(e){}}
