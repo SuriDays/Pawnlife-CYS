@@ -785,11 +785,11 @@ function drawBattleFx(t){try{if(!started)return;ctx.save();ctx.setTransform(dpr,
   ctx.restore()}catch(e){}}
 let STK={k:'',t:Date.now()};setInterval(()=>{try{if(!started||over)return;const k=round+'|'+cur+'|'+(typeof LOGALL!=='undefined'?LOGALL.length:0)+'|'+(P[cur]?P[cur].pos+','+P[cur].money:'');const idle=($('#over').style.display==='flex')||(P[cur]&&P[cur].human&&!$('#rollBtn').disabled);if(k!==STK.k||idle||PAUSED){STK.k=k;STK.t=Date.now();const b=$('#stuckB');if(b)b.style.display='none';return}
  if(Date.now()-STK.t>25000){let b=$('#stuckB');if(!b){b=document.createElement('button');b.id='stuckB';b.className='btn go';b.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;font-size:12px;padding:12px 16px';b.textContent='⚠️ Het spel zit vast? Tik om te herstellen';b.onclick=()=>{try{saveGame()}catch(e){}location.reload()};document.body.appendChild(b)}b.style.display='block'}}catch(e){}},3000);
-let LASTF=0,LASTM=0;
+let LASTF=0,LASTM=0,RDT=16,RCOST=6;const RINT=()=>Math.max(P&&P.length>40?33:P&&P.length>20?22:16,RCOST*1.25);
 function render(ts){
-  if(ts-LASTF<(P&&P.length>30?70:P&&P.length>12?45:30)){requestAnimationFrame(render);return}LASTF=ts;
+  if(ts-LASTF<RINT()-2){requestAnimationFrame(render);return}RDT=Math.min(100,ts-LASTF);LASTF=ts;const RT0=performance.now();
   const t=ts/1000;gT=t;ctx.setTransform(dpr*S,0,0,dpr*S,0,0);
-  {if(FOLLOW&&P[cur]&&lastCur!==P[cur]){lastCur=P[cur];camFree=false;viewP=null;try{$('#folB').style.display='none'}catch(e){}}const ft=viewP||(FOLLOW&&P[cur]&&!P[cur].out?P[cur]:focus);if(ft&&!camFree&&(FOLLOW||viewP)){const tx=isoX(ft.d.x,ft.d.y),ty=isoY(ft.d.x,ft.d.y);cam.x+=(tx-cam.x)*.1;cam.y+=(ty-cam.y)*.1}}
+  {if(FOLLOW&&P[cur]&&lastCur!==P[cur]){lastCur=P[cur];camFree=false;viewP=null;try{$('#folB').style.display='none'}catch(e){}}const ft=viewP||(FOLLOW&&P[cur]&&!P[cur].out?P[cur]:focus);if(ft&&!camFree&&(FOLLOW||viewP)){const tx=isoX(ft.d.x,ft.d.y),ty=isoY(ft.d.x,ft.d.y);const ck=1-Math.exp(-RDT/140);cam.x+=(tx-cam.x)*ck;cam.y+=(ty-cam.y)*ck}}
   let shx=0,shy=0;if(t<shakeT){const k=(shakeT-t)/.5;shx=(Math.random()-.5)*shakeA*Math.min(1,k);shy=(Math.random()-.5)*shakeA*Math.min(1,k)}ctx.save();ctx.translate(shx,shy);{const pz=punchA*Math.max(0,1-(t-punchT)/.4);if(pz>.001){ctx.translate(W/2,H/2);ctx.scale(1+pz,1+pz);ctx.translate(-W/2,-H/2)}}
   const nn=nightness(),g=ctx.createLinearGradient(0,0,0,H);{const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));const top=mix([46,118,220],[16,20,70],nn),bot=mix([34,96,190],[40,50,120],nn),warm=Math.max(0,1-Math.abs(nn-.45)*5);g.addColorStop(0,`rgb(${top})`);g.addColorStop(1,`rgb(${mix(bot,[220,120,80],warm*.45)})`)}ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const cxw=cam.x/(TW/2),cyw=cam.y/(TH/2),mx=(cyw+cxw)/2,my=(cyw-cxw)/2,R=Math.ceil(Math.max(W,H*2)/TW)+7;
@@ -803,7 +803,7 @@ function render(ts){
   try{if(started&&!over&&starTile&&path[starTile]){const sc=path[starTile],X=isoX(sc[0],sc[1])-cam.x+W/2,Y=isoY(sc[0],sc[1])-cam.y+H/2-20,m=34;if(X<m||X>W-m||Y<m||Y>H-m){const cx=W/2,cy=H/2,dx=X-cx,dy=Y-cy,k=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6)),ax=cx+dx*k,ay=cy+dy*k,an=Math.atan2(dy,dx),pu=1+.1*Math.sin(t*6);ctx.save();ctx.translate(ax,ay);ctx.scale(pu,pu);ctx.rotate(an);ctx.fillStyle='rgba(255,210,63,.95)';ctx.strokeStyle='#5a3a00';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-8,-13);ctx.lineTo(-8,13);ctx.closePath();ctx.fill();ctx.stroke();ctx.rotate(-an);ctx.font='18px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText('⭐',-Math.cos(an)*22,-Math.sin(an)*22+6);ctx.restore()}}}catch(e){}
   const nf=nightness();if(nf>.02){ctx.fillStyle=`rgba(6,10,50,${nf*.5})`;ctx.fillRect(0,0,W,H)}
   drawFx(t);ctx.restore();
-  if(ts-LASTM>300){LASTM=ts;drawMini(t)}requestAnimationFrame(render);
+  if(ts-LASTM>300){LASTM=ts;drawMini(t)}RCOST+=(Math.min(60,performance.now()-RT0)-RCOST)*.1;requestAnimationFrame(render);
 }
 
 function drawHere(p,x,y,t){const cx=isoX(x,y)-cam.x+W/2,cy=isoY(x,y)-cam.y+H/2+TH/2,k=.5+.5*Math.sin(t*5);
@@ -1172,7 +1172,7 @@ function addRP(p,name,n=1){p.rpi[name]=(p.rpi[name]||0)+n}
 let ABN=null;function abTaken(n){if(!ABN)ABN=new Set(DATA.prijzen.filter(r=>r[3]==='Ability').map(r=>r[1]));return ABN.has(n)&&P.some(q=>q.items.includes(n))}
 function giveItem(p,name){if(p.items.length>=5)return false;if(abTaken(name)){log(`🔒 ${name} bestaat maar 1x en is al van iemand`);return false}p.items.push(name);p.st.itemsGot=(p.st.itemsGot||0)+1;(p.st.itemLog=p.st.itemLog||[]).push(round+':'+name);return true}
 function hasWP(p,n){return p.wp.includes(n)}
-function moveTween(p,x0,y0,x1,y1,dur,arc=0,sail=false){return new Promise(res=>{const t0=performance.now();p.moving=true;p.sail=sail;(function f(now){const k=Math.min(1,(now-t0)*SPD()/dur);p.d.x=x0+(x1-x0)*k;p.d.y=y0+(y1-y0)*k;p.d.hop=Math.sin(Math.PI*k)*arc;if(k<1)requestAnimationFrame(f);else{p.d.x=x1;p.d.y=y1;p.d.hop=0;p.moving=false;p.sail=false;res()}})(performance.now())})}
+function moveTween(p,x0,y0,x1,y1,dur,arc=0,sail=false){return new Promise(res=>{let t0=performance.now();if(p._tEnd&&t0-p._tEnd<80&&t0>=p._tEnd)t0=p._tEnd;const sp=Math.max(.2,SPD()),total=dur/sp,long=dur>=500;p.moving=true;p.sail=sail;(function f(now){const k0=Math.min(1,Math.max(0,(now-t0)/total)),k=long?(k0<.5?4*k0*k0*k0:1-Math.pow(-2*k0+2,3)/2):k0;p.d.x=x0+(x1-x0)*k;p.d.y=y0+(y1-y0)*k;p.d.hop=Math.sin(Math.PI*k0)*arc;if(k0<1)requestAnimationFrame(f);else{p.d.x=x1;p.d.y=y1;p.d.hop=0;p.moving=false;p.sail=false;p._tEnd=t0+total;res()}})(performance.now())})}
 function setPos(p,id){p.pos=id;p.d.x=path[id][0];p.d.y=path[id][1]}
 async function jump(p,id,dur=600){const [x,y]=path[id];await moveTween(p,p.d.x,p.d.y,x,y,dur,26);p.pos=id}
 const BRUGBEG={A:25,B:26,C:27};
@@ -2356,7 +2356,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798183828';
+const BUILD='1798184161';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
