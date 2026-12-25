@@ -219,7 +219,7 @@ canvas#world{filter:saturate(1.45) contrast(1.05) brightness(1.06)}
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
 <div id="vig"></div><button id="cardsFab" title="Show players">👥</button><div id="rotFab"><button id="fabL" title="Rotate left">⟲</button><button id="fabR" title="Rotate right">⟳</button><button id="fabC" title="Compass: back to north" style="font-size:18px">🧭</button></div><div id="lite"></div><div id="sell"></div><div id="vs"></div><div id="vic"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
-<div id="setup"><div class="mc"><div style="display:flex;gap:6px;justify-content:center;margin:4px 0"><button class="btn go" id="prBtn2" style="font-size:16px">👤 PROFILE</button><button class="btn" id="blkBtn2" style="font-size:16px">🧱 BLOCKS</button></div>
+<div id="setup"><div class="mc"><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0"><button class="btn go" id="all70top" style="font-size:16px">✅ SELECT ALL 70</button><button class="btn go" id="prBtn2" style="font-size:16px">👤 PROFILE</button><button class="btn" id="blkBtn2" style="font-size:16px">🧱 BLOCKS</button></div>
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Block World 2: the real board, real zones, generators, shops and wheels from your sheet.</small>
   <div id="prows"></div><datalist id="splist"></datalist><small style="font-size:17px"><button class="btn go" id="all70" style="padding:2px 10px;font-size:15px">👥 All 70 (Game 57)</button><br>Tip: pick up to 10 players. Type a name or pick one from your Sheet (the 70 players of Game 57).</small>
@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798189313';
+const BUILD='1798189353';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3157,7 +3157,7 @@ async function blocksHome(sel){await prLoad();const B=PR.blocks,rs={};B.roster.f
  document.querySelectorAll('#smodal [data-bk]').forEach(e=>e.onclick=()=>blocksHome(e.dataset.bk));$('#bkP').onclick=()=>prHome()}
 for(const[id,t,f]of[['prBtn','👤 PROFILE',()=>prHome()],['blkBtn','🧱 BLOCKS',()=>blocksHome()]]){const b=document.createElement('button');b.className='btn';b.id=id;b.textContent=t;const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=f}
 {const a=$('#prBtn2'),b=$('#blkBtn2');if(a)a.onclick=()=>prHome();if(b)b.onclick=()=>blocksHome()}
-{const b=$('#all70');if(b)b.onclick=async()=>{await prLoad();const r=(PR.blocks.roster&&PR.blocks.roster.length)?PR.blocks.roster:(DATA.spelers||[]).map((n,i)=>[String.fromCharCode(65+Math.floor(i/5)),n]),m=me();for(let i=0;i<NMAXP;i++){const c=$('#on'+i),n=$('#nm'+i),t=$('#ty'+i);if(!c||!n)continue;if(r[i]){c.checked=true;n.value=r[i][1];if(t)t.value=(m&&pers(r[i][1])===m)?'1':'0'}else c.checked=false}$('#ndice').value='18';$('#ndice').dispatchEvent(new Event('change'));try{toast&&toast('70 players, 18 dice')}catch(e){}}}
+{const b=$('#all70');const t=$('#all70top');if(b)b.onclick=async()=>{await prLoad();const r=(PR.blocks.roster&&PR.blocks.roster.length)?PR.blocks.roster:(DATA.spelers||[]).map((n,i)=>[String.fromCharCode(65+Math.floor(i/5)),n]),m=me();for(let i=0;i<NMAXP;i++){const c=$('#on'+i),n=$('#nm'+i),t=$('#ty'+i);if(!c||!n)continue;if(r[i]){c.checked=true;n.value=r[i][1];if(t)t.value=(m&&pers(r[i][1])===m)?'1':'0'}else c.checked=false}$('#ndice').value='18';$('#ndice').dispatchEvent(new Event('change'));try{toast&&toast('70 players, 18 dice')}catch(e){}};if(t&&b)t.onclick=()=>b.onclick()}
 /* v223: setup player tabs (Active + Block A-N of 5) so the 70-player list needs no endless scrolling */
 {const pr=$('#prows');if(pr){const bar=document.createElement('div');bar.id='ptabs';bar.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;position:sticky;top:0;z-index:2;background:#0006;padding:4px;border-radius:8px';pr.parentNode.insertBefore(bar,pr);
  const rows=()=>[...pr.querySelectorAll('.prow')];let tab=null;
