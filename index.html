@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798193740';
+const BUILD='1798194086';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3133,6 +3133,7 @@ LIVESM.warzone=1;
 let PR=null;const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pers=s=>String(s).split(' (')[0].trim(),lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 async function prLoad(){if(PR)return PR;try{PR=await (await fetch('profielen.json')).json()}catch(e){PR={pers:[],blocks:{roster:[],all:[],tr:[],rec:[],allH:[],trH:[],recH:[]}}}PR.by={};PR.pers.forEach(x=>PR.by[x.n]=x);return PR}
+window.__prLoad=prLoad;window.__prGet=()=>PR;
 const blkOf=n=>{const r=(PR.blocks.roster.find(x=>pers(x[1])===pers(n)));return r?r[0]:''};window.__blkOf=n=>PR?blkOf(n):'';
 const me=()=>localStorage.getItem('pl_me')||'';
 const loc=n=>lsg('pl_career',{})[n]||{g:0,w:0,k:0,d:0,rp:0,best:0};
@@ -3452,18 +3453,31 @@ const per=n=>String(n||'').replace(/\s*\([^)]*\)\s*$/,'').trim();
 const K=v=>{v=String(v==null?'':v).trim();if(/k$/i.test(v))return parseFloat(v)*1000;return parseFloat(v)||0};
 const pts=(place,size,max)=>size<=1?max:Math.round((max-(place-1)*(max-2000)/(size-1))/50)*50;   // 1st = max, last = €2K (proposal: linear)
 let T=lsg('pl_tourn',null);const save=()=>lss('pl_tourn',T);
-function names(n){let base=[];try{if(PR&&PR.pers&&PR.pers.length)base=PR.pers.map(x=>x.n)}catch(e){}if(!base.length&&DATA.spelers)base=DATA.spelers.map(x=>per(Array.isArray(x)?x[0]:(x.n||x)));while(base.length<n)base.push('Player '+(base.length+1));return base.slice(0,n)}
+function names(n){let base=[];try{const PRX=window.__prGet&&window.__prGet();if(PRX&&PRX.pers&&PRX.pers.length)base=PRX.pers.map(x=>x.n)}catch(e){}if(!base.length&&DATA.spelers)base=DATA.spelers.map(x=>per(Array.isArray(x)?x[0]:(x.n||x)));while(base.length<n)base.push('Player '+(base.length+1));return base.slice(0,n)}
 function create(kind,n){const nm=names(n),pre=Math.ceil(n/70),games=[];const shuf=[...nm].sort(()=>Math.random()-.5);
  for(let g=0;g<pre;g++)games.push({id:'P'+(g+1),label:'Qualifier '+(g+1),type:'pre',players:shuf.filter((_,i)=>i%pre===g),res:null});
  games.push({id:'F',label:'Final',type:'final',players:null,res:null});
  T={kind,n,created:Date.now(),games,pts:{},stat:{}};nm.forEach(x=>T.pts[x]=0);save()}
-function standings(){const rows=Object.keys(T.pts).map(n=>{const s=T.stat[n]||{};return{n,p:T.pts[n]||0,rp:s.rp||0,k:s.k||0,d:s.d||0,g:s.g||0}});return rows.sort((a,b)=>b.p-a.p||b.rp-a.rp||b.k-a.k||a.d-b.d)}
-function finalists(){const pre=T.games.filter(g=>g.type==='pre');
- if(T.kind==='major'){const top=[];const nine=[];pre.forEach(g=>{if(!g.res)return;g.res.forEach((r,i)=>{if(i<8)top.push(r.n);if(i===8)nine.push(r)})});nine.sort((a,b)=>b.pts-a.pts||b.rp-a.rp||b.k-a.k||a.d-b.d);return[...top,...nine.map(x=>x.n)].slice(0,70)}
+function createS4(){const by={};try{window.__prGet().pers.forEach(x=>{const u=x.u||'?';(by[u]=by[u]||[]).push(x.n)})}catch(e){}
+ const us=Object.keys(by).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})),games=[];
+ us.forEach(u=>{[1,2].forEach(k=>games.push({id:'C'+u+'-'+k,label:'Competition '+u+' · game '+k,type:'pre',stage:'comp',players:by[u].slice(),res:null}))});
+ const all=us.reduce((a,u)=>a+by[u].length,0);T={kind:'s4',n:all,created:Date.now(),games,pts:{},mpts:{},stat:{},stage:'comp'};us.forEach(u=>by[u].forEach(n=>{T.pts[n]=0}));save()}
+function split(arr,k){const o=Array.from({length:k},()=>[]);arr.forEach((x,i)=>{const r=Math.floor(i/k),j=i%k;o[r%2?k-1-j:j].push(x)});return o}  // snake seeding
+function advance(){if(!T||T.kind!=='s4')return;const gs=T.games,st=g=>gs.filter(x=>x.stage===g),done=g=>st(g).length>0&&st(g).every(x=>x.res);
+ if(T.stage==='comp'&&done('comp')){const R=standings().filter(r=>r.g>0).map(r=>r.n),n=R.length,uN=Math.min(140,Math.round(n*.25)),cN=Math.min(140,Math.round(n*.25)),dN=Math.min(70,Math.round(n*.125));
+  const U=R.slice(0,uN),C=R.slice(uN,uN+cN),D=R.slice(uN+cN,uN+cN+dN);T.stage='league';
+  [['U','Universal',U],['C','Crystal',C]].forEach(([c,nm,L])=>{const sp=split(L,2);sp.forEach((pl,i)=>gs.push({id:c+'S'+(i+1),label:nm+' League · semi-final '+(i+1),type:'pre',stage:'league',lg:c,players:pl,res:null}))});
+  gs.push({id:'D1',label:'Diamond League · single game',type:'final',stage:'league',lg:'D',players:D,res:null});save()}
+ if(T.stage==='league'){['U','C'].forEach(c=>{const semis=gs.filter(x=>x.lg===c&&x.type==='pre'),has=gs.some(x=>x.lg===c&&x.id===c+'F');if(!has&&semis.length&&semis.every(x=>x.res)){const pl=[];semis.forEach(x=>x.res.slice(0,35).forEach(r=>pl.push(r.n)));gs.push({id:c+'F',label:(c==='U'?'Universal':'Crystal')+' League · final',type:'final',stage:'league',lg:c,players:pl,res:null});save()}});
+  if(st('league').length&&st('league').every(x=>x.res)&&!gs.some(x=>x.stage==='major')){const all=Object.keys(T.pts).sort(()=>Math.random()-.5),k=Math.ceil(all.length/70);T.stage='major';for(let g=0;g<k;g++)gs.push({id:'M'+(g+1),label:'Major · qualifier '+(g+1),type:'pre',stage:'major',players:all.filter((_,i)=>i%k===g),res:null});gs.push({id:'MF',label:'Major · final',type:'final',stage:'major',players:null,res:null});save()}}
+ if(T.stage==='major'){const pre=st('major').filter(x=>x.type==='pre'),f=st('major').find(x=>x.type==='final');if(f&&!f.players&&pre.every(x=>x.res)){f.players=finalists();save()}}}
+function standings(major){const B=major?T.mpts:T.pts;const rows=Object.keys(B||{}).map(n=>{const s=T.stat[n]||{};return{n,p:B[n]||0,rp:s.rp||0,k:s.k||0,d:s.d||0,g:s.g||0}});return rows.sort((a,b)=>b.p-a.p||b.rp-a.rp||b.k-a.k||a.d-b.d)}
+function finalists(){const pre=T.games.filter(g=>g.type==='pre'&&(T.kind!=='s4'||g.stage==='major'));
+ if(T.kind==='major'||T.kind==='s4'){const top=[];const nine=[];pre.forEach(g=>{if(!g.res)return;g.res.forEach((r,i)=>{if(i<8)top.push(r.n);if(i===8)nine.push(r)})});nine.sort((a,b)=>b.pts-a.pts||b.rp-a.rp||b.k-a.k||a.d-b.d);return[...top,...nine.map(x=>x.n)].slice(0,70)}
  return standings().filter(r=>r.g>0).slice(0,70).map(r=>r.n)}
 function record(g,rows){ // rows: [{n,place,rp,k,d}] sorted by place
  const size=rows.length,max=g.type==='final'?50000:30000;g.res=rows.map((r,i)=>({n:r.n,place:i+1,pts:pts(i+1,size,max),rp:r.rp,k:r.k,d:r.d}));
- g.res.forEach(r=>{T.pts[r.n]=(T.pts[r.n]||0)+r.pts;const s=T.stat[r.n]=T.stat[r.n]||{rp:0,k:0,d:0,g:0};s.rp+=r.rp;s.k+=r.k;s.d+=r.d;s.g++});save()}
+ g.res.forEach(r=>{if(g.stage==='major'){T.mpts=T.mpts||{};T.mpts[r.n]=(T.mpts[r.n]||0)+r.pts}else T.pts[r.n]=(T.pts[r.n]||0)+r.pts;const s=T.stat[r.n]=T.stat[r.n]||{rp:0,k:0,d:0,g:0};s.rp+=r.rp;s.k+=r.k;s.d+=r.d;s.g++});save();advance()}
 function fromLast(g){const R=lsg('pl_lastres',null);if(!R)return null;const h=R.header,ix=n=>h.indexOf(n);const rows=R.rows.map(r=>({n:per(r[ix('Persoon')]||r[ix('Speler')]),pl:+r[ix('Plek')]||99,rp:K(r[ix('RP (inventaris)')]),k:+r[ix('Kills')]||0,d:+r[ix('Deaths')]||0})).sort((a,b)=>a.pl-b.pl);return rows}
 function playSetup(g){const pl=(g.players||[]).slice(0,70);const me=localStorage.getItem('pl_me')||'';
  for(let i=0;i<70;i++){const on=$('#on'+i),nm=$('#nm'+i),ty=$('#ty'+i);if(!on)continue;if(i<pl.length){on.checked=true;nm.value=pl[i];ty.value=(me&&per(pl[i])===per(me))?'1':'0'}else on.checked=false}
@@ -3473,15 +3487,15 @@ window.__plTourn=function(msg){
  let h=`<h2>🏆 Tournaments & seasons</h2><div class="sbar"><button class="btn red" data-a="close">Close</button></div>`;
  if(msg)h+=`<p>${msg}</p>`;
  if(!T){h+=`<p>Rules (decided 28 Nov, 70 players per game): qualifiers of ≈65–70 players, then one final with the top 70. Qualifier max 30K points, final max 50K, last place always 2K. Tie: most RP, then most kills, then fewest deaths.</p>
-  <div style="display:grid;gap:6px"><button class="btn go" id="tnA">🏆 Season 3 individual tournament (520 players)</button><button class="btn go" id="tnB">🏆 Season 4 Major (560 players, top 5 + 6th-8th + best 9ths)</button><button class="btn" id="tnC">🏆 Small tournament (custom size)</button></div>
+  <div style="display:grid;gap:6px"><button class="btn go" id="tnA">🏆 Season 3 individual tournament (520 players)</button><button class="btn go" id="tnB">🏆 Season 4 Major (560 players, top 5 + 6th-8th + best 9ths)</button><button class="btn go" id="tnD">🏆 Season 4 full: competition (44 games) → Leagues → Major</button><button class="btn" id="tnC">🏆 Small tournament (custom size)</button></div>
   <p><small>Points inside a game: linear from the maximum to €2K for last place (proposal). Everything on this device; export at the bottom.</small></p>`;$('#smodal').innerHTML=h;
-  const mk=(id,kind,n)=>{const e=$(id);if(e)e.onclick=async()=>{try{await prLoad()}catch(x){}create(kind,n);window.__plTourn('Created.')}};mk('#tnA','ind',520);mk('#tnB','major',560);const c=$('#tnC');if(c)c.onclick=async()=>{const n=Math.max(10,Math.min(560,+prompt('How many players?','140')||140));try{await prLoad()}catch(x){}create('ind',n);window.__plTourn('Created.')};$('#sov').style.display='flex';return}
+  const mk=(id,kind,n)=>{const e=$(id);if(e)e.onclick=async()=>{try{await window.__prLoad()}catch(x){}create(kind,n);window.__plTourn('Created.')}};mk('#tnA','ind',520);{const d=$('#tnD');if(d)d.onclick=async()=>{try{await window.__prLoad()}catch(x){}createS4();window.__plTourn('Created: '+T.games.length+' competition games. Leagues and Major appear automatically.')}};mk('#tnB','major',560);const c=$('#tnC');if(c)c.onclick=async()=>{const n=Math.max(10,Math.min(560,+prompt('How many players?','140')||140));try{await window.__prLoad()}catch(x){}create('ind',n);window.__plTourn('Created.')};$('#sov').style.display='flex';return}
  const pre=T.games.filter(g=>g.type==='pre'),fin=T.games[T.games.length-1],done=pre.filter(g=>g.res).length,allPre=done===pre.length;
- if(allPre&&!fin.players)fin.players=finalists(),save();
- h+=`<p><b>${T.kind==='major'?'Season 4 Major':'Individual tournament'}</b> · ${T.n} players · ${done}/${pre.length} qualifiers done</p><div style="display:grid;gap:5px">`+
-  T.games.map((g,i)=>{const avail=g.type==='pre'||allPre;return`<div style="background:#0003;border-radius:8px;padding:6px 8px"><b>${esc(g.label)}</b> · ${g.players?g.players.length+' players':'waits for the qualifiers'} · ${g.res?'✅ done · winner '+esc(g.res[0].n)+' ('+g.res[0].pts+')':'⏳ open'}<br>${avail&&g.players&&!g.res?`<button class="btn go" data-tp="${i}">▶ Play in the app</button> <button class="btn" data-ti="${i}">📥 Import last game</button>`:''}${g.res?`<button class="btn" data-tv="${i}">📋 Result</button>`:''}</div>`}).join('')+`</div>`;
- const S=standings().slice(0,25);
- h+=`<h3>Standings (top 25)</h3><div class="twrap" style="max-height:30vh"><table><tr><th>#</th><th>Player</th><th>Points</th><th>RP</th><th>Kills</th><th>Deaths</th><th>G</th></tr>${S.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.p}</td><td>${Math.round(r.rp/1000)}K</td><td>${r.k}</td><td>${r.d}</td><td>${r.g}</td></tr>`).join('')}</table></div>
+ if(T.kind!=='s4'&&allPre&&!fin.players)fin.players=finalists(),save();
+ h+=`<p><b>${T.kind==='s4'?'Season 4 (competition → Leagues → Major) · stage: '+T.stage:T.kind==='major'?'Season 4 Major':'Individual tournament'}</b> · ${T.n} players · ${T.games.filter(g=>g.res).length}/${T.games.length} games done</p><div style="display:grid;gap:5px">`+
+  T.games.map((g,i)=>{const avail=T.kind==='s4'?!!g.players:(g.type==='pre'||allPre);return`<div style="background:#0003;border-radius:8px;padding:6px 8px"><b>${esc(g.label)}</b> · ${g.players?g.players.length+' players':'waits for the qualifiers'} · ${g.res?'✅ done · winner '+esc(g.res[0].n)+' ('+g.res[0].pts+')':'⏳ open'}<br>${avail&&g.players&&!g.res?`<button class="btn go" data-tp="${i}">▶ Play in the app</button> <button class="btn" data-ti="${i}">📥 Import last game</button>`:''}${g.res?`<button class="btn" data-tv="${i}">📋 Result</button>`:''}</div>`}).join('')+`</div>`;
+ const S=standings(T.kind==='s4'&&T.stage==='major'&&T.mpts&&Object.keys(T.mpts).length>0).slice(0,25);
+ h+=`<h3>Standings (top 25)${T.kind==='s4'?' · '+(T.stage==='major'&&T.mpts&&Object.keys(T.mpts).length?'Major':'season points'):''}</h3><div class="twrap" style="max-height:30vh"><table><tr><th>#</th><th>Player</th><th>Points</th><th>RP</th><th>Kills</th><th>Deaths</th><th>G</th></tr>${S.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.p}</td><td>${Math.round(r.rp/1000)}K</td><td>${r.k}</td><td>${r.d}</td><td>${r.g}</td></tr>`).join('')}</table></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="tnX">📋 Copy standings (Sheet)</button><button class="btn red" id="tnDel">🗑 Delete tournament</button></div><p id="tnm"></p>`;
  $('#smodal').innerHTML=h;$('#sov').style.display='flex';
  $('#smodal').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{const g=T.games[+b.dataset.tp];playSetup(g);try{alert('Setup filled with the '+g.players.length+' players of "'+g.label+'". Press START, play the game and come back here to import the result.')}catch(e){}});
@@ -3493,7 +3507,7 @@ window.__plTourn=function(msg){
 const mk=(id,c)=>{const b=document.createElement('button');b.className='btn';b.id=id;b.textContent='🏆 TOURNAMENT';b.onclick=()=>window.__plTourn();c.insertBefore(b,c.firstChild)};
 try{const c=$('#ctl');if(c)mk('tnBtn',c)}catch(e){}
 try{const top=$('#prBtn2');if(top&&top.parentNode){const b=document.createElement('button');b.className=top.className;b.id='tnBtn2';b.textContent='🏆 TOURNAMENT';b.onclick=()=>window.__plTourn();top.parentNode.insertBefore(b,top)}}catch(e){}
-window.__tnDebug={create,record,standings,finalists,pts,get:()=>T,set:x=>{T=x}};
+window.__tnDebug={create,createS4,record,standings,finalists,pts,get:()=>T,set:x=>{T=x}};
 })();
 </script>
 <script>
