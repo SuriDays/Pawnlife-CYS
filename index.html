@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798194086';
+const BUILD='1798194554';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3458,6 +3458,10 @@ function create(kind,n){const nm=names(n),pre=Math.ceil(n/70),games=[];const shu
  for(let g=0;g<pre;g++)games.push({id:'P'+(g+1),label:'Qualifier '+(g+1),type:'pre',players:shuf.filter((_,i)=>i%pre===g),res:null});
  games.push({id:'F',label:'Final',type:'final',players:null,res:null});
  T={kind,n,created:Date.now(),games,pts:{},stat:{}};nm.forEach(x=>T.pts[x]=0);save()}
+function seasonBox(){try{const S=standings().slice(0,10);let h=`<h3>🥇 Golden Pawn (season ranking, top 10)</h3><div class="twrap" style="max-height:20vh"><table>${S.map((r,i)=>`<tr><td>${i+1}${i===0?' 🥇':''}</td><td>${esc(r.n)}</td><td>${r.p}</td></tr>`).join('')}</table></div>`;
+ const comp=T.games.filter(g=>g.stage==='comp');if(comp.length&&comp.every(g=>g.res)){const uni={};try{window.__prGet().pers.forEach(x=>{uni[x.n]=x.u||'?'})}catch(e){}const by={};const sc={};comp.forEach(g=>g.res.forEach(r=>{sc[r.n]=(sc[r.n]||0)+r.pts}));Object.keys(sc).forEach(n=>{(by[uni[n]||'?']=by[uni[n]||'?']||[]).push([n,sc[n]])});
+  h+=`<h3>☄️ Comeet zone (bottom 10% per universe, after the competition)</h3><div class="twrap" style="max-height:20vh"><table>${Object.keys(by).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})).map(u=>{const L=by[u].sort((a,b)=>a[1]-b[1]),k=Math.max(1,Math.round(L.length*.1));return`<tr><td>${esc(u)}</td><td>${L.slice(0,k).map(x=>esc(x[0])+' ('+x[1]+')').join(', ')}</td></tr>`}).join('')}</table></div><small>What the Comeet zone means for these players is still open (proposal: they miss the Leagues).</small>`}
+ return h}catch(e){return''}}
 function createS4(){const by={};try{window.__prGet().pers.forEach(x=>{const u=x.u||'?';(by[u]=by[u]||[]).push(x.n)})}catch(e){}
  const us=Object.keys(by).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})),games=[];
  us.forEach(u=>{[1,2].forEach(k=>games.push({id:'C'+u+'-'+k,label:'Competition '+u+' · game '+k,type:'pre',stage:'comp',players:by[u].slice(),res:null}))});
@@ -3496,7 +3500,7 @@ window.__plTourn=function(msg){
   T.games.map((g,i)=>{const avail=T.kind==='s4'?!!g.players:(g.type==='pre'||allPre);return`<div style="background:#0003;border-radius:8px;padding:6px 8px"><b>${esc(g.label)}</b> · ${g.players?g.players.length+' players':'waits for the qualifiers'} · ${g.res?'✅ done · winner '+esc(g.res[0].n)+' ('+g.res[0].pts+')':'⏳ open'}<br>${avail&&g.players&&!g.res?`<button class="btn go" data-tp="${i}">▶ Play in the app</button> <button class="btn" data-ti="${i}">📥 Import last game</button>`:''}${g.res?`<button class="btn" data-tv="${i}">📋 Result</button>`:''}</div>`}).join('')+`</div>`;
  const S=standings(T.kind==='s4'&&T.stage==='major'&&T.mpts&&Object.keys(T.mpts).length>0).slice(0,25);
  h+=`<h3>Standings (top 25)${T.kind==='s4'?' · '+(T.stage==='major'&&T.mpts&&Object.keys(T.mpts).length?'Major':'season points'):''}</h3><div class="twrap" style="max-height:30vh"><table><tr><th>#</th><th>Player</th><th>Points</th><th>RP</th><th>Kills</th><th>Deaths</th><th>G</th></tr>${S.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td>${r.p}</td><td>${Math.round(r.rp/1000)}K</td><td>${r.k}</td><td>${r.d}</td><td>${r.g}</td></tr>`).join('')}</table></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="tnX">📋 Copy standings (Sheet)</button><button class="btn red" id="tnDel">🗑 Delete tournament</button></div><p id="tnm"></p>`;
+  ${T.kind==='s4'?seasonBox():''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="tnX">📋 Copy standings (Sheet)</button><button class="btn red" id="tnDel">🗑 Delete tournament</button></div><p id="tnm"></p>`;
  $('#smodal').innerHTML=h;$('#sov').style.display='flex';
  $('#smodal').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{const g=T.games[+b.dataset.tp];playSetup(g);try{alert('Setup filled with the '+g.players.length+' players of "'+g.label+'". Press START, play the game and come back here to import the result.')}catch(e){}});
  $('#smodal').querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{const g=T.games[+b.dataset.ti],R=fromLast(g);if(!R||!R.length){window.__plTourn('No finished game found on this device yet.');return}const need=new Set(g.players),got=R.filter(r=>need.has(r.n));if(got.length<Math.min(5,g.players.length)){window.__plTourn('The last game does not contain the players of this tournament game ('+got.length+' matches).');return}
@@ -3547,7 +3551,7 @@ const kind=s=>/⚔️|K\.O|beats|killed|dies|💀|🪦|🏥/.test(s)?'fight':/�
 const who=s=>{try{return P.find(q=>s.indexOf(q.name)>=0)||null}catch(e){return null}};
 const hum=()=>{try{return P.filter(q=>q.human).map(q=>q.name)}catch(e){return[]}};
 function row(f){const q=f.p;return`<div><small>R${f.r}</small> ${q?'<b style="color:'+q.color+'">'+esc(q.name)+'</b>'+esc(f.t.slice(f.t.indexOf(q.name)+q.name.length)):esc(f.t)}</div>`}
-function paint(){const fl=document.querySelector('#feed .fl');if(fl&&document.getElementById('feed').classList.contains('on')){const me=hum();const L=FEED.filter(f=>flt==='all'||(flt==='me'?me.some(n=>f.t.indexOf(n)>=0):f.k===flt)).slice(-120).reverse();fl.innerHTML=L.map(row).join('')||'<i>Nothing yet.</i>'}
+function paint(){const fl=document.querySelector('#feed .fl');if(fl&&document.getElementById('feed').classList.contains('on')){const me=hum();const sel=document.getElementById('fsel');if(sel&&sel.options.length-1!==P.length){sel.innerHTML='<option value="">Player…</option>'+P.map(q=>`<option>${esc(q.name)}</option>`).join('')}const pf=sel?sel.value:'';const L=FEED.filter(f=>(pf?f.t.indexOf(pf)>=0:(flt==='all'||(flt==='me'?me.some(n=>f.t.indexOf(n)>=0):f.k===flt)))).slice(-120).reverse();fl.innerHTML=L.map(row).join('')||'<i>Nothing yet.</i>'}
  const t=document.getElementById('tick');if(t)t.innerHTML=FEED.slice(-3).reverse().map(f=>`<div>${esc(f.t)}</div>`).join('')}
 function add(s){try{s=String(s).replace(/<[^>]+>/g,'');FEED.push({r:round,t:s,k:kind(s),p:who(s)});if(FEED.length>1500)FEED.shift();paint()}catch(e){}}
 {const _l=log;log=function(s){const r=_l.apply(this,arguments);add(s);return r}}
@@ -3560,8 +3564,8 @@ const c=document.getElementById('ctl');
 const mkb=(id,txt,fn)=>{if(!c||document.getElementById(id))return;const b=document.createElement('button');b.className='btn';b.id=id;b.textContent=txt;b.onclick=fn;c.insertBefore(b,c.firstChild)};
 mkb('feedB','📜 FEED',()=>{const f=document.getElementById('feed');f.classList.toggle('on');paint()});
 mkb('plB','👥 PLAYERS',()=>{document.body.classList.toggle('pOpen')});
-const fd=document.createElement('div');fd.id='feed';fd.innerHTML=`<div class="fh"><button class="btn" data-f="all">All</button><button class="btn" data-f="me">Me</button><button class="btn" data-f="shop">🛒 Shops</button><button class="btn" data-f="money">💰 Money</button><button class="btn" data-f="fight">⚔️ Fights</button><button class="btn" data-f="prop">🏢 Property</button><button class="btn red" data-f="x">✕</button></div><div class="fl"></div>`;document.body.appendChild(fd);
-fd.querySelector('.fh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f==='x'){fd.classList.remove('on');return}flt=b.dataset.f;paint()};
+const fd=document.createElement('div');fd.id='feed';fd.innerHTML=`<div class="fh"><button class="btn" data-f="all">All</button><button class="btn" data-f="me">Me</button><button class="btn" data-f="shop">🛒 Shops</button><button class="btn" data-f="money">💰 Money</button><button class="btn" data-f="fight">⚔️ Fights</button><button class="btn" data-f="prop">🏢 Property</button><button class="btn red" data-f="x">✕</button><select id="fsel" style="max-width:130px"><option value="">Player…</option></select></div><div class="fl"></div>`;document.body.appendChild(fd);
+fd.querySelector('#fsel').onchange=()=>paint();fd.querySelector('.fh').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f==='x'){fd.classList.remove('on');return}flt=b.dataset.f;paint()};
 const tk=document.createElement('div');tk.id='tick';tk.onclick=()=>{fd.classList.add('on');paint()};document.body.appendChild(tk);
 const pc=document.createElement('button');pc.id='pClose';pc.className='btn red';pc.textContent='✕ Close players';pc.onclick=()=>document.body.classList.remove('pOpen');document.body.appendChild(pc);
 const mode=()=>{const short=innerHeight<560;document.body.classList.toggle('pTab',short);if(!short)document.body.classList.remove('pOpen')};mode();addEventListener('resize',mode);
