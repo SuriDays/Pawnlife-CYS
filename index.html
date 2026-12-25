@@ -1850,7 +1850,7 @@ async function eigArrive(p,name){
      if(!w)break;free.splice(free.indexOf(w),1);if(p.wp.length>=2)p.wp.shift();p.wp.push(w);log(`💼 ${p.name} pakt werkpas ${w} bij ${name}`)}
    updateCards()}catch(x){console.error(x)}}
 async function teleMenu(p){
-  const own=eigOwner['Teleport']===P.indexOf(p);if(p.teleR!==round){p.teleR=round;p.teleC=0}if(p.teleC>=(own?2:1)){floatTxt(p,'Teleport al gebruikt deze ronde','#fff');log(`🌀 ${p.name} heeft Teleport al ${own?'2x':'1x'} gebruikt deze ronde`);return}
+  const own=eigOwner['Teleport']===P.indexOf(p);if(p.teleR!==round){p.teleR=round;p.teleC=0}if(p.teleC>=2){floatTxt(p,'Max 2 shops per beurt','#fff');log(`🌀 ${p.name} was al naar 2 shops deze beurt (max 2 per beurt)`);return}
   let ch=-1;if(p.human){const opts=TELE.map(t=>({l:`${t[0]} · ${eur(t[1])}`,dis:p.money<t[1]}));ch=await menu('🌀 Teleport spot',`Reis naar een winkel in Haven-stad. Je komt na je bezoek terug op dit vakje. Je hebt ${eur(p.money)}.`,opts)}
   else{const zs=ownedZones(p);const wz=zs.length&&p.zeR!==round&&p.money>5000;const want=wz?TELE[TELE.length-1]:p.money>12000?pick(TELE.filter(t=>['Black Smith','PotionLab','RPS Shop','Property Shop','Arbeidsmarkt'].includes(t[0]))):p.hosp?TELE[6]:null;ch=want?TELE.indexOf(want):-1;if(want&&p.money<want[1]+3000)ch=-1}
   if(ch>=0){const t=TELE[ch];p.teleC++;const ow=eigOwner['Teleport'];if(t[0].startsWith('🚀')||t[0].startsWith('🏭')){const fee=own?0:t[1];if(fee&&p.money<fee){p.teleC--;return}
@@ -2358,7 +2358,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798184389';
+const BUILD='1798184439';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2745,7 +2745,7 @@ async function bankChoice(p){
     if(isO)opts.push({l:`🏦 Pak de Interne Bank (${eur(intBank)}) · je bent eigenaar`,k:'own'});
     else opts.push({l:`🏦 Bank Heist · Interne Bank ${eur(intBank)}${mid?' (Middag: dicht)':''}`,k:'heist',dis:mid||cityOn('kluis')});
     opts.push({l:'🎲 Nog een keer gooien (doorlopen)',k:'again'});
-    opts.push({l:'🌀 Teleporteren',k:'tele',dis:p.teleR===round&&p.teleC>=(eigOwner['Teleport']===P.indexOf(p)?2:1)});
+    opts.push({l:'🌀 Teleporteren',k:'tele',dis:p.teleR===round&&p.teleC>=2});
     const i=await menu('🏦 De Bankkeuze',`Je staat bij de Bank. Interne Bank: ${eur(intBank)}. Je hebt ${eur(p.money)}. Mislukt = €50K kopgeld.`,opts);
     return i>=0?opts[i].k:'niks';
   }
