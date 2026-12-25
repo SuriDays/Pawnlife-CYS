@@ -2356,7 +2356,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798183561';
+const BUILD='1798183828';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2688,6 +2688,10 @@ const LIVESM={smash:3,lms:3,battle:3,champ:5,tsmash:3,bw:3,squads:3,gang:3};
 {const _gp=gpOf;gpOf=function(p){let v=_gp.apply(this,arguments);if(MODE2==='smash'||MODE2==='tsmash')v=Math.max(v,1);return v}}
 {const _pts=playTurn;playTurn=async function(p){if(MODE2==='extreme'&&!window.EXSEED){window.EXSEED=1;P.forEach(q=>{q.money=0})}if(LIVESM[MODE2]&&p.lives===undefined)p.lives=LIVESM[MODE2];return _pts.apply(this,arguments)}}
 {const _rk4=rkCmp;rkCmp=function(a,b){const m=typeof MODE2!=='undefined'?MODE2:'';if(LIVESM[m]){const la=a.out?-1:(a.lives===undefined?LIVESM[m]:a.lives),lb=b.out?-1:(b.lives===undefined?LIVESM[m]:b.lives);if(m==='battle')return lb-la||b.kills-a.kills||a.st.deaths-b.st.deaths||kd(b)-kd(a);if(la!==lb&&(la<0||lb<0))return lb-la;return _rk4.call(this,a,b)}if(m==='killer'||m==='tdm')return b.kills-a.kills||kd(b)-kd(a)||a.st.deaths-b.st.deaths;if(m==='dm')return kd(b)-kd(a)||b.kills-a.kills||rpTotal(b)-rpTotal(a)||a.st.deaths-b.st.deaths;return _rk4.apply(this,arguments)}}
+
+/* ===== v214: Mario Party-beurtmelding: "Jouw beurt!" pop-up voor menselijke spelers + ronde-pop bij een nieuwe ronde ===== */
+function turnPop(txt,ico,col){try{const old=document.getElementById('evPop');if(old)old.remove();const d=document.createElement('div');d.id='evPop';d.innerHTML=`<div class="r" style="border-color:${col||'#ffe36b'}"></div><div class="e" style="font-size:90px">${ico}</div><div class="t">${txt}</div>`;document.body.appendChild(d);setTimeout(()=>d.remove(),1400)}catch(e){}}
+{let _lastRp=-1;const _ptM=playTurn;playTurn=async function(p){try{if(round>0&&round!==_lastRp){_lastRp=round;turnPop('Ronde '+round+'!','🔔','#6ad7ff');await sleep(500)}if(p&&p.human&&!p.out){turnPop(p.name+', jouw beurt!','🎲',p.color);try{beep(660,.08);setTimeout(()=>beep(880,.12),90)}catch(e){}await sleep(900)}}catch(e){}return _ptM.apply(this,arguments)}}
 
 /* ===== v212: event-animaties: elke keer dat een speler een event/wiel opent komt er een pop-up met ring, draaiend icoon, confetti en geluid ===== */
 const EVICO={'Lucky Hand':'🍀','Blessing?':'🙏','Magical Chest':'🎁','You\'re Welcome':'🎉','O.P Chest':'🧰','Random Spawn (R.S)':'🌠','Grab Money':'💰','Dark Purple Button (RP Select)':'🟣','Mystery ❔':'❔','Big Money Lottery':'🎰','StaatsLottery €100K':'🎟️','Item Drop':'📦','Attack Tower':'🗼','Werkpas Event':'💼','Stadsoordeel':'⚖️','Block Rain (Blocks)':'🌧️','Block Rain (RP Items)':'🌧️','RangPointLottery (Items)':'🎰','RangPointLottery (Eigendommen)':'🎰','Atoombom (zones)':'☢️'};
