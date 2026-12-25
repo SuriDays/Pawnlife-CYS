@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798191303';
+const BUILD='1798191483';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3327,6 +3327,33 @@ window.__plProps=function(){const R=Object.values(EIGV2).sort((a,b)=>b.visits-a.
  rk.forEach((p,i)=>{const n=p.name.split(' (')[0].trim();inG[n]=1;const s=S[n]=S[n]||{};const bump=(k,ok)=>{s[k]=ok?(s[k]||0)+1:0;s[k+'B']=Math.max(s[k+'B']||0,s[k])};bump('play',true);bump('win',i===0);bump('top5',i<5);bump('top10',i<10);bump('nodeath',!(p.st.deaths>0));s.games=(s.games||0)+1;s.last=Date.now()});
  Object.keys(S).forEach(n=>{if(!inG[n]){S[n].play=0}});lss('pl_streaks',S)}catch(e){console.error(e)}return r}}
 window.__plStreak=n=>{const s=lsg('pl_streaks',{})[n];if(!s)return'<p><i>No streaks yet: they start after your first game on this device.</i></p>';const c=(l,k)=>`<div style="background:#0003;border-radius:8px;padding:5px 8px;min-width:90px"><small style="opacity:.7">${l}</small><br><b>${s[k]||0}</b> <small>(best ${s[k+'B']||0})</small></div>`;return`<h4>🔥 Streaks on this device</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${c('Games in a row','play')}${c('Win streak','win')}${c('Top 5 streak','top5')}${c('Top 10 streak','top10')}${c('Games without death','nodeath')}</div>`};
+})();
+</script>
+<script>
+/* v233: names without poppetje + Dark Purple Button guessing game */
+(()=>{
+const clean=n=>String(n||'').replace(/\s*\([^)]*\)\s*$/,'').trim();
+// 1) game names = person only (duplicates keep the poppetje)
+{const _s=startGame;startGame=function(){const raw=[];for(let i=0;i<NMAXP;i++){const e=$('#nm'+i);if(e&&$('#on'+i)&&$('#on'+i).checked)raw.push([e,e.value])}
+ const cnt={};raw.forEach(([e,v])=>{const c=clean(v);cnt[c]=(cnt[c]||0)+1});
+ raw.forEach(([e,v])=>{const c=clean(v);if(c&&cnt[c]===1)e.value=c});return _s.apply(this,arguments)}
+ $('#startBtn').onclick=startGame}
+// setup inputs: strip "(Poppetje)" in the fields as well (saves space)
+setInterval(()=>{try{if(started)return;const cnt={};for(let i=0;i<NMAXP;i++){const e=$('#nm'+i);if(e)cnt[clean(e.value)]=(cnt[clean(e.value)]||0)+1}
+ for(let i=0;i<NMAXP;i++){const e=$('#nm'+i);if(e&&document.activeElement!==e&&/\)$/.test(e.value)&&cnt[clean(e.value)]===1)e.value=clean(e.value)}}catch(e){}},800);
+// 2) Dark Purple Button: guess a number (1-6) with 1 die; every correct guess wins the next RP item of the ladder
+const LAD=['Checkpoint','Kroontje','Redstone','Diamond','Comeetstone','Sunstone','Earthstone','Survival Chip','Crystal','King Troffee','Edelsteen'];
+const DPN='Dark Purple Button (RP Select)';
+{const _sw=spinWheel;spinWheel=async function(p,wname,depth){
+ if(wname===DPN&&!(depth>0)){try{
+  const won=[];let n=0;log(`🟣 ${p.name} presses the Dark Purple Button: guess a number (1-6), each correct guess wins the next RP item (proposal)`);
+  while(n<LAD.length){let g;if(p.human){const i=await ask('🟣 Dark Purple Button',`Guess the number (die 1–6). Correct = <b>${LAD[n]}</b>${won.length?'<br>Won so far: '+won.join(', '):''}. Wrong = it ends.`,['1','2','3','4','5','6']);g=i+1}else g=1+rnd(6);
+   const d=1+rnd(6);if(g!==d){if(p.human)await ask('🟣 Wrong',`You guessed ${g}, the die shows <b>${d}</b>.${won.length?' You keep: '+won.join(', '):''}`,['OK']);log(`🟣 ${p.name} guessed ${g}, die ${d}: wrong`);break}
+   addRP(p,LAD[n],1);won.push(LAD[n]);log(`🟣 ${p.name} guessed ${g} correctly: wins ${LAD[n]}!`);try{p.st.dpb=(p.st.dpb||0)+1}catch(e){}n++;
+   if(p.human)await ask('🟣 Correct!',`The die shows ${d}. You win <b>${LAD[n-1]}</b>.${n<LAD.length?' Guess again for '+LAD[n]+'?':''}`,['Continue'])}
+  }catch(e){console.error(e)}return}
+ return _sw.apply(this,arguments)}}
+if(!STATS.some(s=>s[0]==='dpb')){STATS.push(['dpb','Dark Purple Button correct guesses','Other',p=>p.st.dpb||0,0,'🟣']);statOn.dpb=false}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
