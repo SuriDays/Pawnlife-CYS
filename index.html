@@ -238,7 +238,7 @@ canvas#world{filter:saturate(1.45) contrast(1.05) brightness(1.06)}
 'use strict';
 const $=s=>document.querySelector(s);
 const cv=$('#world'),ctx=cv.getContext('2d'),mm=$('#mini'),mctx=mm.getContext('2d');
-const SPD=()=>{if(typeof P==='undefined'||!P||P.length<=12)return speed;if(P.length>=20)return speed;try{if(P[cur]&&!P[cur].human&&!(typeof SLOWBOT!=='undefined'&&SLOWBOT))return speed*BOTX}catch(e){}return speed*(P.length>30?4:2.5)};
+const SPD=()=>{if(typeof P==='undefined'||!P||P.length<=12)return speed;try{if(P[cur]&&!P[cur].human&&!(typeof SLOWBOT!=='undefined'&&SLOWBOT))return speed*BOTX}catch(e){}return speed*(P.length>30?4:2.5)};
 let W=0,H=0,S=1,dpr=Math.min(2,window.devicePixelRatio||1),speed=1,BOTX=+(localStorage.getItem('pl_botx')||25),muted=false,DATA=null;
 function resize(){cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';W=innerWidth/S;H=innerHeight/S}
 addEventListener('resize',resize);resize();
@@ -2401,7 +2401,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798189789';
+const BUILD='1798190638';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3215,6 +3215,45 @@ window.__plSheet=function(){const R=lsg('pl_lastres',null),nr=localStorage.getIt
 {const b=document.createElement('button');b.className='btn';b.id='shBtn';b.textContent='📤 SHEET';const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=window.__plSheet;const t=$('#blkBtn2');if(t){const x=document.createElement('button');x.className='btn';x.id='shBtn2';x.style.fontSize='16px';x.textContent='📤 SHEET';t.after(x);x.onclick=window.__plSheet}}
 {const _f=finish;finish=async function(){const r=await _f.apply(this,arguments);try{const R=build();lss('pl_lastres',R);localStorage.setItem('pl_gamenr',String(R.game+1));log(`📤 Result of Game ${R.game} saved. Open 📤 SHEET to copy it or send it to your Sheet.`);if(localStorage.getItem('pl_sheeturl')){const s=await send(R);log(s==='sent'?'📤 Sent to your Google Sheet (tab App_Uitslagen)':'📤 Sheet: '+s)}}catch(e){console.error(e)}return r}}
 }
+</script>
+<script>
+/* v230: more statistics from the project chats/Sheet tabs (Statlijst, Stat_*, Combat_Stats, Werkpas_Stats, Eerste_Stats ...) */
+(()=>{
+const num=v=>typeof v==='number'?v:0;
+// tracking hooks
+{const _ak=addKill;addKill=function(w,kp){const r=_ak.apply(this,arguments);try{if(!window.FBLOOD){window.FBLOOD=w;w.st.firstBlood=1}window.LBLOOD=w}catch(e){}return r}}
+{const _fg=fight;fight=async function(a,b,why){const A=[a.st.fw||0,a.st.fl||0],B=[b.st.fw||0,b.st.fl||0];a.st.atkI=(a.st.atkI||0)+1;const r=await _fg.apply(this,arguments);try{if((a.st.fw||0)>A[0])a.st.atkW=(a.st.atkW||0)+1;if((a.st.fl||0)>A[1])a.st.atkL=(a.st.atkL||0)+1;if((b.st.fw||0)>B[0])b.st.defWon=(b.st.defWon||0)+1;if((b.st.fl||0)>B[1])b.st.defLost=(b.st.defLost||0)+1}catch(e){}return r}}
+{const _wg=wpGain;wpGain=function(n,amt,why,not){let q=null;try{q=WPH(n,not)}catch(e){}const r=_wg.apply(this,arguments);if(q){q.st.wpInc=(q.st.wpInc||0)+amt;(q.st.wpBy=q.st.wpBy||{})[n]=((q.st.wpBy||{})[n]||0)+amt}return r}}
+{const _pt=playTurn;playTurn=async function(p){const r=await _pt.apply(this,arguments);try{const x=liveRating(p);p.st.rHi=Math.max(p.st.rHi===undefined?-1:p.st.rHi,x);p.st.rLo=Math.min(p.st.rLo===undefined?99:p.st.rLo,x);if(x>=9.95)p.st.perf10=(p.st.perf10||0)+1;if(x<=0.05)p.st.perf0=(p.st.perf0||0)+1}catch(e){}return r}}
+const h2=(p,i)=>Object.entries(p.st.h2h||{}).sort((a,b)=>b[1][i]-a[1][i]).filter(e=>e[1][i]>0)[0];
+const add=[
+['lives','Lives left (life modes)','Fight',p=>p.lives===undefined?'–':p.lives,0,'👤'],
+['rhi','Rating High (best moment)','Other',p=>p.st.rHi===undefined?'–':p.st.rHi.toFixed(1),0,'⭐↑'],
+['rlo','Rating Low (worst moment)','Other',p=>p.st.rLo===undefined||p.st.rLo>90?'–':p.st.rLo.toFixed(1),0,'⭐↓'],
+['p10','Perfect 10 (turns with rating 10)','Other',p=>p.st.perf10||0,0,'🔟'],
+['p0','Perfect 0 (turns with rating 0)','Other',p=>p.st.perf0||0,0,'0️⃣'],
+['nem','Nemesis (killed by him most)','Fight',p=>{const e=h2(p,1);return e?e[0].split(' (')[0]+' ×'+e[1][1]:'–'},0,'😈'],
+['vic','Favourite victim (you beat him most)','Fight',p=>{const e=h2(p,0);return e?e[0].split(' (')[0]+' ×'+e[1][0]:'–'},0,'🎯'],
+['fbl','First blood of the game','Fight',p=>window.FBLOOD===p?'🩸 yes':'no',0,'🩸'],
+['lbl','Last blood so far','Fight',p=>window.LBLOOD===p?'yes':'no',0,'🩸↩'],
+['atki','Attacks initiated (you land on someone)','Fight',p=>p.st.atkI||0,0,'🗡️'],
+['atkw','Attack wins','Fight',p=>p.st.atkW||0,0,'🗡️✔'],
+['atkl','Attack losses','Fight',p=>p.st.atkL||0,0,'🗡️✖'],
+['defw2','Defence wins (you were attacked and won)','Fight',p=>p.st.defWon||0,0,'🛡️✔'],
+['defl','Defence losses (you were attacked and lost)','Fight',p=>p.st.defLost||0,0,'🛡️✖'],
+['atkp','Attack win % (as attacker)','Fight',p=>p.st.atkI?Math.round((p.st.atkW||0)/p.st.atkI*100)+'%':'–',0,'🗡️%'],
+['defp','Defence win %','Fight',p=>{const n=(p.st.defWon||0)+(p.st.defLost||0);return n?Math.round((p.st.defWon||0)/n*100)+'%':'–'},0,'🛡️%'],
+['luck','Luck (average roll − expected)','Other',p=>{if(!p.st.worpN)return'–';const e=3.5*(typeof NDICE==='number'?NDICE:2);return((p.st.worpSum/p.st.worpN)-e).toFixed(2)},0,'🍀'],
+['wpi','Work pass income (total)','Property',p=>eur(p.st.wpInc||0),0,'💼€'],
+['wpb','Best earning work pass','Property',p=>{const e=Object.entries(p.st.wpBy||{}).sort((a,b)=>b[1]-a[1])[0];return e?e[0]+' '+eur(e[1]):'–'},0,'💼🏅'],
+['ani','Animals owned','Property',p=>(p.dieren||[]).length,0,'🐾'],
+['tiles','Unique tile types visited','Other',p=>Object.keys(p.st.visited||{}).length,0,'🧭'],
+['mvpn','MVP right now (⭐ best rating)','Other',p=>(()=>{try{return motm()===p?'⭐ yes':'no'}catch(e){return'no'}})(),0,'⭐'],
+['hold','Holding streak (rounds alive without 🏥/death)','Other',p=>p.st.alive-((p.st.deaths||0)+(p.st.hosp||0)),0,'🧱']
+];
+add.forEach(x=>{if(!STATS.some(s=>s[0]===x[0]))STATS.push(x)});
+STATS.forEach(x=>{if(statOn[x[0]]===undefined)statOn[x[0]]=!!x[4]});
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
