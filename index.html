@@ -2126,6 +2126,19 @@ async function heliTurn(p){if(!p.wp.includes('Pilot')||p.out||p.loc||p.pos<1||p.
   const to=CPS.find(c=>c>p.pos);if(to===undefined)return;const free=!p.heliFree;
   if(p.human){const r=await ask('🚁 Helicopter',`Fly to the Checkpoint on tile ${to} for ${free?'<b>free</b> (first time)':'€2K'}. (proposal)`,['🚁 Vliegen','No']);if(r!==0)return}else if(Math.random()>.4)return;
   p.heliR=round;p.heliFree=true;if(!free)pay(p,null,2000);log(`🚁 Pilot ${p.name} flies to Checkpoint ${to}${free?' (free)':' (€2K)'}`);fxAt(p,'up');await jump(p,to,900);await landEffect(p,true);updateCards()}
+
+/* v224: Car = reusable, range 20 (direct attack on a player ahead), 1x per round, EUR2K to the Internal Bank; Rope = +5 extra tiles, 1x per round (not used up; in jail it still frees you). Chats: Gevecht GP+Wapen en Bereik v1.2 */
+async function carDrive(p){if(p.out||p.loc||p.pos<1||p.pos>164||p.carR===round)return;if(p.money<2000){log('🚗 not enough money for the Car (€2K)');return}
+ const ok=P.filter(q=>q!==p&&!q.out&&!q.loc&&q.pos>p.pos&&q.pos<=Math.min(164,p.pos+20)&&q.pos>=1);
+ const to=[...new Set(ok.map(q=>q.pos))].sort((a,b)=>a-b);
+ if(!to.length&&!p.human)return;
+ let dest=null;
+ if(p.human){const o=[...to.map(t=>'🎯 Tile '+t+' ('+ok.filter(q=>q.pos===t).map(q=>q.name.split(' (')[0]).join(', ')+')'),'🚗 Drive 20 tiles ahead','Cancel'];const k=await ask('🚗 Car',`Range 20, 1x per round, €2K to the Internal Bank. Pick a player to attack directly (you stand on his tile), or just drive.`,o);if(k<0||k===o.length-1)return;dest=k<to.length?to[k]:Math.min(164,p.pos+20)}
+ else dest=pick(to);
+ p.carR=round;pay(p,null,2000);log(`🚗 ${p.name} drives the Car to tile ${dest} (€2K)${P.some(q=>q!==p&&q.pos===dest&&!q.out)?' and attacks directly':''}`);fxAt(p,'up');await jump(p,dest,900);await landEffect(p,true);updateCards()}
+async function ropeClimb(p){if(p.out||p.loc||p.pos<1||p.pos>160||p.ropeR===round)return;const to=Math.min(164,p.pos+5);
+ if(p.human){const r=await ask('🪢 Rope',`The Rope lets you move 5 extra tiles (to tile ${to}), 1x per round. It is not used up. (proposal)`,['🪢 Climb','No']);if(r!==0)return}
+ p.ropeR=round;log(`🪢 ${p.name} climbs 5 tiles with the Rope to tile ${to}`);await jump(p,to,700);await landEffect(p,true);updateCards()}
 const FISHT=new Set(['lucky','bless','grab1','grab2','grab3']);
 async function fishTurn(p){if(!p.wp.includes('Fisherman')||!p.items.includes('Fishing Rod 🎣')||p.pos<1||p.pos>164||p.out)return;
   if(p.fishR!==round){p.fishR=round;p.fishAt=[]}
@@ -2141,14 +2154,14 @@ async function actionMenu(p){
     const rows=zoneRows(p),canUp=rows.length>0&&rows.some(r=>r.lv<r.mx&&p.money>=upCost(p,r.lv,r.n));
     const gi=p.items.indexOf('Grenade 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotT!==(p.turnNo||0)&&p.sp===undefined;
     const abs=[...new Set(p.items.filter(i=>ABUSE[i]&&!ABUSE[i].passive))];
-    const veh=[...new Set(p.items.filter(i=>i==='Car'||i==='Fire Truck'))];const heli=p.wp.includes('Pilot')&&p.heliR!==round&&p.pos>=1&&p.pos<=164&&p.money>=2000;
+    const veh=[...new Set(p.items.filter(i=>i==='Car'||i==='Fire Truck'||i==='Rope'))].filter(v=>v!=='Rope'||(p.jail<=0&&p.hosp<=0&&p.pos>=1&&p.pos<=160));const heli=p.wp.includes('Pilot')&&p.heliR!==round&&p.pos>=1&&p.pos<=164&&p.money>=2000;
     const opts=[{l:'⬆️ Upgrade'+(canUp?'':' (nothing to upgrade)'),dis:!canUp},{l:'🔫 Use weapons'+(canShoot?'':' (no weapon/bullets, already shot or in space)'),dis:!canShoot},{l:'🧙 Use abilities'+(abs.length?'':' (none)'),dis:!abs.length},{l:'🚗 Use vehicles'+((veh.length||heli)?'':' (none)'),dis:!(veh.length||heli)},{l:'✅ Done, end turn'}];
     const i=await menu('🎯 What do you do now?',`You are on tile ${p.pos}. You have ${eur(p.money)}. Choose an action (or finish).`,opts);
     if(i<0||i===4)return;
     if(i===0)await upgradeFlow(p);
     else if(i===1)await shootMenu(p);
     else if(i===2){const k=await ask('🧙 Ability',abs.map(x=>x).join(', '),[...abs,'Annuleren']);if(k>=0&&k<abs.length)await useAbility(p,abs[k])}
-    else if(i===3){const ch=[...veh.map(v=>({n:v})),...(heli?[{n:'🚁 Helicopter (Pilot)',h:1}]:[])];const k=await ask('🚗 Vehicle','Choose a vehicle.',[...ch.map(c=>c.n),'Annuleren']);if(k>=0&&k<ch.length){if(ch[k].h)await heliTurn(p);else{const ix=p.items.indexOf(ch[k].n);if(ix>=0){const cu=canUse;canUse=true;try{await useItem(p,ix)}finally{canUse=cu}}}}}
+    else if(i===3){const ch=[...veh.map(v=>({n:v})),...(heli?[{n:'🚁 Helicopter (Pilot)',h:1}]:[])];const k=await ask('🚗 Vehicle','Choose a vehicle.',[...ch.map(c=>c.n),'Annuleren']);if(k>=0&&k<ch.length){if(ch[k].h)await heliTurn(p);else if(ch[k].n==='Car')await carDrive(p);else if(ch[k].n==='Rope')await ropeClimb(p);else{const ix=p.items.indexOf(ch[k].n);if(ix>=0){const cu=canUse;canUse=true;try{await useItem(p,ix)}finally{canUse=cu}}}}}
     updateCards()}
 }
 async function playTurn(p){
@@ -2381,7 +2394,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798188929';
+const BUILD='1798189145';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
