@@ -75,7 +75,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 .prow select,.opt select{font:inherit;font-size:20px;padding:3px;background:#eee;border:3px solid #555}
 .dot{width:18px;height:18px;border:2px solid #000;flex:none}
 .opt{display:flex;gap:10px;align-items:center;margin:8px 0}
-#sov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:15}
+#sov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:30}
 #smodal{padding:12px 14px;width:min(1100px,97vw);max-height:94vh;overflow:auto}
 #smodal h2{font-family:'Press Start 2P',monospace;font-size:12px;margin:0 0 8px}
 .sbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.sbar .btn{font-size:8px;padding:7px 8px}
@@ -219,7 +219,7 @@ canvas#world{filter:saturate(1.45) contrast(1.05) brightness(1.06)}
 <div id="logbox" class="dk"></div>
 <div id="sov"><div id="smodal" class="mc"></div></div>
 <div id="vig"></div><button id="cardsFab" title="Show players">👥</button><div id="rotFab"><button id="fabL" title="Rotate left">⟲</button><button id="fabR" title="Rotate right">⟳</button><button id="fabC" title="Compass: back to north" style="font-size:18px">🧭</button></div><div id="lite"></div><div id="sell"></div><div id="vs"></div><div id="vic"></div><div id="ko"></div><div id="over"><div id="modal" class="mc"></div></div>
-<div id="setup"><div class="mc">
+<div id="setup"><div class="mc"><div style="display:flex;gap:6px;justify-content:center;margin:4px 0"><button class="btn go" id="prBtn2" style="font-size:16px">👤 PROFILE</button><button class="btn" id="blkBtn2" style="font-size:16px">🧱 BLOCKS</button></div>
   <h1 style="text-shadow:0 0 18px #ffd23f,0 3px 0 #000;animation:ttl 3s ease-in-out infinite">PAWNLIFE<br>Can You Survive???</h1>
   <small>Block World 2: the real board, real zones, generators, shops and wheels from your sheet.</small>
   <div id="prows"></div><datalist id="splist"></datalist><small style="font-size:17px">Tip: pick up to 10 players. Type a name or pick one from your Sheet (the 70 players of Game 57).</small>
@@ -2381,7 +2381,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798188172';
+const BUILD='1798188538';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -2390,7 +2390,7 @@ const BUILD='1798188172';
 {const ctl=$('#ctl');const menuB=document.createElement('button');menuB.className='btn go';menuB.id='menuB';menuB.textContent='☰ MENU';
  const P_=document.createElement('div');P_.id='menuP';document.body.appendChild(P_);
  const keep=new Set(['pauseB','folB']);
- const grp=[['GAME',['rbB','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
+ const grp=[['GAME',['rbB','prBtn','blkBtn','wpB','statBtn','legBtn']],['CAMERA',['followB','tiltB','dragB','rotL','rotB','rotR','zin','zout']],['OVERIG',['spd','botx','commB','autoB','snd','mus']]];
  const add=(t)=>{const d=document.createElement('div');d.className='full';d.textContent=t;P_.appendChild(d)};
  for(const[g,ids]of grp){add(g);ids.forEach(id=>{const b=document.getElementById(id);if(b)P_.appendChild(b)})}
  {add('WEERGAVE');const m=document.createElement('button');m.className='btn';m.id='mapMB';m.textContent='🗺️ Map on/off';m.onclick=()=>$('#mapT').click();P_.appendChild(m);
@@ -2400,7 +2400,7 @@ const BUILD='1798188172';
  [...ctl.querySelectorAll('.btn')].forEach(b=>{if(!keep.has(b.id))P_.appendChild(b)});
  ctl.appendChild(menuB);
  menuB.onclick=e=>{e.stopPropagation();P_.style.display=P_.style.display==='grid'?'none':'grid'};
- P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
+ P_.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&['rbB','prBtn','blkBtn','wpB','statBtn','legBtn'].includes(b.id))P_.style.display='none';e.stopPropagation()});
  document.addEventListener('click',e=>{if(!P_.contains(e.target)&&e.target!==menuB)P_.style.display='none'});
  cv.addEventListener('pointerdown',()=>{P_.style.display='none'});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')P_.style.display='none'});
@@ -3091,5 +3091,57 @@ LIVESM.warzone=1;
 <script src="peer.js"></script>
 <script src="online.js"></script>
 </body>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}/* ===== v222: PROFILE (continue playing with your Sheet data, like a game-center profile) + BLOCKS (A-N, Game 57 roster, all-time block stats) ===== */
+{
+let PR=null;const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pers=s=>String(s).split(' (')[0].trim(),lsg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+async function prLoad(){if(PR)return PR;try{PR=await (await fetch('profielen.json')).json()}catch(e){PR={pers:[],blocks:{roster:[],all:[],tr:[],rec:[],allH:[],trH:[],recH:[]}}}PR.by={};PR.pers.forEach(x=>PR.by[x.n]=x);return PR}
+const blkOf=n=>{const r=(PR.blocks.roster.find(x=>pers(x[1])===pers(n)));return r?r[0]:''};
+const me=()=>localStorage.getItem('pl_me')||'';
+const loc=n=>lsg('pl_career',{})[n]||{g:0,w:0,k:0,d:0,rp:0,best:0};
+const stat=(l,v)=>`<div style="background:#0003;border-radius:8px;padding:5px 8px;min-width:78px"><small style="opacity:.7">${l}</small><br><b>${esc(v===''?'–':v)}</b></div>`;
+const open=h=>{$('#smodal').innerHTML=h;$('#sov').style.display='flex'};
+function card(x){const l=loc(x.n),b=x.blk||blkOf(x.n);
+ return`<h3>👤 ${esc(x.n)} <small>(${esc(x.p)})</small></h3><div class="sbar"><span class="chip">🌌 ${esc(x.u||'–')}</span> <span class="chip">👥 Team ${esc(x.t||'–')}</span> <span class="chip">🛡️ Squad ${esc(x.sq||'–')}</span> ${b?`<span class="chip">🧱 Block ${b}</span>`:''}</div>
+ <h4>📊 Sheet career</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',x.g)}${stat('Wins',x.w)}${stat('Top 5',x.top5)}${stat('Best RP',x.best)}${stat('RP total',x.rp)}${stat('Kills',x.k)}${stat('Deaths',x.d)}${stat('Attacked',x.att)}${stat('🏥',x.hosp)}${stat('Rounds',x.rd)}${stat('AP',x.ap)}${stat('Worth',x.worth)}${stat('🏆',x.tr)}</div>
+ <h4>📱 Played on this device <small>(added after every game)</small></h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',l.g)}${stat('Wins',l.w)}${stat('Kills',l.k)}${stat('Deaths',l.d)}${stat('Best RP',eur(l.best))}${stat('RP total',eur(l.rp))}</div>`}
+async function prHome(q){await prLoad();q=(q||'').toLowerCase();const m=me(),x=m&&PR.by[m];
+ let h=`<h2>👤 Profile</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <button class="btn" id="prB">🧱 Blocks</button> <button class="btn" id="prBk">💾 Backup / restore</button></div>`;
+ if(x){h+=card(x)+`<div class="sbar" style="margin-top:8px"><button class="btn go" id="prPlay">▶ Play as me</button> <button class="btn go" id="prBlk">▶ Play with my block</button> <button class="btn" id="prOut">🔁 Switch profile</button></div><small>"Play as me" puts you in slot 1 as a human player. "Play with my block" also fills slots 2-5 with your block mates (bots). Then press Start in the setup.</small>`}
+ else{const L=PR.pers.filter(p=>!q||(p.n+' '+p.p).toLowerCase().includes(q)).slice(0,40);
+  h+=`<p>Choose who you are. Your Sheet data (500 players) is used for your career; games you play here are added on top.</p><div class="sbar"><input id="prq" type="search" placeholder="🔎 search name or character…" value="${esc(q||'')}" style="font-size:18px;padding:4px 8px;flex:1"></div><div class="rbbody">${L.map(p=>`<div class="rbi" data-me="${esc(p.n)}" style="cursor:pointer"><div class="rbt">${esc(p.n)} <small>(${esc(p.p)})</small> <span class="rbs">${esc(p.u)}${p.blk?' · Block '+p.blk:''} · ${esc(p.g||0)} games</span></div></div>`).join('')||'<i>Nothing found.</i>'}</div>`}
+ open(h);
+ const qi=$('#prq');if(qi)qi.oninput=()=>{const p=qi.selectionStart;prHome(qi.value).then(()=>{const n=$('#prq');n.focus();n.setSelectionRange(p,p)})};
+ document.querySelectorAll('#smodal [data-me]').forEach(e=>e.onclick=()=>{localStorage.setItem('pl_me',e.dataset.me);prHome()});
+ const g=i=>$(i);if(g('#prOut'))g('#prOut').onclick=()=>{localStorage.removeItem('pl_me');prHome()};
+ g('#prB').onclick=blocksHome;g('#prBk').onclick=backup;
+ if(g('#prPlay'))g('#prPlay').onclick=()=>playAs(false);if(g('#prBlk'))g('#prBlk').onclick=()=>playAs(true)}
+function playAs(withBlock){const x=PR.by[me()];if(!x)return;const nm=x.n+' ('+x.p+')';
+ const set=(i,name,human)=>{const c=$('#on'+i),n=$('#nm'+i),t=$('#ty'+i);if(!c||!n)return;c.checked=true;n.value=name;if(t)t.value=human?'1':'0'};
+ set(0,nm,true);let k=1;
+ if(withBlock){const b=blkOf(x.n);PR.blocks.roster.filter(r=>r[0]===b&&pers(r[1])!==x.n).slice(0,4).forEach(r=>set(k++,r[1],false))}
+ $('#sov').style.display='none';try{toast&&toast('You are '+nm+(withBlock?' with Block '+blkOf(x.n):''))}catch(e){}}
+function backup(){const j=JSON.stringify({me:me(),career:lsg('pl_career',{}),blocks:lsg('pl_blkcareer',{})});
+ open(`<h2>💾 Backup / restore</h2><div class="sbar"><button class="btn red" data-a="close">Close</button></div><p>Copy this text to keep your profile safe or to use it on another phone. To restore: paste it below and tap Restore.</p><textarea id="bkt" style="width:100%;height:120px;font-size:14px">${esc(j)}</textarea><div class="sbar"><button class="btn go" id="bkr">Restore from text</button></div>`);
+ $('#bkr').onclick=()=>{try{const d=JSON.parse($('#bkt').value);if(d.me)localStorage.setItem('pl_me',d.me);lss('pl_career',d.career||{});lss('pl_blkcareer',d.blocks||{});prHome()}catch(e){alert('That text is not a valid backup.')}}}
+async function blocksHome(sel){await prLoad();const B=PR.blocks,rs={};B.roster.forEach(r=>(rs[r[0]]=rs[r[0]]||[]).push(r[1]));const L=Object.keys(rs).sort(),s=typeof sel==='string'?sel:(blkOf(me())||L[0]);
+ const row=(H,R)=>R?`<tr>${H.map((h,i)=>`<td>${esc(R[i])}</td>`).join('')}</tr>`:'';const find=(a)=>a.find(r=>r[0]==='Block '+s+':'||r[0]==='Block '+s||r[0]===s);
+ const A=find(B.all),T=find(B.tr),lc=lsg('pl_blkcareer',{})[s]||{g:0,w:0,rp:0};
+ const kv=(H,R)=>R?H.map((h,i)=>stat(String(h).replace(/:$/,''),R[i])).slice(1).join(''):'';
+ open(`<h2>🧱 Blocks</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <button class="btn" id="bkP">👤 Profile</button></div><div class="sbar">${L.map(b=>`<button class="btn ${b===s?'go':''}" data-bk="${b}" style="padding:3px 9px">${b}</button>`).join(' ')}</div>
+ <h3>Block ${s} <small>(roster of ${esc(B.game)})</small></h3><div class="rbbody" style="max-height:none">${(rs[s]||[]).map(n=>`<div class="rbi"><div class="rbt">${esc(n)}</div></div>`).join('')}</div>
+ <h4>📊 All-time Block stats</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${kv(B.allH,A)}</div>
+ <h4>🏆 Block trophies</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${kv(B.trH,T)}</div>
+ <h4>📱 Played on this device</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',lc.g)}${stat('Block wins',lc.w)}${stat('Block RP total',eur(lc.rp))}</div>
+ <h4>📈 Block records</h4><div class="rbbody" style="max-height:none">${B.rec.filter(r=>r[2]===s).map(r=>`<div class="rbi"><div class="rbt">${esc(r[0])}: ${esc(r[3])} <small>(game ${esc(r[1])}, before ${esc(r[4]||'–')})</small></div></div>`).join('')||'<i>No records yet.</i>'}</div>`);
+ document.querySelectorAll('#smodal [data-bk]').forEach(e=>e.onclick=()=>blocksHome(e.dataset.bk));$('#bkP').onclick=()=>prHome()}
+for(const[id,t,f]of[['prBtn','👤 PROFILE',()=>prHome()],['blkBtn','🧱 BLOCKS',()=>blocksHome()]]){const b=document.createElement('button');b.className='btn';b.id=id;b.textContent=t;const c=$('#ctl');c.insertBefore(b,c.firstChild);b.onclick=f}
+{const a=$('#prBtn2'),b=$('#blkBtn2');if(a)a.onclick=()=>prHome();if(b)b.onclick=()=>blocksHome()}
+const _fp=finish;finish=async function(){try{await prLoad();const r=[...P].sort((a,b)=>(!!a.out-!!b.out)||rkCmp(a,b)),w=r[0],C=lsg('pl_career',{}),BC=lsg('pl_blkcareer',{}),bt={};
+ P.forEach(q=>{const n=pers(q.name);if(!PR.by[n])return;const c=C[n]||{g:0,w:0,k:0,d:0,rp:0,best:0},rp=rpTotal(q);c.g++;if(q===w)c.w++;c.k+=q.kills||0;c.d+=(q.st&&q.st.deaths)||0;c.rp+=rp;c.best=Math.max(c.best,rp);C[n]=c;const b=blkOf(q.name);if(b)bt[b]=(bt[b]||0)+rp});
+ const top=Object.entries(bt).sort((a,b)=>b[1]-a[1]);top.forEach(([b,v],i)=>{const c=BC[b]||{g:0,w:0,rp:0};c.g++;c.rp+=v;if(i===0)c.w++;BC[b]=c});
+ lss('pl_career',C);lss('pl_blkcareer',BC);if(top.length)log('🧱 Block standing: '+top.slice(0,5).map(([b,v],i)=>`${i+1}. Block ${b} (${eur(v)})`).join(' · '))}catch(e){console.error(e)}
+ return _fp.apply(this,arguments)}
+}
+</script>
 </html>
