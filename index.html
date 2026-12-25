@@ -1914,28 +1914,48 @@ async function useItem(p,i){
   floatTxt(p,it+' (passief)','#fff')}
 
 /* ===== wapens en abilities gebruiken (voorstel, v113) ===== */
-const WRANGE={'Pistool':5,'Sniper':10,'Rocket Launcher':8,'Tank':8,'Sword':1,'Granaat 💣':3};
+const WRANGE={'Pistool':3,'Sniper':12,'Rocket Launcher':15,'Tank':20,'Sword':1,'Granaat 💣':3};
+const WMIN={'Pistool':1,'Sniper':9,'Rocket Launcher':10,'Tank':15,'Sword':1,'Granaat 💣':1};
+const WZONE={'Granaat 💣':2,'Rocket Launcher':4,'Tank':5};
+function wrange(p,w){let lo=WMIN[w]||1,hi=WRANGE[w]||3;if(w==='Pistool'&&p.wp.includes('FBI'))hi=5;if(w==='Sniper'&&p.wp.includes('Soldaat'))hi=13;return[lo,hi]}
 const ringDist=(a,b)=>{if(a<1||b<1||a>165||b>165)return a===b?0:999;const d=Math.abs(a-b);return Math.min(d,165-d)};
-function inRange(p,r){return P.filter(q=>q!==p&&!q.out&&q.sp===undefined&&ringDist(p.pos,q.pos)<=r)}
+function wdist(a,b){if(a>=1&&a<=165&&b>=1&&b<=165)return ringDist(a,b);const L=x=>x>=166&&x<=198?'A':x>=199&&x<=231?'B':x>=232&&x<=264?'C':null;if(L(a)&&L(a)===L(b))return Math.abs(a-b);return 999}
+function inRangeW(p,w){const[lo,hi]=wrange(p,w);return P.filter(q=>q!==p&&!q.out&&q.sp===undefined&&(()=>{const d=wdist(p.pos,q.pos);return d>=lo&&d<=hi})())}
+function inRange(p,r){return P.filter(q=>q!==p&&!q.out&&q.sp===undefined&&wdist(p.pos,q.pos)<=r)}
+function zonesInRange(p,w){const n=WZONE[w];if(!n)return[];const[lo,hi]=wrange(p,w),pi=P.indexOf(p),out=[];for(const[nm,ids]of Object.entries(DATA.zones)){const ow=zoneOwner[ids[0]];if(ow===undefined||ow===pi)continue;const lv=Math.min(...ids.map(i=>zoneLvl[i]||0));if(lv<=0)continue;if(ids.some(i=>{const d=wdist(p.pos,i);return d>=lo&&d<=hi}))out.push({nm,ids,ow,lv,n})}return out}
+async function shootZone(p,z,w){
+  if(!opened){log(`🔫 ${p.name} kan nog niet schieten: de game is nog niet open`);return false}
+  if(KOGEL[w]){p.ammo=p.ammo||{};p.ammo[w]=Math.max(0,ammoOf(p,w)-1)}
+  const old=z.lv;z.ids.forEach(i=>{zoneLvl[i]=Math.max(0,(zoneLvl[i]||0)-z.n)});
+  floatTxt(p,'💥 '+z.nm+' −'+Math.min(z.n,old),'#ff8a3a');try{fxAt(p,'boom')}catch(e){}log(`💥 ${p.name} schiet met ${w} op de zone ${z.nm} van ${P[z.ow].name}: level ${old} → ${Math.max(0,old-z.n)}`);await sleep(700);updateCards();return true}
 async function shootAt(p,t,w){
   if(!opened){log(`🔫 ${p.name} kan nog niet schieten: de game is nog niet open`);return false}
   if(t.shield>0){log(`❌ ${t.name} is beschermd, het schot van ${p.name} heeft geen effect`);floatTxt(t,'❌ beschermd','#fff');return false}
   if(zoneOwner[t.pos]!==undefined&&P[zoneOwner[t.pos]]===t){log(`🏠 ${t.name} staat veilig op eigen zone`);return false}
   const kog=KOGEL[w];if(kog){p.ammo=p.ammo||{};p.ammo[w]=Math.max(0,ammoOf(p,w)-1)}
-  const ra=d6()+d6()+(WEAP[w]||0),rb=d6()+d6()+weaponBonus(t);log(`🔫 ${p.name} schiet met ${w} op ${t.name}: ${ra} tegen ${rb}`);floatTxt(p,'🔫 '+ra,'#fff');floatTxt(t,'🎲 '+rb,'#fff');try{fxAt(p,'clash')}catch(e){}await sleep(900);
-  if(ra<=rb){log(`💨 ${p.name} mist ${t.name}`);floatTxt(p,'💨 mis','#fff');return true}
-  for(const s2 of ['Max Shield','Shield']){const si=t.items.indexOf(s2);if(si>=0){if(s2==='Max Shield'&&!/^(Rocket Launcher|Tank)$/.test(w)){t.items.splice(si,1);t.items.push('Shield')}else t.items.splice(si,1);log(`🛡️ ${t.name}'s ${s2} vangt het schot van ${p.name} op`);return true}}
+  const big=/^(Rocket Launcher|Tank)$/.test(w);
+  const tGP=gpOf(t)>0,tW=t.weapons.some(x=>!KOGEL[x]||ammoOf(t,x)>0),pGP=gpOf(p)>0;
+  let win;
+  if(!tGP&&!tW){win=true;log(`🔫 ${p.name} schiet met ${w} op ${t.name} (geen wapen, geen GP): geen dobbelgevecht`)}
+  else if(pGP&&!tGP&&tW){win=true;log(`🔫 ${p.name} (GP + ${w}) wint van ${t.name} (wapen zonder GP): geen dobbelgevecht`)}
+  else{const ra=d6()+d6()+(WEAP[w]||0),rb=d6()+d6()+weaponBonus(t);log(`🔫 ${p.name} schiet met ${w} op ${t.name}: ${ra} tegen ${rb}`);floatTxt(p,'🔫 '+ra,'#fff');floatTxt(t,'🎲 '+rb,'#fff');try{fxAt(p,'clash')}catch(e){}await sleep(900);win=ra>rb}
+  if(!win){log(`💨 ${p.name} mist ${t.name}`);floatTxt(p,'💨 mis','#fff');return true}
+  const mi=t.items.indexOf('Max Shield'),si=t.items.indexOf('Shield');
+  if(mi>=0){if(big){t.items.splice(mi,1);log(`🛡️ ${w} breekt de Max Shield van ${t.name} helemaal, maar ${t.name} blijft ongedeerd`)}else{t.items.splice(mi,1);t.items.push('Shield');log(`🛡️ Max Shield van ${t.name} vangt het schot van ${p.name} op en wordt een gewone Shield`)}return true}
+  if(si>=0&&!big){t.items.splice(si,1);log(`🛡️ ${t.name}'s Shield vangt het schot van ${p.name} op`);return true}
   if(t.bounty){const bb=+t.bounty||1;gain(p,1000*bb);log(`🎯 ${p.name} krijgt ${eur(1000*bb)} bounty voor ${t.name}`);t.bounty=0}claimWanted(p,t);
   addKill(p);p.st.fw++;t.st.fl++;log(`💥 ${p.name} raakt ${t.name} met ${w}`);await toHospital(t);updateCards();return true}
 async function shootMenu(p){
-  if(p.shotR===round){floatTxt(p,'Max 1x schieten per ronde','#fff');return}
+  if(p.shotT===(p.turnNo||0)){floatTxt(p,'Max 1 schot per beurt','#fff');return}
   const ws=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0);const gi=p.items.indexOf('Granaat 💣');
-  const opts=ws.map(w=>({w,r:WRANGE[w]||3}));if(gi>=0)opts.push({w:'Granaat 💣',r:3,g:1});
+  const opts=ws.map(w=>({w,r:wrange(p,w)}));if(gi>=0)opts.push({w:'Granaat 💣',r:wrange(p,'Granaat 💣'),g:1});
   if(!opts.length){floatTxt(p,'Geen wapen of kogels','#fff');return}
-  let o;if(opts.length===1)o=opts[0];else{const k=await ask('🔫 Wapen kiezen','Met welk wapen wil je schieten?',[...opts.map(x=>`${x.w} (bereik ${x.r}${KOGEL[x.w]?', '+ammoOf(p,x.w)+' kogels':''})`),'Annuleren']);if(k<0||k>=opts.length)return;o=opts[k]}
-  const tg=inRange(p,o.r);if(!tg.length){floatTxt(p,'Niemand binnen bereik '+o.r,'#fff');log(`🔫 ${p.name}: niemand binnen bereik ${o.r} voor ${o.w}`);return}
-  const k=await ask('🎯 Doelwit',`Bereik ${o.r} vakjes. Wie wil je raken met ${o.w}? <small>(1x per ronde, voorstel)</small>`,[...tg.slice(0,5).map(q=>`${q.name} (${ringDist(p.pos,q.pos)} vakjes)`),'Annuleren']);if(k<0||k>=Math.min(5,tg.length))return;
-  p.shotR=round;if(o.g)p.items.splice(p.items.indexOf('Granaat 💣'),1);await shootAt(p,tg[k],o.w);updateCards()}
+  const wl=x=>x.r[0]===x.r[1]?String(x.r[0]):x.r[0]+'-'+x.r[1];
+  let o;if(opts.length===1)o=opts[0];else{const k=await ask('🔫 Wapen kiezen','Met welk wapen wil je schieten op je beurt?',[...opts.map(x=>`${x.w} (bereik ${wl(x)}${KOGEL[x.w]?', '+ammoOf(p,x.w)+' kogels':''})`),'Annuleren']);if(k<0||k>=opts.length)return;o=opts[k]}
+  const tg=inRangeW(p,o.w),zz=zonesInRange(p,o.w);if(!tg.length&&!zz.length){floatTxt(p,'Niemand binnen bereik '+wl(o),'#fff');log(`🔫 ${p.name}: niemand binnen bereik ${wl(o)} voor ${o.w}`);return}
+  const L=[...tg.slice(0,5).map(q=>({q,l:`${q.name} (${wdist(p.pos,q.pos)} vakjes)`})),...zz.slice(0,3).map(z=>({z,l:`🏠 Zone ${z.nm} van ${P[z.ow].name} (level ${z.lv} → ${Math.max(0,z.lv-z.n)})`}))];
+  const k=await ask('🎯 Doelwit',`Bereik ${wl(o)} vakjes. Wie of wat wil je raken met ${o.w}? <small>(1 schot per beurt = voorstel, kost 1 kogel)</small>`,[...L.map(x=>x.l),'Annuleren']);if(k<0||k>=L.length)return;
+  p.shotR=round;p.shotT=(p.turnNo||0);if(o.g)p.items.splice(p.items.indexOf('Granaat 💣'),1);if(L[k].q)await shootAt(p,L[k].q,o.w);else await shootZone(p,L[k].z,o.w);updateCards()}
 const ABUSE={
  'Ghost':{cd:3,t:'👻 Ghost: 1 beurt ❌ (onschendbaar)',f:p=>{p.shield=Math.max(p.shield,1)}},
  'Arch Angel':{cd:3,t:'😇 Arch Angel: je bent uit ziekenhuis/gevangenis',f:p=>{p.hosp=0;p.jail=0;p.skip=0}},
@@ -1959,7 +1979,7 @@ async function useAbility(p,it){
     if(p.human){const k=await ask('🎯 Doelwit',`${A.t}. <small>(1x per ${A.cd} rondes, voorstel)</small>`,[...l.slice(0,5).map(q=>q.name),'Annuleren']);if(k<0||k>=Math.min(5,l.length))return true;t=l[k]}else t=pick(l)}
   p.abCD[it]=round;await A.f(p,t);log(`✨ ${p.name} gebruikt ${it}${t?' op '+t.name:''}: ${A.t.split(':')[1]||''}`);floatTxt(p,'✨ '+it,'#ffd23f');updateCards();return true}
 /* ===== bots gebruiken items ===== */
-async function botItems(p){try{if(round>=3&&Math.random()<.5){for(const tx of ['EliteBelasting','ZoneBelasting%','ErfPacht'])if(p.items.includes(tx)){await useAbility(p,tx);break}}if(opened&&round>=1&&p.shotR!==round&&Math.random()<.5){const ws=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0).sort((a,b)=>(WEAP[b]||0)-(WEAP[a]||0));for(const w of ws){const tg=inRange(p,WRANGE[w]||3).filter(q=>q.shield<=0);if(tg.length){p.shotR=round;await shootAt(p,pick(tg),w);break}}}for(const it of ['Ghost','Zeus','Nemisis'])if(p.items.includes(it)&&Math.random()<.25)await useAbility(p,it)}catch(e){console.error(e)}
+async function botItems(p){try{if(round>=3&&Math.random()<.5){for(const tx of ['EliteBelasting','ZoneBelasting%','ErfPacht'])if(p.items.includes(tx)){await useAbility(p,tx);break}}if(opened&&round>=1&&p.shotT!==(p.turnNo||0)&&Math.random()<.5){const ws=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0).sort((a,b)=>(WEAP[b]||0)-(WEAP[a]||0));for(const w of ws){const tg=inRangeW(p,w).filter(q=>q.shield<=0);if(tg.length){p.shotR=round;await shootAt(p,pick(tg),w);break}}}for(const it of ['Ghost','Zeus','Nemisis'])if(p.items.includes(it)&&Math.random()<.25)await useAbility(p,it)}catch(e){console.error(e)}
   for(const it of ['Landmine','Trapcard']){const i=p.items.indexOf(it);if(i>=0&&p.pos>=1&&p.pos<=165&&p.sp===undefined){p.items.splice(i,1);(it==='Landmine'?mines:traps)[p.pos]=P.indexOf(p);log(`${it==='Landmine'?'💣':'🪤'} ${p.name} legt een ${it}`)}}
   const bi=p.items.indexOf('Brandweerauto'),ci=p.items.indexOf('Car');if(bi>=0){p.items.splice(bi,1);p.carBoost=10}else if(ci>=0){p.items.splice(ci,1);p.carBoost=true}
   for(let k=0;k<3;k++){const i=p.items.findIndex(x=>WNAME[x]||x==='Casino Ticket');if(i<0)break;const it=p.items[i];if(WNAME[it]){p.items.splice(i,1);await spinWheel(p,WNAME[it])}else{p.items.splice(i,1);gain(p,3000)}}}
@@ -2118,7 +2138,7 @@ async function actionMenu(p){
   await sellIdle();
   for(let g=0;g<12&&!p.out&&!over;g++){
     const rows=zoneRows(p),canUp=rows.length>0&&rows.some(r=>r.lv<r.mx&&p.money>=upCost(p,r.lv,r.n));
-    const gi=p.items.indexOf('Granaat 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotR!==round&&p.sp===undefined;
+    const gi=p.items.indexOf('Granaat 💣'),wps=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0),canShoot=(wps.length>0||gi>=0)&&p.shotT!==(p.turnNo||0)&&p.sp===undefined;
     const abs=[...new Set(p.items.filter(i=>ABUSE[i]&&!ABUSE[i].passive))];
     const veh=[...new Set(p.items.filter(i=>i==='Car'||i==='Brandweerauto'))];const heli=p.wp.includes('Piloot')&&p.heliR!==round&&p.pos>=1&&p.pos<=164&&p.money>=2000;
     const opts=[{l:'⬆️ Upgraden'+(canUp?'':' (niets te upgraden)'),dis:!canUp},{l:'🔫 Wapens gebruiken'+(canShoot?'':' (geen wapen/kogels, al geschoten of in de ruimte)'),dis:!canShoot},{l:'🧙 Abilities gebruiken'+(abs.length?'':' (geen)'),dis:!abs.length},{l:'🚗 Voertuigen gebruiken'+((veh.length||heli)?'':' (geen)'),dis:!(veh.length||heli)},{l:'✅ Klaar, beurt afronden'}];
@@ -2360,7 +2380,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798185060';
+const BUILD='1798185267';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 Nieuwe update beschikbaar! Klik om te vernieuwen';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
