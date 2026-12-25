@@ -2417,7 +2417,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798226705';
+const BUILD='1798226881';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3603,6 +3603,11 @@ C.forEach((w,i)=>{const id='dc'+i;if(!STATS.some(x=>x[0]===id)){STATS.push([id,'
 {const _q=liquidate;liquidate=function(p,need){let got=_q.apply(this,arguments)||0;try{if(p&&!p.out&&!p.noLiq&&p.wp&&p.wp.length){let g=0;while(p.money<need&&p.wp.length&&g++<5){const w=p.wp[p.wp.length-1],d=(DATA.werkpassen||[]).find(x=>x[0]===w),v=d?d[1]:0;p.wp.pop();if(v>0){p.money+=v;got+=v;extBank-=v;p.st.earned+=v;try{trackMoney(p)}catch(e){}}p.st.pay_uk=(p.st.pay_uk||0)+1;log(`🔓 ${p.name} buys himself out: dissolves work pass ${w} for the start amount (${eur(v)}, paid by the External Bank)`);try{floatTxt(p,'🔓 work pass dissolved','#ffd23f')}catch(e){}}try{updateCards()}catch(e){}}}catch(e){console.log('uitkoop',e)}return got}}
 if(!STATS.some(x=>x[0]==='pay3')){STATS.push(['pay3','Payment behaviour: bought himself out (work pass dissolved)','Payment behaviour',p=>p.st.pay_uk||0,0,'🔓']);statOn['pay3']=false}
 }catch(e){console.log('uitkoop',e)}})();
+</script>
+<script>
+(function(){try{
+{const _p=playTurn;playTurn=async function(p){try{if(intBank>1000000){const o=intBank-1000000;intBank=1000000;extBank+=o;log(`🏦 The Internal Bank is full (cap €1M): ${eur(o)} flows to the External Bank`)}}catch(e){}return _p.apply(this,arguments)}}
+}catch(e){console.log('bankcap',e)}})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
