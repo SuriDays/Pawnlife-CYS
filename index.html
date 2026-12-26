@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798277356';
+const BUILD='1798278350';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3474,7 +3474,7 @@ function create(kind,n){const nm=names(n),pre=Math.ceil(n/70),games=[];const shu
  T={kind,n,created:Date.now(),games,pts:{},stat:{}};nm.forEach(x=>T.pts[x]=0);save()}
 function seasonBox(){try{const S=standings().slice(0,10);let h=`<h3>🥇 Golden Pawn (season ranking, top 10)</h3><div class="twrap" style="max-height:20vh"><table>${S.map((r,i)=>`<tr><td>${i+1}${i===0?' 🥇':''}</td><td>${esc(r.n)}</td><td>${r.p}</td></tr>`).join('')}</table></div>`;
  const comp=T.games.filter(g=>g.stage==='comp');if(comp.length&&comp.every(g=>g.res)){const uni={};try{window.__prGet().pers.forEach(x=>{uni[x.n]=x.u||'?'})}catch(e){}const by={};const sc={};comp.forEach(g=>g.res.forEach(r=>{sc[r.n]=(sc[r.n]||0)+r.pts}));Object.keys(sc).forEach(n=>{(by[uni[n]||'?']=by[uni[n]||'?']||[]).push([n,sc[n]])});
-  h+=`<h3>☄️ Comeet zone (bottom 10% per universe, after the competition)</h3><div class="twrap" style="max-height:20vh"><table>${Object.keys(by).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})).map(u=>{const L=by[u].sort((a,b)=>a[1]-b[1]),k=Math.max(1,Math.round(L.length*.1));return`<tr><td>${esc(u)}</td><td>${L.slice(0,k).map(x=>esc(x[0])+' ('+x[1]+')').join(', ')}</td></tr>`}).join('')}</table></div><small>What the Comeet zone means for these players is still open (proposal: they miss the Leagues).</small>`}
+}
  return h}catch(e){return''}}
 function createS4(){const by={};try{window.__prGet().pers.forEach(x=>{const u=x.u||'?';(by[u]=by[u]||[]).push(x.n)})}catch(e){}
  const us=Object.keys(by).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})),games=[];
@@ -3837,6 +3837,67 @@ TEMPLE.forEach((n,i)=>{const on=i===idx;h+='<div style="width:'+(innerWidth<500?
 h+='</div><div style="font-size:11px;color:#5a3d00;margin-top:3px">'+(idx<0?'You are at the entrance: roll 1 die':idx>8?'You walk out':'Tile '+(idx+1)+': '+TEMPLE[idx])+'</div>';d.innerHTML=h;d.style.display='block'}catch(e){}}
 function tmpHide(){try{const d=document.getElementById('tmpRoom');if(d)d.style.display='none'}catch(e){}}
 {const _t=templeVisit;templeVisit=async function(p){try{return await _t.apply(this,arguments)}finally{tmpHide()}}}
+</script>
+<script>
+/* v271: Train/Helicopter rules (Ricky 26 dec): train €3K everywhere, income 50/50 Railmaster + Checkpoint Station owner; Pilot works alone, 100% income */
+const TRAINFARE=3000;
+function trainPay(p){const ow=eigOwner['Checkpoint Station'],ownP=ow!==undefined?P[ow]:null,rm=P.find(q=>q!==p&&!q.out&&q.wp.includes('Railmaster'))||null;
+ const pRM=p.wp.includes('Railmaster'),isOwn=ownP===p;let fare=isOwn?0:pRM?TRAINFARE/2:TRAINFARE;if(fare>p.money)return false;if(!fare)return true;
+ const rec=pRM?[ownP&&ownP!==p?ownP:null]:[ownP&&ownP!==p?ownP:null,rm].filter(Boolean);
+ const R=[...new Set(rec.filter(Boolean))];
+ if(!R.length){pay(p,null,fare);return true}
+ const part=Math.round(fare/R.length);R.forEach(r=>{const a=pay(p,r,part);r.st.eigInc=(r.st.eigInc||0)+a;});log(`🚆 Fare ${eur(fare)}: ${R.map(r=>r.name).join(' + ')} ${R.length>1?'50/50':'gets everything'}`);return true}
+const trainFareText=p=>{const ow=eigOwner['Checkpoint Station'];return (ow!==undefined&&P[ow]===p)?'free (you own the station)':p.wp.includes('Railmaster')?eur(TRAINFARE/2)+' (Railmaster)':eur(TRAINFARE)};
+async function pickZoneDest(p,own){const pi=P.indexOf(p);const L=Object.keys(DATA.zones).map(z=>{const t=DATA.zones[z],o=t.map(i=>zoneOwner[i]).find(x=>x!==undefined);return{z,t,o}}).filter(x=>own?x.o===pi:(x.o===undefined||x.o===pi));if(!L.length)return null;
+ if(!p.human)return pick(L).t[0];const c=await ask('🏠 Which zone?',own?'Your zones.':'Your zones and zones nobody owns.',L.map(x=>x.z+(x.o===pi?' (yours)':' (free)')));return c>=0?L[c].t[0]:null}
+async function cpMenu(p,id){try{
+ const trip=!!p.__cpTrip;p.__cpTrip=false;
+ const to=CPS.find(c=>c>id)!==undefined?CPS.find(c=>c>id):CPS.find(c=>c!==id);
+ const pil=!trip&&p.wp.includes('Pilot')&&p.heliR!==round;const free=!p.heliFree,hf=free?0:2000;
+ const pilotP=P.find(q=>q!==p&&!q.out&&q.wp.includes('Pilot'));
+ const ow=eigOwner['Checkpoint Station'],fareOk=(ow!==undefined&&P[ow]===p)||p.money>=(p.wp.includes('Railmaster')?TRAINFARE/2:TRAINFARE);
+ const opts=[];
+ opts.push({k:'buy',l:'🛒 Buy a Checkpoint (+2K RP) · €2K',ok:p.money>=2000});
+ if(!trip){opts.push({k:'train',l:'🚆 Train · '+trainFareText(p)+' (Checkpoint, Outer City, Bridge, properties)',ok:fareOk});
+  if(pil)opts.push({k:'heli',l:`🚁 Helicopter (Pilot) · ${free?'free (first time)':'€2K'} (generators, zones, properties)`,ok:p.money>=hf});
+  if(!pil&&pilotP&&p.items.length>=0)opts.push({k:'pfly',l:`🚁 Fly with Pilot ${pilotP.name} to a generator · ship price, 100% to the Pilot`,ok:p.money>=10000})}
+ opts.push({k:'no',l:'Nothing',ok:true});
+ let pick_;
+ if(p.human){const av=opts.filter(o=>o.ok);const c=await ask('🚩 Checkpoint','You are at a Checkpoint. Buy a Checkpoint, take the train (€3K, income 50/50 Railmaster + station owner)'+(pil?' or fly with your helicopter (Pilot).':'.'),av.map(o=>o.l));pick_=av[c]?av[c].k:'no'}
+ else{pick_=opts[0].ok&&p.money>=5000&&Math.random()<.7?'buy':(p.money>=9000&&!trip&&fareOk&&Math.random()<.15?'train':'no')}
+ if(pick_==='buy'){pay(p,null,2000);addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} buys a Checkpoint for €2K (to the External Bank)`)}
+ else if(pick_==='train'){
+  const D=[{l:`➡️ Next Checkpoint (${to})`,k:'cp'},{l:'🏙️ Somewhere in the Outer City',k:'city'},{l:'🏠 My zone',k:'zone'},{l:'🌉 The Bridge',k:'bridge'},{l:'🏢 A property (Casino, Hotel, Prison, Big Money Lottery, …)',k:'prop'}];
+  let d;if(p.human){const c=await ask('🚆 Train · '+trainFareText(p),'Where does the train take you?',[...D.map(x=>x.l),'Cancel']);d=D[c]?D[c].k:null}else d=pick(['cp','city','city','bridge','prop','zone']);
+  if(!d)return;let dest=null,prop=false;
+  if(d==='cp')dest=to;
+  else if(d==='bridge')dest=26;
+  else if(d==='zone'){dest=await pickZoneDest(p,true);if(dest===null){floatTxt(p,'You have no zone yet','#fff');return}}
+  else if(d==='city'){const G=[],seen={};for(let i=1;i<=165;i++){const T=tileOf(i);if(['leeg','bbegin','bend','comeet','deur','deurpost','tele','grab1','grab2','grab3','lucky','bless'].includes(T.t))continue;const k=T.t+'|'+T.d;if(seen[k])continue;seen[k]=1;if(i===id)continue;G.push([i,T.t==='zone'?T.d:tileLabel(i)])}
+   if(p.human){const c=await ask('🚆 Outer City','Where do you want to go?',G.map(g=>g[1]));if(c<0)return;dest=G[c][0]}else dest=G[rnd(G.length)][0]}
+  else prop=true;
+  if(!trainPay(p)){floatTxt(p,'Not enough money','#fff');return}
+  p.st.trainRides=(p.st.trainRides||0)+1;p.__cpTrip=true;
+  if(prop){p.teleC=p.teleC||0;log(`🚆 ${p.name} takes the train to a property`);await anyProp(p,true,undefined,['Train',0])}
+  else{log(`🚆 ${p.name} takes the train to tile ${dest} (${tileLabel(dest)})`);await jump(p,dest,900);await landEffect(p,true)}
+  p.__cpTrip=false}
+ else if(pick_==='heli'){
+  const D=[{l:`➡️ Checkpoint ${to}`,k:'cp'},{l:'🏭 A generator',k:'gen'},{l:'🏠 My zone or a zone nobody owns',k:'zone'},{l:'🏢 A property',k:'prop'}];
+  let d;if(p.human){const c=await ask('🚁 Helicopter','Where does the Pilot fly? (only the Pilot may fly to zones, properties and generators)',[...D.map(x=>x.l),'Cancel']);d=D[c]?D[c].k:null}else d=pick(['cp','gen','zone','prop']);
+  if(!d)return;let dest=null,g=null;
+  if(d==='cp')dest=to;
+  else if(d==='zone'){dest=await pickZoneDest(p,false);if(dest===null)return}
+  else if(d==='gen'){const o=GENS.filter(x=>genOwner[x]===undefined||genOwner[x]===P.indexOf(p));if(!o.length)return;if(p.human){const c=await ask('🏭 Which generator?','',o.map(x=>x+(genOwner[x]===undefined?' (free)':' (yours)')));if(c<0)return;g=o[c]}else g=pick(o)}
+  if(p.money<hf)return;p.heliR=round;p.heliFree=true;if(hf)pay(p,null,hf);try{fxAt(p,'up')}catch(e){}p.__cpTrip=true;
+  if(d==='prop'){p.teleC=p.teleC||0;log(`🚁 Pilot ${p.name} flies to a property`);await anyProp(p,true,undefined,['Heli',0])}
+  else if(g){log(`🚁 Pilot ${p.name} flies to generator ${g}${free?' (free)':' (€2K)'}`);await genVisit(p,g)}
+  else{log(`🚁 Pilot ${p.name} flies to tile ${dest}${free?' (free)':' (€2K)'}`);await jump(p,dest,900);await landEffect(p,true)}
+  p.__cpTrip=false}
+ else if(pick_==='pfly'){
+  const ships=Object.entries(DATA.ship).filter(s=>genOwner[s[0]]===undefined||genOwner[s[0]]===P.indexOf(p)).filter(s=>s[1]<=p.money);if(!ships.length)return;
+  let s;if(p.human){const c=await ask('🚁 Fly with the Pilot','Ship prices, all of it goes to the Pilot.',[...ships.map(x=>x[0]+' · '+eur(x[1])),'Cancel']);if(c<0||c>=ships.length)return;s=ships[c]}else s=pick(ships);
+  const a=pay(p,pilotP,s[1]);pilotP.st.eigInc=(pilotP.st.eigInc||0)+a;log(`🚁 ${p.name} flies with Pilot ${pilotP.name} to ${s[0]}: ${eur(a)} (100% to the Pilot)`);p.__cpTrip=true;await sailTo(p,s[0],0);p.__cpTrip=false}
+}catch(e){console.log('cpMenu',e)}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
