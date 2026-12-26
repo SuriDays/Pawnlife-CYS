@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798276795';
+const BUILD='1798277219';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3820,6 +3820,13 @@ window.__npcTurn=npcTurn;
   log(`🌧️ Block Rain on Block ${m[1]}: ${who.map(q=>q.name).join(', ')} each get 1 ${it}`);return'Block '+m[1]+' gets '+it}}}catch(e){console.error(e)}
  return _ao.apply(this,arguments)}}
 })();
+</script>
+<script>
+/* v269: Enter Temple button when you stand on a Temple tile (86 / 186) */
+(function(){const up=document.getElementById('upBtn');if(!up)return;const b=document.createElement('button');b.className='btn go';b.id='tpBtn';b.style.display='none';b.textContent='🏛️ Enter Temple';up.parentNode.insertBefore(b,up);
+const _w=waitRoll;waitRoll=function(p){const r=_w.apply(this,arguments);try{const t=tileOf(p.pos);b.style.display=(p.human&&t&&t.t==='temple'&&p.tmpR!==round)?'':'none'}catch(e){}return r};
+const hide=()=>{b.style.display='none'};document.getElementById('rollBtn').addEventListener('click',hide);
+b.onclick=async()=>{const p=P[cur];if(!p||!p.human||!canUse||p.tmpR===round)return;p.tmpR=round;hide();canUse=false;try{await templeVisit(p)}catch(e){}canUse=true;try{updateCards()}catch(e){}};})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
