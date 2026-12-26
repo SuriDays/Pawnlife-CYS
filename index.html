@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798278736';
+const BUILD='1798279033';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3786,13 +3786,14 @@ const hasG=p=>!!p&&(p.wp.includes('Gangmember')||p.avatar==='Gangmember (NPC)'||
 const hasS=p=>!!p&&(p.items.includes('Suspect')||p.avatar==='Suspect (NPC)'||p.items.includes('Suspect (NPC)'));
 window.__npcAt=id=>{let e='';for(const q of P){if(q.out)continue;if(q.gang&&q.gang.pos===id)e+='🕴️';if(q.susp&&q.susp.pos===id)e+='🕵️'}return e||null};
 const d2=()=>d6()+d6();
+window.__npcTurn=(q,k)=>npcTurn(q,k);
 async function npcFight(npc,owner,kind,v){ // returns true if the NPC wins
  const a=kind==='susp'?d2()+1:d2(),b=d2()+(v.shield>0?2:0);
  return a>b}
 async function npcTurn(q,kind){
  const n=q[kind];if(!n||q.out)return;const ring=n.pos<=165;
  const dice=kind==='gang'?(ring?5:2):2;let st=0;for(let i=0;i<dice;i++)st+=d6();
- let np=n.pos+st;if(np>165){np-=165;if(kind==='gang'){gain(q,1000);log(`🕴️ ${q.name}'s Gangmember passes Start: +€1K`)}}n.pos=np;
+ let np=n.pos+st;if(np>165){np-=165;if(kind==='gang'){const pi=P.indexOf(q);let net=0;q.wp.forEach(w=>{const wp=DATA.werkpassen.find(x=>x[0]===w);if(wp)net+=wp[1]});const zs=new Set();Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]===pi)zs.add(tileOf(+id).d)});zs.forEach(n=>net+=DATA.zstart[n]||0);GENS.forEach(g=>{if(genOwner[g]===pi){const gg=DATA.gen.find(x=>x[0]===g);net+=gg?gg[2]:0}});Object.keys(eigOwner).forEach(k=>{if(eigOwner[k]===pi)net+=(EIGSTART[k]!==undefined?EIGSTART[k]:250)});gain(q,1000+net);log(`🕴️ ${q.name}'s Gangmember passes Start: +${eur(1000+net)} (€1K + net worth payout)`)}}n.pos=np;
  try{ringAt(path[np][0],path[np][1],kind==='gang'?'#bbb':'#ff6a6a',.8)}catch(e){}
  const v=P.find(x=>x!==q&&!x.out&&!x.loc&&!x.jail&&x.pos===np&&!(x.shield>0)&&(x.invR||-1)<round);
  if(v){const win=await npcFight(n,q,kind,v);
