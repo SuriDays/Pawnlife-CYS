@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798261520';
+const BUILD='1798261580';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3806,6 +3806,19 @@ window.__npcTurn=npcTurn;
 {const _le=landEffect;landEffect=async function(p,t){const r=await _le.apply(this,arguments);try{if(p&&!p.out&&p.pos>=1&&p.pos<=165&&!(p.shield>0)){for(const q of P){if(q===p||q.out)continue;for(const k of ['gang','susp']){if(q[k]&&q[k].pos===p.pos){const win=(d2()+(p.avatar?1:0))>(k==='susp'?d2()+1:d2());const nm=k==='gang'?'Gangmember':'Suspect';
    if(win){log(`⚔️ ${p.name} lands on ${q.name}'s ${nm} and defeats it`);if(k==='susp'){gain(p,40000);log(`🕵️ ${p.name} gets €40K for the Suspect`)}else gain(p,1000);addKill(p);q[k]=null;q.deaths=k==='gang'?(q.deaths||0)+1:q.deaths}
    else{log(`⚔️ ${p.name} lands on ${q.name}'s ${nm} and loses`);gain(q,k==='susp'?40000:2000);try{await toHospital(p)}catch(e){}}}}}}}catch(e){console.error(e)}return r}}
+})();
+</script>
+<script>
+/* v267: Block Rain (Blocks): the wheel picks a block, then an RP item is rained on every living player of that block (blocks of 5 by player number, proposal) */
+(()=>{const L='ABCDEFGHIJKLMN';
+{const _ao=applyOutcome;applyOutcome=async function(p,text,cat,depth){
+ try{if(CURW==='Block Rain (Blocks)'){const m=String(text).replace(/^#\d+\s*/,'').trim().match(/^Block ([A-N])$/i);if(m){
+  const bi=L.indexOf(m[1].toUpperCase());const who=P.filter((q,i)=>Math.floor(i/5)===bi&&!q.out);
+  const W=DATA.wheels['Block Rain (Items)']||DATA.wheels['Block Rain (RP Items)'];
+  if(!who.length){log(`🌧️ Block Rain: Block ${m[1]} is empty`);return'Block '+m[1]+' is empty'}
+  const it=wpick(W)[0];who.forEach(q=>{addRP(q,String(it).replace(/ComeetStone/i,'Comeetstone'),1);try{fxAt(q,'coin');floatTxt(q,'🌧️ '+it,'#6ad7ff')}catch(e){}});
+  log(`🌧️ Block Rain on Block ${m[1]}: ${who.map(q=>q.name).join(', ')} each get 1 ${it}`);return'Block '+m[1]+' gets '+it}}}catch(e){console.error(e)}
+ return _ao.apply(this,arguments)}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
