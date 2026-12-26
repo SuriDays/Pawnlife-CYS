@@ -1768,10 +1768,10 @@ async function templeVisit(p){
   if(!go)return;
   if(!own){if(ow!==undefined&&P[ow]){const a=pay(p,P[ow],fee);P[ow].st.eigInc+=a}else pay(p,null,fee)}
   floatTxt(p,'🏛️ Into the Temple','#ffe680');log(`🏛️ ${p.name} enters the Temple${own?' (own Temple, free)':''}`);try{showBanner('🏛️ TEMPLE',p.color)}catch(e){}await sleep(700);
-  let idx=-1;for(let r=0;r<6&&idx<8&&!p.out;r++){
+  tmpRoom(p,-1);let idx=-1;for(let r=0;r<6&&idx<8&&!p.out;r++){
     if(p.human){say(`<b style="color:${p.color}">${p.name}</b> in the Temple (tile ${idx+2}/9)`);await waitRoll(p)}else await sleep(400);
-    const dv=await rollDice(1),d=dv[0];idx+=d;log(`🏛️ ${p.name} rolls ${d} in the Temple`);if(idx>8){log(`🏛️ ${p.name} walks out of the Temple`);break}
-    const v=TEMPLE[idx];floatTxt(p,'🏛️ '+v,'#ffe680');log(`🏛️ ${p.name} is on Temple tile ${idx+1}: ${v}`);await sleep(500);
+    const dv=await rollDice(1),d=dv[0];idx+=d;log(`🏛️ ${p.name} rolls ${d} in the Temple`);if(idx>8){tmpRoom(p,9);log(`🏛️ ${p.name} walks out of the Temple`);break}
+    const v=TEMPLE[idx];tmpRoom(p,idx);floatTxt(p,'🏛️ '+v,'#ffe680');log(`🏛️ ${p.name} is on Temple tile ${idx+1}: ${v}`);await sleep(500);
     if(v==='RPS Shop')await visitShop(p,'RPS Shop',0);
     else if(v==='Big Money Lottery')await spinWheel(p,'Big Money Lottery');
     else if(v==='Blessing?')await spinWheel(p,'Blessing?');
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798277219';
+const BUILD='1798277356';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3827,6 +3827,16 @@ window.__npcTurn=npcTurn;
 const _w=waitRoll;waitRoll=function(p){const r=_w.apply(this,arguments);try{const t=tileOf(p.pos);b.style.display=(p.human&&t&&t.t==='temple'&&p.tmpR!==round)?'':'none'}catch(e){}return r};
 const hide=()=>{b.style.display='none'};document.getElementById('rollBtn').addEventListener('click',hide);
 b.onclick=async()=>{const p=P[cur];if(!p||!p.human||!canUse||p.tmpR===round)return;p.tmpR=round;hide();canUse=false;try{await templeVisit(p)}catch(e){}canUse=true;try{updateCards()}catch(e){}};})();
+</script>
+<script>
+/* v270: Temple = separate room with 9 tiles (shown as an overlay) */
+const TMPI=['🛍️','🎰','🙏','🥷','🎁','🟣','💀','💸','⚔️'];
+function tmpRoom(p,idx){try{let d=document.getElementById('tmpRoom');if(!d){d=document.createElement('div');d.id='tmpRoom';d.style.cssText='position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:19;background:linear-gradient(#fff6d6,#ecd58d);border:4px solid #b8860b;border-radius:16px;padding:6px 8px;box-shadow:0 6px 20px #0008;pointer-events:none;max-width:98vw;text-align:center;font-family:inherit';document.body.appendChild(d)}
+let h='<div style="font-weight:700;font-size:13px;color:#5a3d00;margin-bottom:3px">🏛️ TEMPLE – room of 9 tiles · <span style="color:'+p.color+'">'+p.name+'</span></div><div style="display:flex;gap:3px;justify-content:center">';
+TEMPLE.forEach((n,i)=>{const on=i===idx;h+='<div style="width:'+(innerWidth<500?34:62)+'px;padding:3px 1px;border-radius:8px;border:2px solid '+(on?p.color:'#c9a74a')+';background:'+(on?'#fff':'#f7e6a8')+';font-size:'+(innerWidth<500?8:10)+'px;line-height:1.1;color:#3b2800;'+(on?'transform:scale(1.18);box-shadow:0 0 8px '+p.color+';':'')+'"><div style="font-size:'+(innerWidth<500?16:22)+'px">'+(on?'🧍':TMPI[i])+'</div>'+(innerWidth<500?'':'<div>'+n.replace('Big Money Lottery','BML').replace('Dark Purple Button','DPB').replace('RPS Shop','RPS')+'</div>')+'</div>'});
+h+='</div><div style="font-size:11px;color:#5a3d00;margin-top:3px">'+(idx<0?'You are at the entrance: roll 1 die':idx>8?'You walk out':'Tile '+(idx+1)+': '+TEMPLE[idx])+'</div>';d.innerHTML=h;d.style.display='block'}catch(e){}}
+function tmpHide(){try{const d=document.getElementById('tmpRoom');if(d)d.style.display='none'}catch(e){}}
+{const _t=templeVisit;templeVisit=async function(p){try{return await _t.apply(this,arguments)}finally{tmpHide()}}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
