@@ -75,7 +75,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 .prow input[type=text]{font:inherit;font-size:21px;padding:3px 6px;width:160px;border:3px solid #555;border-color:#555 #fff #fff #555;background:#eee}
 .prow select,.opt select{font:inherit;font-size:20px;padding:3px;background:#eee;border:3px solid #555}
 .dot{width:18px;height:18px;border:2px solid #000;flex:none}
-.opt{display:flex;gap:10px;align-items:center;margin:8px 0}
+.opt{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}#setup .mc{overflow-x:hidden!important}#setup select{max-width:100%}#setup .opt select,#setup .opt input{min-width:0;max-width:100%}
 #sov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:30}
 #smodal{padding:12px 14px;width:min(1100px,97vw);max-height:94vh;overflow:auto}
 #smodal h2{font-family:'Press Start 2P',monospace;font-size:12px;margin:0 0 8px}
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798278350';
+const BUILD='1798278736';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3864,7 +3864,7 @@ async function cpMenu(p,id){try{
  opts.push({k:'no',l:'Nothing',ok:true});
  let pick_;
  if(p.human){const av=opts.filter(o=>o.ok);const c=await ask('🚩 Checkpoint','You are at a Checkpoint. Buy a Checkpoint, take the train (€3K, income 50/50 Railmaster + station owner)'+(pil?' or fly with your helicopter (Pilot).':'.'),av.map(o=>o.l));pick_=av[c]?av[c].k:'no'}
- else{pick_=opts[0].ok&&p.money>=5000&&Math.random()<.7?'buy':(p.money>=9000&&!trip&&fareOk&&Math.random()<.15?'train':'no')}
+ else{pick_=opts[0].ok&&p.money>=5000&&Math.random()<.7?'buy':(p.money>=9000&&!trip&&fareOk&&Math.random()<(p.money>15000?.3:.15)?'train':'no')}
  if(pick_==='buy'){pay(p,null,2000);addRP(p,'Checkpoint');sCoin();floatTxt(p,'Checkpoint +2K RP','#5ee6d6');log(`🚩 ${p.name} buys a Checkpoint for €2K (to the External Bank)`)}
  else if(pick_==='train'){
   const D=[{l:`➡️ Next Checkpoint (${to})`,k:'cp'},{l:'🏙️ Somewhere in the Outer City',k:'city'},{l:'🏠 My zone',k:'zone'},{l:'🌉 The Bridge',k:'bridge'},{l:'🏢 A property (Casino, Hotel, Prison, Big Money Lottery, …)',k:'prop'}];
@@ -3898,6 +3898,35 @@ async function cpMenu(p,id){try{
   let s;if(p.human){const c=await ask('🚁 Fly with the Pilot','Ship prices, all of it goes to the Pilot.',[...ships.map(x=>x[0]+' · '+eur(x[1])),'Cancel']);if(c<0||c>=ships.length)return;s=ships[c]}else s=pick(ships);
   const a=pay(p,pilotP,s[1]);pilotP.st.eigInc=(pilotP.st.eigInc||0)+a;log(`🚁 ${p.name} flies with Pilot ${pilotP.name} to ${s[0]}: ${eur(a)} (100% to the Pilot)`);p.__cpTrip=true;await sailTo(p,s[0],0);p.__cpTrip=false}
 }catch(e){console.log('cpMenu',e)}}
+</script>
+<script>
+/* v272: Bot priorities (Ricky 26 dec): € most important; RP = endgame; avatar = attack/defence; properties & zones = safe & €; weapons = attack/defence; vehicles = more steps = control; items = more chances */
+const botEnd=()=>round>=14;
+const botZonesOwned=p=>{const pi=P.indexOf(p);return Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===pi)).length};
+{const _bs=botShop;botShop=async function(p,shop){
+ try{
+  if(p.human||p.out)return _bs.apply(this,arguments);
+  /* AVATAR: best affordable, keep a reserve, never free */
+  if(shop==='Ability Store'){if(p.avatar||round<2)return;const c=[['Almighty',50000],['Alien',40000]].filter(a=>!avatarOwner[a[0]]&&p.money>=a[1]+8000);if(!c.length)return;const a=c[0];pay(p,null,a[1]);p.avatar=a[0];avatarOwner[a[0]]=1;log(`👑 ${p.name} buys avatar ${a[0]} (attack/defence) for ${eur(a[1])}`);try{aura(p,'#ffd23f',true)}catch(e){}return}
+  /* RP: save € early, spend in the endgame */
+  if(shop==='RPS Shop'){const keep=botEnd()?(round>=17?0:3000):20000;let n=0;while(p.money>keep+2000&&n<(round>=17?6:3)){const cand=DATA.prijzen.filter(r=>r[3]==='RP'&&r[2]<=p.money-keep);if(!cand.length)break;const r=cand[cand.length-1];pay(p,null,r[2]);addRP(p,r[1]);log(`💎 ${p.name} buys ${r[1]} (RP: endgame)`);n++}return}
+  /* PROPERTIES & ZONES: safe + income, early */
+  if(shop==='Property Shop'&&p.money>7000&&round<=15){const nz=botZonesOwned(p);const fz=Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===undefined));
+   if(nz<2&&fz.length){const z=pick(fz),pr=ZONEPRICE(z)*1.5*(p.wp.includes('Estate Agent')?.5:1);if(p.money>pr+2500){pay(p,null,pr);const id=freeZone(z);claim(p,id);makelaarBonus(p,id);log(`🏠 ${p.name} buys ${z} (safe + €)`);return}}
+   const c=DATA.eig.filter(e=>eigOwner[e[0]]===undefined&&e[1]+3000<p.money);if(c.length){const e=c.sort((a,b)=>b[1]-a[1])[0];pay(p,null,e[1]);eigOwner[e[0]]=P.indexOf(p);log(`🏢 ${p.name} buys property ${e[0]} (income)`);return}}
+  /* WEAPONS + VEHICLES */
+  if(shop==='Black Smith'){
+   if(p.money>16000&&p.weapons.length<2){const o=p.money>38000?'Tank':p.money>24000?'Rocket Launcher':'Sniper';if(!p.weapons.includes(o)){const row=DATA.prijzen.find(r=>r[1]===o&&r[0]==='Black Smith');if(row){const pr=bsPrice(p,row[2]);if(p.money>pr+6000){payBS(p,pr);p.weapons.push(o);try{ammoOf(p,o)}catch(e){}log(`🔫 ${p.name} buys ${o} (attack/defence)`)}}}}
+   if(p.money>22000&&p.items.length<5&&!p.items.includes('Car')){payBS(p,bsPrice(p,10000));giveItem(p,'Car');log(`🚗 ${p.name} buys a Car (more steps, more control)`)}
+   else if(p.money>9000&&p.items.length<5&&!p.items.includes('Rope')&&!p.items.includes('Car')){payBS(p,bsPrice(p,2000));giveItem(p,'Rope');log(`🪢 ${p.name} buys a Rope`)}
+  }
+ }catch(e){console.log('botprio',e)}
+ const r=await _bs.apply(this,arguments);
+ /* ITEMS: more chances */
+ try{if(shop==='PotionLab'&&!p.human&&p.money>9000&&p.items.length<5){const c=DATA.prijzen.filter(x=>x[0]==='PotionLab'&&x[3]==='Item'&&x[2]<=5000&&x[2]<=p.money-6000);if(c.length){const x=pick(c);pay(p,null,x[2]);giveItem(p,x[1]);log(`🛒 ${p.name} buys ${x[1]} (more chances)`)}}}catch(e){}
+ return r}}
+/* bots with a Car drive (attack range 20) */
+{const _bb=botBuild;botBuild=async function(p){const r=await _bb.apply(this,arguments);try{if(!p.human&&!p.out&&p.items.includes('Car')&&p.carR!==round&&Math.random()<.5*((p.g&&p.g.aggr)||1))await carDrive(p)}catch(e){}return r}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
