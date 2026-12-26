@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798260876';
+const BUILD='1798260937';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3769,6 +3769,14 @@ function aura(p,col,big){try{const x=p.d.x,y=p.d.y;ringAt(x,y,col,1.1);later(.15
 {const _sw=spinWheel;spinWheel=async function(p,w,d){try{if(!(d>0)&&p&&p.d&&!p.out){aura(p,'#c37bff',false);await sleep(350)}}catch(e){}return _sw.apply(this,arguments)}}
 {const _pt=playTurn;playTurn=async function(p){try{if(p&&p.d&&!p.out&&p.pos>=1){ringAt(p.d.x,p.d.y,p.color,1.3);burst(p.d.x,p.d.y,10,[p.color,'#fff'],45,.9,-20,3)}}catch(e){}return _pt.apply(this,arguments)}}
 {const _g=gain;gain=function(p,a){const r=_g.apply(this,arguments);try{if(p&&p.d&&a>=20000){fxAt(p,'rain')}else if(p&&p.d&&a>=5000){fxAt(p,'coin')}}catch(e){}return r}}
+})();
+</script>
+<script>
+/* v265: Ruler: 2 rounds ❌ at start, Soul 3x (+€300 each over Start), Reverse Playcard 3x vs Comeet */
+(()=>{const has=(p,n)=>!!p&&(p.avatar===n||(p.items||[]).includes(n));
+{const _c=comeet;comeet=async function(p){try{if(has(p,'Ruler')){const n=p.rulRP===undefined?3:p.rulRP;if(n>0){p.rulRP=n-1;floatTxt(p,'🔄 Reverse Playcard','#fff3a0');log(`🔄 ${p.name} (Ruler) dodges Comeet with a Reverse Playcard (${n-1} left)`);return}}}catch(e){}return _c.apply(this,arguments)}}
+{const _o=overStart;overStart=async function(p,l){const r=await _o.apply(this,arguments);try{if(has(p,'Ruler')&&!p.out){const n=p.rulSoul===undefined?3:p.rulSoul;if(n>0){p.rulSoul=n-1;gain(p,900);log(`👑 ${p.name} (Ruler): 3x Soul +€900 for passing Start`)}}}catch(e){}return r}}
+{const _pt=playTurn;playTurn=async function(p){try{if(has(p,'Ruler')&&!p.out&&!p.rulDone){p.rulDone=1;p.shield=Math.max(p.shield||0,2);log(`👑 ${p.name} (Ruler) starts with 2 rounds ❌`)}}catch(e){}return _pt.apply(this,arguments)}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
