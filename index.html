@@ -1188,11 +1188,11 @@ const CAPAV=()=>new Set(P.map(p=>p.avatar).filter(Boolean));
 async function overStart(p,landing){
   if(landing&&p.shield>0){const pl=P.find(q=>q!==p&&!q.out&&q.items.includes('Plant Of Life'));if(pl){gain(pl,2000);log(`🌱 ${pl.name} gets €2K (Plant of Life): ${p.name} lands with ❌ on Start`)}}
   if(!opened&&round>=1&&P.every(q=>q.out||q===p||q.entered||round>=2)){opened=true;gain(p,2000);floatTxt(p,'Game-opener +€2K','#ffd23f');log(`🔓 ${p.name} is the first over Start: the game is 100% open! +€2K opener bonus`)}
-  let amt=500+(p.first?0:2000)+(weer[0]==='☀️ Sun'?500:0);if(cityOn('lonen'))amt=Math.round(amt*1.5);p.first=true;
+  let amt=(MODE2==='extreme'?0:500)+(p.first?0:2000)+(weer[0]==='☀️ Sun'?500:0);if(cityOn('lonen'))amt=Math.round(amt*1.5);p.first=true;
   p.wp.forEach(w=>{const wp=DATA.werkpassen.find(x=>x[0]===w);if(wp)amt+=wp[1]});
   const zs=new Set();Object.keys(zoneOwner).forEach(id=>{if(zoneOwner[id]===P.indexOf(p)){const n=tileOf(+id).d;zs.add(n)}});zs.forEach(n=>amt+=DATA.zstart[n]||0);
   GENS.forEach(g=>{if(genOwner[g]===P.indexOf(p)){const gg=DATA.gen.find(x=>x[0]===g);amt+=gg?gg[2]:0;p.st.genInc=(p.st.genInc||0)+(gg?gg[2]:0)}});
-  if(landing)amt+=2000;{const pi=P.indexOf(p);let es=0;Object.keys(eigOwner).forEach(k=>{if(eigOwner[k]===pi)es+=(EIGSTART[k]!==undefined?EIGSTART[k]:250)});amt+=es}if(p.partner)amt+=300;
+  if(landing)amt+=2000;{const pi=P.indexOf(p);let es=0;Object.keys(eigOwner).forEach(k=>{if(eigOwner[k]===pi)es+=(EIGSTART[k]!==undefined?EIGSTART[k]:250)});if(MODE2==='extreme')es=0;amt+=es}if(p.partner)amt+=300;
   gain(p,amt);sCoin();floatTxt(p,'+'+eur(amt)+' Start','#7dff7d');log(`⭐ ${p.name} over Start: +${eur(amt)}`);
   p.wp.forEach(w=>{const it=DATA.rpw[w];if(it){addRP(p,it);floatTxt(p,'+'+it,'#5ee6d6');log(`💼 ${w}: +${it} (RP)`)}});
   P.forEach(q=>q.wp.forEach(w=>{const b=DATA.startAny[w];if(b){gain(q,b)}}));
@@ -1757,7 +1757,7 @@ async function eigFx(p,ow,n){
 async function checkStation(p,id,teleported,rp){if(rp){await cpMenu(p,id)}
   const co=eigOwner['Checkpoint Station'];if(co===undefined||!P[co])return;
   if(P[co]===p&&!teleported){const cks=CPS.filter(q=>q!==id);let go=false;if(p.human)go=(await ask('🚩 Checkpoint Station (owner)','Travel for free to another Checkpoint?',['🚩 Travel','Stay']))===0;else go=Math.random()<.3;if(go){const to=pick(cks);log(`🚩 ${p.name} travels for free to Checkpoint ${to}`);await jump(p,to,800);await landEffect(p,true)}}
-  else if(P[co]!==p){gain(P[co],1500);P[co].st.eigInc+=1500;log(`🚩 ${P[co].name} (Checkpoint Station owner) gets €1.5K`)}}
+  else if(P[co]!==p){gain(P[co],2000);P[co].st.eigInc+=2000;log(`🚩 ${P[co].name} (Checkpoint Station owner) gets €2K from the External Bank`);const rm=P.find(q=>q!==p&&q!==P[co]&&!q.out&&q.wp.includes('Railmaster'));if(rm){gain(rm,2000);log(`🚂 ${rm.name} (Railmaster) gets €2K from the External Bank`)}}}
 
 const TEMPLE=['RPS Shop','Big Money Lottery','Blessing?','Ninja','O.P Chest','Dark Purple Button','Die','Pay','Fight'];
 async function templeVisit(p){
@@ -1809,7 +1809,7 @@ async function landEffect(p,teleported){
         if(lv<ZLIM(T.d,p)&&p.money>=cost){let up=false;if(p.human)up=(await ask(`⬆️ Upgrade ${T.d}`,`Whole zone: level ${lv} to ${lv+1} for <b>${eur(cost)}</b> (all tiles at once, houses/hotel). Rent now ${eur(zRent(T.d,pi,lv))}, then ${eur(zRent(T.d,pi,lv+1))}.`,['⬆️ Upgrade','No']))===0;else{const G=p.g||{cush:1,aggr:1,upg:1},base=p.money>cost+[2500,1200,300][p.lvl??1]*G.upg?1:0;up=Math.random()<blendP('up',p.money/cost,base)}if(p.human)learnObs('up',p.money/cost,up);if(up){pay(p,null,cost);try{fxAt(p,'up')}catch(e){}wpGain('Mechanic',500,'bouwwerk',p);(DATA.zones[T.d]||[id]).forEach(i=>{if(zoneOwner[i]===pi){zoneLvl[i]=Math.max(zoneLvl[i]||0,lv+1);bAnim(i,lv+1)}});sCoin();log(`⬆️ ${p.name} builds ${T.d} up to level ${lv+1} (all tiles)`)}}}
       else if(await sponLand(p,o,T.d,id)){}
       else{const mp=p.mustPay;p.mustPay=false;if(!mp&&p.items.includes('Skip-Payment Card')){p.items.splice(p.items.indexOf('Skip-Payment Card'),1);log(`⏭️ ${p.name} uses Skip-Payment`)}else if(id>165&&p.money<zRent(T.d,o,zoneLvl[id]||0)){p.extra=true;floatTxt(p,'🌉 Can\'t pay: roll again','#ffb86a');log(`🌉 ${p.name} can't pay the rent on the Bridge (${T.d}, tile ${id}) and may not stay there: roll again`)}else{{const f0=zRent(T.d,o,zoneLvl[id]||0);if(p.human&&p.money<f0)await chooseSell(p,f0)}const f=zRent(T.d,o,zoneLvl[id]||0),a=pay(p,P[o],f);{const zb=P.find(x=>!x.out&&x!==p&&x!==P[o]&&x.items.includes('Zone Tax%'));if(zb){const v=Math.round(a*.1/100)*100;gain(zb,v);log(`📜 Zone Tax% ${zb.name} +${eur(v)}`)}}{const TS=[['Mafia Boss',5000,4],['King',3000,3],['Prince',2500,2],['President',2000,2],['Mayor',1500,1]],ow=P[o];for(const[n,v,k]of TS){if(ow.wp.includes(n)){const zs=[...new Set(Object.keys(zoneOwner).filter(i=>zoneOwner[i]===o).map(i=>tileOf(+i).d))].sort((x,y)=>ZONEPRICE(y)-ZONEPRICE(x)).slice(0,k);if(zs.includes(T.d)){const e=pay(p,ow,v);ow.st.eigInc+=e;log(`👑 ${n} ${ow.name}: surcharge zone ${T.d}, ${p.name} pays an extra ${eur(e)}`)}break}}}{const vm=P.find(x=>!x.out&&x!==p&&x.wp.includes('Vuilnisman'));if(vm&&Object.keys(DATA.zones).sort((x,y)=>ZONEPRICE(y)-ZONEPRICE(x)).slice(0,2).includes(T.d)){gain(vm,a);vm.st.eigInc+=a;log(`🗑️ Vuilnisman ${vm.name} +${eur(a)} (vuilnisbak op ${T.d})`)}}sBad();floatTxt(p,'−'+eur(a)+' to '+P[o].name,'#ff6a6a');log(`💸 ${p.name} pays ${eur(a)} to ${P[o].name} (${T.d} tile ${id})`)}}break}
-    case 'leeg':{const c=DATA.eig.filter(e=>eigOwner[e[0]]!==undefined&&eigOwner[e[0]]!==pi);if(c.length){const e=pick(c),o=eigOwner[e[0]],f=Math.round(e[1]/10/100)*100;if(id>165&&p.money<f){p.extra=true;floatTxt(p,'🌉 Can\'t pay: roll again','#ffb86a');log(`🌉 ${p.name} can't pay the entrance of ${e[0]} on the Bridge (tile ${id}) and may not stay there: roll again`);break}const a=pay(p,P[o],f);p.st.eigBez++;P[o].st.eigInc+=a;floatTxt(p,'Visit '+e[0]+' −'+eur(a),'#ffb0b0');log(`🏢 ${p.name} visits ${e[0]} of ${P[o].name} and pays ${eur(a)}`);await eigFx(p,P[o],e[0])}break}
+    case 'leeg':{const c=DATA.eig.filter(e=>eigOwner[e[0]]!==undefined&&eigOwner[e[0]]!==pi);if(c.length){const e=pick(c),o=eigOwner[e[0]],f=(MODE2==='extreme'?0:Math.round(e[1]/10/100)*100);if(id>165&&p.money<f){p.extra=true;floatTxt(p,'🌉 Can\'t pay: roll again','#ffb86a');log(`🌉 ${p.name} can't pay the entrance of ${e[0]} on the Bridge (tile ${id}) and may not stay there: roll again`);break}const a=pay(p,P[o],f);p.st.eigBez++;P[o].st.eigInc+=a;floatTxt(p,'Visit '+e[0]+' −'+eur(a),'#ffb0b0');log(`🏢 ${p.name} visits ${e[0]} of ${P[o].name} and pays ${eur(a)}`);await eigFx(p,P[o],e[0])}break}
     case 'grab1':case 'grab2':case 'grab3':{const c=T.t==='grab1'?1:T.t==='grab2'?2:3;for(let i=0;i<c;i++)await spinWheel(p,'Grab Money');break}
     case 'lucky':await spinWheel(p,'Lucky Hand');break;
     case 'bless':await spinWheel(p,'Blessing?');break;
@@ -1880,7 +1880,7 @@ async function anyProp(p,own,ow,t,pre){
  try{floatTxt(p,'➡ '+n,'#7dc8ff')}catch(x){}
  if(TELE.some(y=>y[0]===n)&&n!=='Casino'&&n!=='Bank'&&n!=='Temple')await visitShop(p,n,0);
  else if(n==='Casino')await casinoGame(p);
- if(o===undefined)await eigArrive(p,n);else if(P[o]!==p&&!p.out){const f=Math.round(e[1]/10/100)*100,a2=pay(p,P[o],f);P[o].st.eigInc+=a2;p.st.eigBez++;log(`🏢 ${p.name} pays ${eur(a2)} visit fee to ${P[o].name}`);await eigFx(p,P[o],n)}}
+ if(o===undefined)await eigArrive(p,n);else if(P[o]!==p&&!p.out){const f=(MODE2==='extreme'?0:Math.round(e[1]/10/100)*100),a2=pay(p,P[o],f);P[o].st.eigInc+=a2;p.st.eigBez++;log(`🏢 ${p.name} pays ${eur(a2)} visit fee to ${P[o].name}`);await eigFx(p,P[o],n)}}
 async function bridgeMenu(p,id,rv){
   p.extra=true;log(`🌉 ${p.name} may not stand still on the Bridge: rolls again`);
   const L=rv?({109:'A',108:'B',107:'C'})[id]:BRUGBEGIN[id];let ch=-1;const free=p.wp.includes('Bridge Guard');
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798279033';
+const BUILD='1798282335';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3538,7 +3538,7 @@ let EIGSRC=null;function effects(n){try{if(!EIGSRC){const all=[...document.scrip
 const _sb=showBld;showBld=function(nm){if(BLD.find(x=>x[0]===nm))return _sb.apply(this,arguments);
  const e=DATA.eig.find(x=>x[0]===nm);if(!e)return;const oi=eigOwner[nm],ow=oi!==undefined?P[oi]:null,pc=q=>`<b style="color:${q.color}">${esc(q.name)}</b>`,V=(window.EIGV2||{})[nm]||{visits:0,who:{}};
  const top=Object.entries(V.who).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>esc(n)+' ×'+c).join(', ')||'–';
- const fx=effects(nm),fee=Math.round(e[1]/10/100)*100;
+ const fx=effects(nm),fee=(MODE2==='extreme'?0:Math.round(e[1]/10/100)*100);
  const rows=[['Owner',ow?pc(ow):'<i>nobody (free to buy)</i>'],['Price',eur(e[1])+' · sells for '+eur(Math.round(e[1]/2))],['Visit fee (10%, proposal)',eur(fee)],['Start income',eur((typeof EIGSTART!=='undefined'&&EIGSTART[nm])||250)],['Visits total',V.visits||0],['Unique visitors',Object.keys(V.who).length],['Top visitors',top],['Owner income (all properties)',ow?eur(ow.st.eigInc||0):'–'],['Proposal property',VEIG.has(nm)?'yes':'no']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
  const me=P.find(q=>q.human&&!q.out);
  modal(`<h2>${(EIGV[nm]||[0,'🏢'])[1]} ${esc(nm)}</h2><div style="max-height:56vh;overflow:auto"><table class="tb">${rows}</table>${fx.length?'<h3>What it does</h3><ul style="margin:2px 0 6px 16px;padding:0"><li>'+fx.map(esc).join('</li><li>')+'</li></ul>':'<p><small>Effect: see the property rules (it works when you visit).</small></p>'}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${me?`<button class="btn go" id="epUse">🌀 Use: teleport here on my next turn (€2K)</button>`:''}<button class="btn" onclick="hide()">Close</button></div><p id="epMsg"></p>`);
