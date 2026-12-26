@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798304190';
+const BUILD='1798304410';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3933,8 +3933,8 @@ const botZonesOwned=p=>{const pi=P.indexOf(p);return Object.keys(DATA.zones).fil
 (function(){try{var a=document.getElementById('lgS'),p=document.getElementById('lgP');if(a&&p)a.src=p.src;var g=document.getElementById('lgBg');if(g&&p)g.style.backgroundImage='url('+p.src+')'}catch(e){}
 var tm=document.querySelector('meta[name=theme-color]'),tmo=tm&&tm.content;if(tm)tm.content='#07031a';
 var sp=document.getElementById('splash'),b=document.getElementById('splB');if(!sp)return;
-var t0=Date.now(),pc=document.getElementById('spPct');(function f(){var k=Math.min(1,(Date.now()-t0)/2600);if(b)b.style.width=(k*100)+'%';if(pc)pc.textContent=Math.round(k*100)+'%';if(k<1&&document.getElementById('splash'))requestAnimationFrame(f)})();
-setTimeout(function(){sp.style.opacity='0';sp.style.pointerEvents='none';setTimeout(function(){sp.remove();if(tm&&tmo)tm.content=tmo},750)},2900);
+var t0=Date.now(),pc=document.getElementById('spPct');(function f(){var k=Math.min(1,(Date.now()-t0)/4500);if(b)b.style.width=(k*100)+'%';if(pc)pc.textContent=Math.round(k*100)+'%';if(k<1&&document.getElementById('splash'))requestAnimationFrame(f)})();
+setTimeout(function(){sp.style.opacity='0';sp.style.pointerEvents='none';setTimeout(function(){sp.remove();if(tm&&tmo)tm.content=tmo},750)},5200);
 sp.addEventListener('click',function(){sp.style.opacity='0';sp.style.pointerEvents='none';if(tm&&tmo)tm.content=tmo});})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
