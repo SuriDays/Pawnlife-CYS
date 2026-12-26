@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798235958';
+const BUILD='1798260514';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3741,6 +3741,23 @@ window.__dropPlace=place;{const _ao=applyOutcome;applyOutcome=async function(p,t
   if(ti>=0&&p.money>=2000){let go=false;if(p.human)go=(await ask('🎟️ Dark Purple Ticket','Use your Dark Purple Ticket now and start the Rank Point Hunter minigame? (others with a ticket can join)',['Start minigame','Not now']))===0;else go=Math.random()<.25;
    if(go){p.items.splice(ti,1);p.dpR=round;log(`🎟️ ${p.name} activates a Dark Purple Ticket`);await spinWheel(p,DPN)}}}
  }catch(e){console.error(e)}return _pt.apply(this,arguments)}}
+})();
+</script>
+<script>
+/* v263: avatar functions from the Ability/Avatar docs (Ricky) */
+(()=>{
+const has=(p,n)=>!!p&&(p.avatar===n||(p.items||[]).includes(n));
+{const _f=fight;fight=async function(a,b,why){try{if(a&&b&&has(b,'Ghost')&&!has(a,'Ghost')){log(`👻 ${b.name} is a Ghost: nobody can attack him (${a.name} can't fight)`);try{floatTxt(b,'👻 untouchable','#cfd8ff')}catch(e){}await sleep(300);return}}catch(e){}return _f.apply(this,arguments)}}
+{const _k=addKill;addKill=function(w,kp){const r=_k.apply(this,arguments);try{if(has(w,'Arch Angel')){addRP(w,'King Troffee',1);log(`😇 ${w.name} (Arch Angel) gets 1 King Troffee for the kill`);try{floatTxt(w,'😇 King Troffee','#fff3a0')}catch(e){}}}catch(e){}return r};}
+{const _o=overStart;overStart=async function(p,l){const r=await _o.apply(this,arguments);try{if(p&&!p.out){
+  const g=[['Zeus','Crystal','⚡'],['Holy Spirit','Earthstone','🕊️'],['Pharoah','Sunstone','🏺']];
+  for(const [a,it,ic] of g)if(has(p,a)){addRP(p,it,1);log(`${ic} ${p.name} (${a}) gets 1 ${it} for passing Start`);try{floatTxt(p,ic+' '+it,'#ffd23f')}catch(e){}}
+  if(has(p,'Joker')){const w=['Lucky Hand','Blessing?','Magical Chest',"You're Welcome",'Grab Money'][rnd(5)];log(`🃏 ${p.name} (Joker) opens an event over Start: ${w}`);await spinWheel(p,w)}
+ }}catch(e){console.error(e)}return r}}
+{const _pt=playTurn;playTurn=async function(p){try{if(p&&!p.out){
+  if(has(p,'Bomberman')&&!p.bbDone){p.bbDone=1;let n=0;for(let i=0;i<3;i++){if(giveItem(p,'Grenade 💣'))n++}log(`💣 ${p.name} (Bomberman) gets ${n} free grenades (range 5)`)}
+  if(has(p,'Rambo')&&!p.rbDone){p.rbDone=1;if(!p.weapons.includes('Sword')){p.weapons.push('Sword');try{ammoOf(p,'Sword')}catch(e){}}giveItem(p,'Max Shield');giveItem(p,'Rope');log(`🔫 ${p.name} (Rambo) gets a Sword, a Max Shield and a Rope`)}
+ }}catch(e){console.error(e)}return _pt.apply(this,arguments)}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
