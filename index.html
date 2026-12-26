@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798260514';
+const BUILD='1798260876';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3758,6 +3758,17 @@ const has=(p,n)=>!!p&&(p.avatar===n||(p.items||[]).includes(n));
   if(has(p,'Bomberman')&&!p.bbDone){p.bbDone=1;let n=0;for(let i=0;i<3;i++){if(giveItem(p,'Grenade 💣'))n++}log(`💣 ${p.name} (Bomberman) gets ${n} free grenades (range 5)`)}
   if(has(p,'Rambo')&&!p.rbDone){p.rbDone=1;if(!p.weapons.includes('Sword')){p.weapons.push('Sword');try{ammoOf(p,'Sword')}catch(e){}}giveItem(p,'Max Shield');giveItem(p,'Rope');log(`🔫 ${p.name} (Rambo) gets a Sword, a Max Shield and a Rope`)}
  }}catch(e){console.error(e)}return _pt.apply(this,arguments)}}
+})();
+</script>
+<script>
+/* v264: more aura in animations: shop entrance, turn spotlight, wheel charge-up, big money */
+(()=>{
+const SC={'PotionLab':'#b06cff','Black Smith':'#ff8a3a','Ability Store':'#ffd23f','RPS Shop':'#ff5a5a','Job Market':'#6ad7ff','Casino':'#ff3b9a','Bank':'#cfd8e0','Property Shop':'#7dff9a','Restaurant':'#ffb86a','Space Shop':'#7aa8ff','Hospital':'#ffffff','Gym':'#ff6a6a','Animal Care':'#9aff9a','Town Hall':'#ffd23f'};
+function aura(p,col,big){try{const x=p.d.x,y=p.d.y;ringAt(x,y,col,1.1);later(.15,()=>ringAt(x,y,'#fff',.8));pillarAt(x,y,col);burst(x,y,big?34:20,[col,'#fff','#ffe08a'],big?85:60,1.2,-30,3);burst(x,y,big?18:10,[col,'#fff'],70,1,20,2,'s',34);if(big)try{zoomPunch(.03)}catch(e){}}catch(e){}}
+{const _v=visitShop;visitShop=async function(p,shop,fee){try{if(shop&&p&&p.d&&!p.out){const c=SC[shop]||'#ffd23f';aura(p,c,true);try{floatTxt(p,'✨ '+shop,c)}catch(e){}await sleep(650)}}catch(e){}const r=await _v.apply(this,arguments);try{if(p&&p.d&&!p.out&&shop)aura(p,SC[shop]||'#ffd23f',false)}catch(e){}return r}}
+{const _sw=spinWheel;spinWheel=async function(p,w,d){try{if(!(d>0)&&p&&p.d&&!p.out){aura(p,'#c37bff',false);await sleep(350)}}catch(e){}return _sw.apply(this,arguments)}}
+{const _pt=playTurn;playTurn=async function(p){try{if(p&&p.d&&!p.out&&p.pos>=1){ringAt(p.d.x,p.d.y,p.color,1.3);burst(p.d.x,p.d.y,10,[p.color,'#fff'],45,.9,-20,3)}}catch(e){}return _pt.apply(this,arguments)}}
+{const _g=gain;gain=function(p,a){const r=_g.apply(this,arguments);try{if(p&&p.d&&a>=20000){fxAt(p,'rain')}else if(p&&p.d&&a>=5000){fxAt(p,'coin')}}catch(e){}return r}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
