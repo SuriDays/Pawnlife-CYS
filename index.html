@@ -25,7 +25,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 .btn.go{background:var(--green);color:#fff;text-shadow:2px 2px #1d4a0a}.btn.go:hover{background:#6fc23d}
 .btn.red{background:#c33;color:#fff}
 .btn[disabled]{opacity:.45;cursor:default}
-#top{position:fixed;top:8px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px;pointer-events:none}
+#top{position:fixed;top:2px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 10px;pointer-events:none}
 #top>*{pointer-events:auto}
 #info{padding:6px 12px;font-size:19px;line-height:1;min-width:200px}
 #info b{font-family:'Press Start 2P',monospace;font-size:9px;display:block;margin:4px 0}
@@ -34,7 +34,7 @@ canvas#world{position:fixed;inset:0;display:block;filter:saturate(1.3) contrast(
 #mini{display:block;image-rendering:pixelated;border:3px solid #555;border-color:#555 #fff #fff #555;background:#2a6fd1}
 #ctl{display:flex;gap:6px;pointer-events:auto}#menuP{position:fixed;top:54px;right:8px;z-index:30;display:none;grid-template-columns:repeat(3,minmax(96px,1fr));gap:6px;background:rgba(20,20,30,.94);border:3px solid #ffd23f;padding:8px;max-width:calc(100vw - 16px);max-height:calc(100vh - 66px);overflow:auto;pointer-events:auto}#menuP .btn{min-height:44px;font-size:13px;padding:6px 8px;white-space:normal}#menuP .full{grid-column:1/-1;font-family:'Press Start 2P',monospace;font-size:9px;color:#ffd23f;padding:2px}
 #ctl .btn{padding:8px 9px;font-size:12px}
-#top>#info,#top>#mapbox{flex:0 0 auto}#top{flex-wrap:wrap}#top>#ctl{flex:1 1 100%;order:3;margin-top:4px;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;padding:2px 2px 8px}#ctl::-webkit-scrollbar{display:none}#ctl .btn{flex:0 0 auto;white-space:nowrap}
+#top>#info,#top>#mapbox{flex:0 0 auto}#top{flex-wrap:wrap}#top>#ctl{flex:1 1 100%;order:-1;margin-top:0;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;padding:2px 2px 8px}#ctl::-webkit-scrollbar{display:none}#ctl .btn{flex:0 0 auto;white-space:nowrap}
 #cards{position:fixed;left:10px;top:150px;display:flex;flex-direction:column;gap:5px;width:290px}.card .st.big{font-size:1.2em;color:#fff}.card .rk{color:var(--gold);font-family:'Press Start 2P',monospace;font-size:9px}.card .wpl{color:#9fe;font-size:.9em;white-space:normal}.card .nm{max-width:220px!important}
 .card{padding:5px 7px;display:flex;gap:7px;align-items:center;font-size:18px;line-height:1.02}
 .card.act{box-shadow:inset 0 0 0 2px var(--gold),0 0 12px var(--gold);background:rgba(50,45,10,.92)}
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798261580';
+const BUILD='1798276795';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
