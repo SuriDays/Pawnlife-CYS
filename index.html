@@ -378,7 +378,7 @@ let TLAB=[];const LABC={bank:'#cfd8dc',casino:'#ff4fb8',hotel:'#40c4ff',gevangen
 function drawNode(id,cx,cy,t){drawNode0(id,cx,cy,t);const yc=cy+TH/2-U;
   if(id===starTile&&started){ctx.save();const bob=Math.sin(t*3)*5;ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(cx,yc-28,2,cx,yc-28,46);g.addColorStop(0,'rgba(255,230,90,.85)');g.addColorStop(1,'rgba(255,200,0,0)');ctx.fillStyle=g;ctx.fillRect(cx-50,yc-80,100,100);for(let k=0;k<8;k++){const an=t*.8+k*Math.PI/4;ctx.strokeStyle='rgba(255,236,120,'+(.35+.25*Math.sin(t*4+k))+')';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx+Math.cos(an)*20,yc-28+Math.sin(an)*20);ctx.lineTo(cx+Math.cos(an)*(34+6*Math.sin(t*5+k)),yc-28+Math.sin(an)*(34+6*Math.sin(t*5+k)));ctx.stroke()}ctx.restore();const sc=1+.12*Math.sin(t*5);ctx.font=Math.round(34*sc)+'px sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText('⭐',cx,yc-22+bob);ctx.font='14px sans-serif';ctx.fillText('✨',cx+22*Math.cos(t*2),yc-30+14*Math.sin(t*2));ctx.fillText('✨',cx-22*Math.cos(t*2+1),yc-30-14*Math.sin(t*2+1));TLAB.push({cx,cy:cy-U*2.2,s:'⭐ STAR '+eur(STARP),c:'#ffd23f'})}
   {const T0=tileOf(id),ti0=T0.t;if(cx>-60&&cx<W+60&&cy>-80&&cy<H+60){if(ti0==='zone'){const o=zoneOwner[id];if(o!==undefined&&P[o])TLAB.push({cx,cy:cy+TH/2-U*(1.6+(zoneLvl[id]||0)*.9),s:T0.d+(zoneLvl[id]?' L'+zoneLvl[id]:''),c:P[o].color,o:P[o].color})}else if(LABC[ti0]&&ti0!=='bless'&&ti0!=='lucky'&&!(id>165&&ti0==='leeg')){const hh={bank:3.4,casino:3.6,hotel:5.2,gevangenis:3.6,hosp:4.2}[ti0]||1.9;TLAB.push({cx,cy:cy+TH/2-U*hh,s:tileLabel(id),c:LABC[ti0]})}}}ctx.textAlign='center';ctx.font='18px sans-serif';
-  if(window.__drops&&window.__drops[id])ctx.fillText('🎁',cx,yc-4);else if(cones[id]&&round-cones[id].r<=1)ctx.fillText('🔶',cx,yc-4);else if(FLIT.includes(id))ctx.fillText('📸',cx,yc-4);else if(works&&works.id===id&&round-works.r<=0)ctx.fillText('🚧',cx,yc-4)}
+  if(window.__npcAt&&window.__npcAt(id))ctx.fillText(window.__npcAt(id),cx,yc-4);else if(window.__drops&&window.__drops[id])ctx.fillText('🎁',cx,yc-4);else if(cones[id]&&round-cones[id].r<=1)ctx.fillText('🔶',cx,yc-4);else if(FLIT.includes(id))ctx.fillText('📸',cx,yc-4);else if(works&&works.id===id&&round-works.r<=0)ctx.fillText('🚧',cx,yc-4)}
 let BANIM={},BCNT=0,lastHot=-9;
 function bAnim(i,nl){BANIM[i]={t:gT+.12*(BCNT++%8),lv:nl};if(nl>=5&&gT-lastHot>1.5){lastHot=gT;try{showBanner('🏨 HOTEL!','#7ab6f0')}catch(e){}}}
 function drawBuildings(cx,cy,lv,col,t,id){const A=BANIM[id];if(A&&t-A.t<1.6){const age=t-A.t;if(age<0)return drawBuildings0(cx,cy,Math.max(0,lv-1)||0,col,t);
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798260937';
+const BUILD='1798261520';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3777,6 +3777,35 @@ function aura(p,col,big){try{const x=p.d.x,y=p.d.y;ringAt(x,y,col,1.1);later(.15
 {const _c=comeet;comeet=async function(p){try{if(has(p,'Ruler')){const n=p.rulRP===undefined?3:p.rulRP;if(n>0){p.rulRP=n-1;floatTxt(p,'🔄 Reverse Playcard','#fff3a0');log(`🔄 ${p.name} (Ruler) dodges Comeet with a Reverse Playcard (${n-1} left)`);return}}}catch(e){}return _c.apply(this,arguments)}}
 {const _o=overStart;overStart=async function(p,l){const r=await _o.apply(this,arguments);try{if(has(p,'Ruler')&&!p.out){const n=p.rulSoul===undefined?3:p.rulSoul;if(n>0){p.rulSoul=n-1;gain(p,900);log(`👑 ${p.name} (Ruler): 3x Soul +€900 for passing Start`)}}}catch(e){}return r}}
 {const _pt=playTurn;playTurn=async function(p){try{if(has(p,'Ruler')&&!p.out&&!p.rulDone){p.rulDone=1;p.shield=Math.max(p.shield||0,2);log(`👑 ${p.name} (Ruler) starts with 2 rounds ❌`)}}catch(e){}return _pt.apply(this,arguments)}}
+})();
+</script>
+<script>
+/* v266: NPC pawns: Gangmember (5 dice, 2K per kill, 1K over Start) and Suspect (EUR 40K bounty value) */
+(()=>{
+const hasG=p=>!!p&&(p.wp.includes('Gangmember')||p.avatar==='Gangmember (NPC)'||p.items.includes('Gangmember (NPC)')||p.items.includes('Gangmember'));
+const hasS=p=>!!p&&(p.items.includes('Suspect')||p.avatar==='Suspect (NPC)'||p.items.includes('Suspect (NPC)'));
+window.__npcAt=id=>{let e='';for(const q of P){if(q.out)continue;if(q.gang&&q.gang.pos===id)e+='🕴️';if(q.susp&&q.susp.pos===id)e+='🕵️'}return e||null};
+const d2=()=>d6()+d6();
+async function npcFight(npc,owner,kind,v){ // returns true if the NPC wins
+ const a=kind==='susp'?d2()+1:d2(),b=d2()+(v.shield>0?2:0);
+ return a>b}
+async function npcTurn(q,kind){
+ const n=q[kind];if(!n||q.out)return;const ring=n.pos<=165;
+ const dice=kind==='gang'?(ring?5:2):2;let st=0;for(let i=0;i<dice;i++)st+=d6();
+ let np=n.pos+st;if(np>165){np-=165;if(kind==='gang'){gain(q,1000);log(`🕴️ ${q.name}'s Gangmember passes Start: +€1K`)}}n.pos=np;
+ try{ringAt(path[np][0],path[np][1],kind==='gang'?'#bbb':'#ff6a6a',.8)}catch(e){}
+ const v=P.find(x=>x!==q&&!x.out&&!x.loc&&!x.jail&&x.pos===np&&!(x.shield>0)&&(x.invR||-1)<round);
+ if(v){const win=await npcFight(n,q,kind,v);
+  if(win){log(`${kind==='gang'?'🕴️':'🕵️'} ${q.name}'s ${kind==='gang'?'Gangmember':'Suspect'} beats ${v.name} on tile ${np}`);if(kind==='gang'){addKill(q);gain(q,2000);log(`🕴️ ${q.name} gets €2K for the Gangmember's kill`)}else{gain(q,40000);log(`🕵️ ${q.name} gets €40K: the Suspect took out ${v.name}`)}try{await toHospital(v)}catch(e){}}
+  else{log(`${kind==='gang'?'🕴️':'🕵️'} ${q.name}'s ${kind==='gang'?'Gangmember':'Suspect'} loses to ${v.name} and is gone`);if(kind==='gang'){q.deaths=(q.deaths||0)+1;try{q.st.fl++}catch(e){}}else{gain(v,40000);log(`🕵️ ${v.name} gets €40K for killing the Suspect`);addKill(v)}q[kind]=null;q.npcGone=(q.npcGone||0)+1}}}
+window.__npcTurn=npcTurn;
+{const _pt=playTurn;playTurn=async function(p){const r=await _pt.apply(this,arguments);try{if(p&&!p.out&&round>=1){
+  if(hasG(p)&&!p.gang&&!p.gangDead){p.gang={pos:1};log(`🕴️ ${p.name} sends out the Gangmember (start tile)`)}
+  if(hasS(p)&&!p.susp&&!p.suspDead){p.susp={pos:1};log(`🕵️ ${p.name} sends out the Suspect (value €40K)`)}
+  if(p.gang)await npcTurn(p,'gang');if(p.susp)await npcTurn(p,'susp')}}catch(e){console.error(e)}return r}}
+{const _le=landEffect;landEffect=async function(p,t){const r=await _le.apply(this,arguments);try{if(p&&!p.out&&p.pos>=1&&p.pos<=165&&!(p.shield>0)){for(const q of P){if(q===p||q.out)continue;for(const k of ['gang','susp']){if(q[k]&&q[k].pos===p.pos){const win=(d2()+(p.avatar?1:0))>(k==='susp'?d2()+1:d2());const nm=k==='gang'?'Gangmember':'Suspect';
+   if(win){log(`⚔️ ${p.name} lands on ${q.name}'s ${nm} and defeats it`);if(k==='susp'){gain(p,40000);log(`🕵️ ${p.name} gets €40K for the Suspect`)}else gain(p,1000);addKill(p);q[k]=null;q.deaths=k==='gang'?(q.deaths||0)+1:q.deaths}
+   else{log(`⚔️ ${p.name} lands on ${q.name}'s ${nm} and loses`);gain(q,k==='susp'?40000:2000);try{await toHospital(p)}catch(e){}}}}}}}catch(e){console.error(e)}return r}}
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
