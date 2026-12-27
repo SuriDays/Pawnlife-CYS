@@ -1678,7 +1678,7 @@ async function genVisit(p,g){
   else{
     if(g==='Kokoshima'&&p.wp.includes('Guardian')&&st>0){const it=genItem(g,info[4]);addRP(p,it,1);genStock[g]=st-1;floatTxt(p,'🛡️ Guardian +1 '+it,'#5ee6d6');log(`🛡️ Guardian ${p.name} takes 1x ${it} from Kokoshima without a fight`)}
     let fee=g==='Island'?5000:0;if(fee){const a=pay(p,P[o],fee);log(`💸 ${p.name} pays ${eur(a)} to ${P[o].name} (Island)`)}
-    let go=false;if(p.human)go=(await ask('⚔️ Generator Battle (The Landing)',`${g} belongs to ${P[o].name}. You take turns rolling 3 dice and first choose a number. More correct = you win: loot rolls for RP items (now ${st}x ${genItem(g,info[4])}). Owner ahead = you die. Tied = fight for the generator. 0-0 = nothing.`,['⚔️ Battle','Never mind']))===0;else go=Math.random()<.45;
+    let go=false;if(p.human)go=(await ask('⚔️ Generator Battle (The Landing)',`${g} belongs to ${P[o].name}. You take turns rolling 3 dice and first choose a number. More correct = you win: loot rolls for RP items (now ${st}x ${genItem(g,info[4])}). Owner ahead = you die. Tied = fight for the generator. 0-0 = nothing.`,['⚔️ Battle','Never mind']))===0;else go=Math.random()<(window.BOTHEIST?.8:.45);
     if(go)await genHeist(p,P[o],g,info);}
   updateCards()
 }
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798368876';
+const BUILD='1798369666';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3944,6 +3944,32 @@ sp.addEventListener('click',function(){sp.style.opacity='0';sp.style.pointerEven
 <script>
 /* ===== v282: RPS Shop op vakje 46 (Yellow Zone) en 100, Teleport spot 147 (doc Bord 2 Plaatsingen Definitief 25 nov) ===== */
 {const _le=landEffect;landEffect=async function(p,tp){const r=await _le.apply(this,arguments);try{if(p.pos===46&&!p.out&&!p.loc){log('🛒 '+p.name+' stands on the RPS Shop tile in the Yellow Zone');await visitShopHere(p,'RPS Shop')}}catch(e){}return r}}
+</script>
+<script>
+/* ===== v283: Bot-ambitie (Ricky 27 dec): elke ronde kiezen bots zelf een doel: werkpas / eigendom / zone / generator / heist en voeren dat uit (teleport- of scheepskosten betaald). Kansen/drempels = mijn voorstel ===== */
+{const _bb=botBuild;botBuild=async function(p){try{await botAmbition(p)}catch(e){console.error(e)}return _bb.apply(this,arguments)}}
+async function botAmbition(p){
+  if(p.human||p.out||p.sp!==undefined||p.loc||round<1||p.jail>0||p.hosp>0||p.ambR===round)return;
+  const pi=P.indexOf(p),G=p.g||{aggr:1};p.ambR=round;const m=p.money,goals=[];
+  /* 1 werkpas */
+  if(p.wp.length<2&&m>=4500){const c=DATA.werkpassen.filter(w=>w[1]<=m-3500&&!p.wp.includes(w[0])&&!wpTaken(w[0],p));if(c.length)goals.push({k:'wp',w:5,c})}
+  /* 2 eigendom */
+  {const c=DATA.eig.filter(e=>eigOwner[e[0]]===undefined&&e[1]+5000<=m);if(c.length&&m>=9000)goals.push({k:'eig',w:4,c})}
+  /* 3 zone */
+  {const fz=Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===undefined)&&ZONEPRICE(z)*1.5*(p.wp.includes('Estate Agent')?.5:1)+5000<=m);if(fz.length)goals.push({k:'zone',w:3.5,c:fz})}
+  /* 4 generator */
+  {const gs=Object.entries(DATA.ship).filter(s=>(genOwner[s[0]]===undefined||genOwner[s[0]]===pi)&&s[1]+3000<=m);if(gs.length&&round>=2)goals.push({k:'gen',w:3,c:gs})}
+  /* 5 heist */
+  if(intBank>=20000&&DDN()!=='Afternoon'&&!cityOn('kluis')&&m>=7000)goals.push({k:'heist',w:2+Math.min(4,intBank/40000)*G.aggr,c:null});
+  if(!goals.length)return;
+  let t=Math.random()*goals.reduce((s,g)=>s+g.w,0),g=goals[0];for(const x of goals){t-=x.w;if(t<=0){g=x;break}}
+  const fee=x=>{if(m<x+3000)return false;pay(p,null,x);return true};
+  if(g.k==='wp'){if(!fee(2000))return;const w=g.c.sort((a,b)=>b[1]-a[1])[Math.floor(Math.random()*Math.min(2,g.c.length))];if(wpTaken(w[0],p)||p.money<w[1]+500)return;pay(p,null,w[1]);p.wp.push(w[0]);log(`🎯 ${p.name} goes for a work pass: teleports to the Job Market (€2K) and buys ${w[0]}`)}
+  else if(g.k==='eig'){if(!fee(3000))return;const e=g.c.sort((a,b)=>b[1]-a[1])[Math.floor(Math.random()*Math.min(3,g.c.length))];if(eigOwner[e[0]]!==undefined||p.money<e[1])return;pay(p,null,e[1]);eigOwner[e[0]]=pi;log(`🎯 ${p.name} goes for a property: teleports (€3K) and buys ${e[0]}`)}
+  else if(g.k==='zone'){if(!fee(2000))return;const z=pick(g.c),pr=ZONEPRICE(z)*1.5*(p.wp.includes('Estate Agent')?.5:1);if(p.money<pr)return;pay(p,null,pr);const id=freeZone(z);if(id===undefined)return;claim(p,id);try{makelaarBonus(p,id)}catch(e){}log(`🎯 ${p.name} goes for a zone: teleports (€2K) and buys ${z}`)}
+  else if(g.k==='gen'){const s=g.c.sort((a,b)=>(genOwner[a[0]]===pi)-(genOwner[b[0]]===pi)||b[1]-a[1])[0];log(`🎯 ${p.name} goes for generator ${s[0]}`);window.BOTHEIST=1;try{await sailTo(p,s[0],s[1])}finally{window.BOTHEIST=0}}
+  else if(g.k==='heist'){if(!fee(5000))return;log(`🎯 ${p.name} goes for a Bank Heist: teleports to the Bank (€5K)`);await heist(p)}
+  updateCards()}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
