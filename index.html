@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798369809';
+const BUILD='1798369941';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3965,6 +3965,8 @@ async function botAmbition(p){
   {const fz=Object.keys(DATA.zones).filter(z=>DATA.zones[z].some(i=>zoneOwner[i]===undefined)&&ZONEPRICE(z)*1.5*(p.wp.includes('Estate Agent')?.5:1)+5000<=m);if(fz.length)goals.push({k:'zone',w:3.5,c:fz})}
   /* 4 generator */
   {const gs=Object.entries(DATA.ship).filter(s=>(genOwner[s[0]]===undefined||genOwner[s[0]]===pi)&&s[1]+3000<=m);if(gs.length&&round>=2)goals.push({k:'gen',w:3,c:gs})}
+  /* 6 space (Ricky 27 dec: bots gaan naar Outer Space) */
+  {const need=(hasSuit(p)?0:20000)+(p.ticket?0:30000);if(round>=3&&p.pos>=1&&p.pos<=164&&!p.back&&m>=need+6000)goals.push({k:'space',w:3.5,c:null})}
   /* 5 heist */
   if(intBank>=20000&&DDN()!=='Afternoon'&&!cityOn('kluis')&&m>=7000)goals.push({k:'heist',w:2+Math.min(4,intBank/40000)*G.aggr,c:null});
   if(!goals.length)return;
@@ -3974,6 +3976,7 @@ async function botAmbition(p){
   else if(g.k==='eig'){if(!fee(3000))return;const e=g.c.sort((a,b)=>b[1]-a[1])[Math.floor(Math.random()*Math.min(3,g.c.length))];if(eigOwner[e[0]]!==undefined||p.money<e[1])return;pay(p,null,e[1]);eigOwner[e[0]]=pi;log(`🎯 ${p.name} goes for a property: teleports (€3K) and buys ${e[0]}`)}
   else if(g.k==='zone'){if(!fee(2000))return;const z=pick(g.c),pr=ZONEPRICE(z)*1.5*(p.wp.includes('Estate Agent')?.5:1);if(p.money<pr)return;pay(p,null,pr);const id=freeZone(z);if(id===undefined)return;claim(p,id);try{makelaarBonus(p,id)}catch(e){}log(`🎯 ${p.name} goes for a zone: teleports (€2K) and buys ${z}`)}
   else if(g.k==='gen'){const s=g.c.sort((a,b)=>(genOwner[a[0]]===pi)-(genOwner[b[0]]===pi)||b[1]-a[1])[0];log(`🎯 ${p.name} goes for generator ${s[0]}`);window.BOTHEIST=1;try{await sailTo(p,s[0],s[1])}finally{window.BOTHEIST=0}}
+  else if(g.k==='space'){if(!fee(2000))return;if(!hasSuit(p)){payExt(p,20000);p.suit=true}if(!p.ticket){payExt(p,30000);p.ticket=true}log(`🎯🚀 ${p.name} goes to Outer Space: buys Space Suit/Rocket Ticket at the Space Shop and takes off from a Launchpad`);const lp=[...LAUNCH].sort((x,y)=>Math.abs(ringDist(p.pos,x))-Math.abs(ringDist(p.pos,y)))[0];if(!fee(2000))return;await jump(p,lp,800);p.ticket=false;p.back=true;await enterSpace(p,rocketDest(),'Rocket')}
   else if(g.k==='heist'){if(!fee(5000))return;log(`🎯 ${p.name} goes for a Bank Heist: teleports to the Bank (€5K)`);await heist(p)}
   updateCards()}
 </script>
