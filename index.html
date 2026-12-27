@@ -912,7 +912,7 @@ function say(s){$('#status').innerHTML=s}
 function floatTxt(p,s,c='#fff'){floaters.push({x:p.d.x,y:p.d.y,s,c,t0:gT});try{if(/^\+/.test(s))fxAt(p,'coin');else if(/(?:ziekenhuis|hospital)/.test(s)){}else if(/Prison/.test(s))fxAt(p,'jail')}catch(e){}}
 const RPV={};const PRICE={};const VEIG=new Set();
 function rpTotal(p){let s=0;for(const k in p.rpi)s+=(RPV[k]||0)*p.rpi[k];return s}
-function itemIcon(n){const m=[[/ship ticket|ticket/i,'🎫'],[/shield/i,'🛡️'],[/lucky/i,'🍀'],[/blessing/i,'✨'],[/grab/i,'💰'],[/chest/i,'🧰'],[/you.re welcome/i,'🎁'],[/❔/,'❔'],[/lottery/i,'🎟️'],[/skip/i,'⏭️'],[/reverse/i,'🔄'],[/car/i,'🚗'],[/(?:touw|rope)/i,'🪢'],[/landmine/i,'💣'],[/(?:granaat|grenade)/i,'💣'],[/rps/i,'💎']];for(const[r,i]of m)if(r.test(n))return i;return'📜'}
+function itemIcon(n){const m=[[/berenclaw/i,'🐻'],[/ship ticket|ticket/i,'🎫'],[/shield/i,'🛡️'],[/lucky/i,'🍀'],[/blessing/i,'✨'],[/grab/i,'💰'],[/chest/i,'🧰'],[/you.re welcome/i,'🎁'],[/❔/,'❔'],[/lottery/i,'🎟️'],[/skip/i,'⏭️'],[/reverse/i,'🔄'],[/car/i,'🚗'],[/(?:touw|rope)/i,'🪢'],[/landmine/i,'💣'],[/(?:granaat|grenade)/i,'💣'],[/rps/i,'💎']];for(const[r,i]of m)if(r.test(n))return i;return'📜'}
 const WEAP={'Tank':4,'Rocket Launcher':3,'Sniper':3,'Pistol':2,'Grenade':2,'Sword':1};
 const KOGEL={'Tank':5000,'Rocket Launcher':4000,'Sniper':2000,'Pistol':1500};
 function ammoOf(p,w){if(!KOGEL[w])return 99;p.ammo=p.ammo||{};if(!p.weapons.includes(w)){delete p.ammo[w];return 0}if(p.ammo[w]===undefined)p.ammo[w]=3;return p.ammo[w]}
@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798400893';
+const BUILD='1798400916';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
