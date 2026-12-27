@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798399405';
+const BUILD='1798399737';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3973,7 +3973,7 @@ async function botAmbition(p){
   /* 6 space (Ricky 27 dec: bots gaan naar Outer Space) */
   {const need=(hasSuit(p)?0:20000)+(p.ticket?0:30000);if(round>=3&&p.pos>=1&&p.pos<=164&&!p.back&&m>=need+6000)goals.push({k:'space',w:3.5,c:null})}
   /* 5 heist */
-  if(intBank>=20000&&DDN()!=='Afternoon'&&!cityOn('kluis')&&m>=7000)goals.push({k:'heist',w:2+Math.min(4,intBank/40000)*G.aggr,c:null});
+  if(intBank>=20000&&DDN()!=='Afternoon'&&!cityOn('kluis')&&m>=7000)goals.push({k:'heist',w:.4+Math.min(1.6,intBank/100000)*G.aggr,c:null});
   if(!goals.length)return;
   let t=Math.random()*goals.reduce((s,g)=>s+g.w,0),g=goals[0];for(const x of goals){t-=x.w;if(t<=0){g=x;break}}
   const fee=x=>{if(m<x+3000)return false;pay(p,null,x);return true};
