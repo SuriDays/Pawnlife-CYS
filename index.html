@@ -343,7 +343,7 @@ const AVATARS={ // naam: [GP, kleur, symbool]
 /* ===== spelstatus ===== */
 let MODE2='std',MODE='std',P=[],cur=0,round=1,MAXR=12,START$=10000,started=false,over=false,focus=null,floaters=[],gT=0;
 const WEERS=[['☀️ Sun','All Over Start amounts +€500',30],['🌧️ Rain','Car slides away: no +6 steps',25],['⛈️ Thunder','Anyone who rolls doubles on the Bridge misses a turn',12],['🌫️ Mistig','Nobody can see each other: no fights this round',15],['❄️ Snow','All rolls −1 step',8],['💨 Storm','Storm damage: everyone pays €500',10]];
-let jackpot=10000,cones={},works=null,FLIT=[180,213,246],planOwner={},weer=WEERS[0],opened=false,mines={},traps={},zoneLvl={},spaceBank=50000,eigOwner={},zoneOwner={},genOwner={},genStock={},avatarOwner={},intBank=0,extBank=1000000,spawns={},golems=[],golemWait=0;
+let jackpot=10000,cones={},works=null,FLIT=[180,213,246],planOwner={},weer=WEERS[0],opened=false,mines={},claws={},traps={},zoneLvl={},spaceBank=50000,eigOwner={},zoneOwner={},genOwner={},genStock={},avatarOwner={},intBank=0,extBank=1000000,spawns={},golems=[],golemWait=0;
 const cam={x:0,y:0};
 let rot=0,viewP=null,camFree=false,lastCur=null,FOLLOW=true;try{FOLLOW=localStorage.getItem('pl_follow')!=='0'}catch(e){}const CX0=37,CY0=21;
 function rotXY(x,y,k){if(!k)return[x,y];let dx=x-CX0,dy=y-CY0;for(let i=0;i<k;i++){const t=dx;dx=-dy;dy=t}return[CX0+dx,CY0+dy]}
@@ -1605,7 +1605,7 @@ async function shopMenu(p,shop){
     else if(shop==='Black Smith'){const fl=bsFreeLeft(p),I=bsInfo(p);
       opts=DATA.prijzen.filter(r=>r[0]==='Black Smith').map(r=>{const own=r[3]==='Weapon'&&p.weapons.includes(r[1]),full=r[3]==='Item'&&p.items.length>=5,pr=bsPrice(p,r[2]),fr=fl>0&&!own&&!full;return{l:`${r[3]==='Weapon'?'🔫':itemIcon(r[1])} ${r[1]}${r[3]==='Weapon'&&KOGEL[r[1]]?' (+3 bullets)':''} · ${fr?'FREE 🎁':eur(pr)}${I.isW&&!fr?' (−50%)':''}`,k:'bs',row:r,price:pr,free:fr,dis:own||full||(!fr&&p.money<pr)}});
       p.weapons.forEach(w=>{if(KOGEL[w]){const pr=bsPrice(p,KOGEL[w]);opts.push({l:`🔸 Bullet ${w} +1 · ${eur(pr)} (now ${ammoOf(p,w)})`,k:'bsk',w,n:1,price:pr,dis:p.money<pr});opts.push({l:`🔸 Bullets ${w} +3 · ${eur(pr*3)}`,k:'bsk',w,n:3,price:pr*3,dis:p.money<pr*3})}});
-      opts.push({l:'🐻 BerenClaw · €8K (binnenkort)',k:'bs0',price:0,dis:true})}
+      }
     else if(shop==='Hospital'||shop==='Cemetery'){opts=[{l:'🏥 Genees (verwijder 🏥) · €2K',k:'heal',price:2000,dis:!p.hosp||p.money<2000},{l:'⛓️ Prison bail · €2K',k:'bail',price:2000,dis:!p.jail||p.money<2000}]}
     else{const rows=DATA.prijzen.filter(r=>r[0]===(shop==='RPS Shop'?'RangPointShop':shop));opts=rows.map(r=>{const full=r[3]==='Item'&&p.items.length>=5||r[3]==='Ability'&&r[4]==1&&p.items.length>=5,bad=(r[3]==='Avatar'&&(p.avatar||avatarOwner[r[1]]))||(r[3]==='Ability'&&abTaken(r[1])),pr=shopDisc(p,shop,r[2]);return{l:`${r[3]==='RP'?'💎':r[3]==='Weapon'?'🔫':r[3]==='Avatar'?'👑':itemIcon(r[1])} ${r[1]} · ${eur(pr)}${pr<r[2]?' (−50%)':''}`,k:'buy',row:r,price:pr,dis:p.money<pr||full||bad}})}
     if(p.human){if(zoneRows(p).length)opts.push({l:'⬆️ Upgrade zones (right away)',k:'upg'});[...new Set(p.items)].filter(it=>!/Ticket|Landmine|Trapcard/.test(it)).forEach(it=>opts.push({l:`🎒 Use ${it} (immediately)`,k:'use',n:it}))}
@@ -1792,6 +1792,7 @@ async function landEffect(p,teleported){
   if(FLIT.includes(id)&&p.dbl){const a=pay(p,null,2000);floatTxt(p,'📸 flitsboete −'+eur(a),'#ffb86a');sBad();log(`📸 ${p.name} gets flashed (rolled doubles): fine ${eur(a)}`)}
   if(works&&works.id===id&&round-works.r<=0&&!p.shield){p.skip=1;floatTxt(p,'🚧 Roadworks','#ffb86a');log(`🚧 ${p.name} is stuck in the roadworks: 1 turn left`)}
   if(mines[id]!==undefined&&mines[id]!==pi){const mo=P[mines[id]];delete mines[id];if(p.shield>0){log(`💣 ${p.name} steps on a Landmine but ❌ protects`)}else{floatTxt(p,'💣 LANDMINE!','#ff6a6a');fxAt(p,'boom');log(`💣 ${p.name} steps on a Landmine!`);if(mo&&mo.avatar&&!NOSTEAL.includes(mo.avatar)&&p.money>0){const m=pay(p,mo,p.money);log(`💣💰 Avatar ${mo.avatar} of ${mo.name} takes all the money (${eur(m)}) and ${p.name} dies immediately`);addKill(mo,1);await die(p,'Landmine')}else await toHospital(p)}}
+  if(claws[id]!==undefined&&claws[id]!==pi){const co=P[claws[id]];delete claws[id];if(p.shield>0){log(`🐻 ${p.name} steps on a BerenClaw but ❌ protects`)}else{floatTxt(p,'🐻 STUCK!','#ffb0b0');fxAt(p,'boom');log(`🐻 ${p.name} is caught by the BerenClaw of ${co?co.name:'?'}: no movement and skips the next turn`);p.skip=1;const ri=p.items.indexOf('Rope');let esc=false;if(ri>=0){if(p.human)esc=(await ask('🐻 BerenClaw','You are stuck. Use your Rope to break free? (proposal)',['🪢 Use Rope','Stay stuck']))===0;else esc=true;if(esc){p.items.splice(ri,1)}}else if(p.money>=1000){if(p.human)esc=(await ask('🐻 BerenClaw','You are stuck. Pay €1K to break free? (proposal)',['Pay €1K','Stay stuck']))===0;else esc=Math.random()<.5;if(esc)pay(p,null,1000)}if(esc){p.skip=0;log(`🐻 ${p.name} breaks free`)}}}
   if(traps[id]!==undefined&&traps[id]!==pi){delete traps[id];floatTxt(p,'🪤 Trapcard!','#ffb0b0');log(`🪤 ${p.name} walks into a Trapcard: 1 turn left`);p.skip=1}
   for(const q of P.filter(q=>q!==p&&q.pos===id&&!q.out&&!q.loc))await fight(p,q);
   if(spawns[id]){delete spawns[id];log(`📦 ${p.name} takes a Random Spawn`);wpGain('Postman',1000,'spawn taken',null);await spinWheel(p,'Random Spawn (R.S)')}
@@ -1917,6 +1918,7 @@ async function useItem(p,i){
   if(it==='Grenade 💣'){canUse=false;try{await shootMenu(p)}finally{canUse=true}return}
   if(ABUSE[it]){canUse=false;try{await useAbility(p,it)}finally{canUse=true}return}
   if(wn){p.items.splice(i,1);canUse=false;await spinWheel(p,wn);canUse=true;updateCards();return}
+  if(it==='BerenClaw'){if(p.sp!==undefined||p.pos<1||p.pos>296){floatTxt(p,'Can only be placed on the board','#fff');return}if(Object.keys(claws).length>=3){floatTxt(p,'Max 3 BerenClaws on the field','#fff');log('🐻 Max 3 BerenClaws on the field at the same time');return}p.items.splice(i,1);claws[p.pos]=P.indexOf(p);floatTxt(p,'🐻 placed','#fff');log(`🐻 ${p.name} places a BerenClaw on tile ${p.pos}`);updateCards();return}
   if(it==='Landmine'||it==='Trapcard'){if(p.sp!==undefined||p.pos<1||p.pos>296){floatTxt(p,'Can only be placed on the board','#fff');return}p.items.splice(i,1);(it==='Landmine'?mines:traps)[p.pos]=P.indexOf(p);floatTxt(p,it==='Landmine'?'💣 gelegd':'🪤 gelegd','#fff');log(`${it==='Landmine'?'💣':'🪤'} ${p.name} places a ${it} on tile ${p.pos}`);updateCards();return}
   if(it==='2X RP'){p.items.splice(i,1);p.rp2R=round;floatTxt(p,'✨ 2X RP this round','#ffd23f');log(`✨ ${p.name} drinks 2X RP: all RP gained this round counts double (proposal)`);updateCards();return}
   if(it==='Instant Kill'){p.items.splice(i,1);p.ik=true;floatTxt(p,'☠️ Instant Kill ready','#f55');log(`☠️ ${p.name} drinks Instant Kill: wins the next fight (proposal)`);updateCards();return}
@@ -2005,6 +2007,7 @@ async function useAbility(p,it){
   p.abCD[it]=round;await A.f(p,t);log(`✨ ${p.name} uses ${it}${t?' op '+t.name:''}: ${A.t.split(':')[1]||''}`);floatTxt(p,'✨ '+it,'#ffd23f');updateCards();return true}
 /* ===== bots gebruiken items ===== */
 async function botItems(p){try{if(round>=3&&Math.random()<.5){for(const tx of ['Elite Tax','Zone Tax%','Ground Lease'])if(p.items.includes(tx)){await useAbility(p,tx);break}}if(opened&&round>=1&&p.shotT!==(p.turnNo||0)&&Math.random()<.5){const ws=p.weapons.filter(w=>!KOGEL[w]||ammoOf(p,w)>0).sort((a,b)=>(WEAP[b]||0)-(WEAP[a]||0));for(const w of ws){const tg=inRangeW(p,w).filter(q=>q.shield<=0);if(tg.length){p.shotR=round;await shootAt(p,pick(tg),w);break}}}for(const it of ['Ghost','Zeus','Nemisis'])if(p.items.includes(it)&&Math.random()<.25)await useAbility(p,it)}catch(e){console.error(e)}
+  {const i=p.items.indexOf('BerenClaw');if(i>=0&&p.pos>=1&&p.pos<=165&&p.sp===undefined&&Object.keys(claws).length<3){p.items.splice(i,1);claws[p.pos]=P.indexOf(p);log(`🐻 ${p.name} places a BerenClaw`)}}
   for(const it of ['Landmine','Trapcard']){const i=p.items.indexOf(it);if(i>=0&&p.pos>=1&&p.pos<=165&&p.sp===undefined){p.items.splice(i,1);(it==='Landmine'?mines:traps)[p.pos]=P.indexOf(p);log(`${it==='Landmine'?'💣':'🪤'} ${p.name} places a ${it}`)}}
   const bi=p.items.indexOf('Fire Truck'),ci=p.items.indexOf('Car');if(bi>=0){p.items.splice(bi,1);p.carBoost=10}else if(ci>=0){p.items.splice(ci,1);p.carBoost=true}
   for(let k=0;k<3;k++){const i=p.items.findIndex(x=>WNAME[x]||x==='Casino Ticket');if(i<0)break;const it=p.items[i];if(WNAME[it]){p.items.splice(i,1);await spinWheel(p,WNAME[it])}else{p.items.splice(i,1);gain(p,3000)}}}
@@ -2393,8 +2396,8 @@ try{if(localStorage.getItem('pl_autoresume')){localStorage.removeItem('pl_autore
 addEventListener('pagehide',()=>{try{saveGame()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden){try{saveGame()}catch(e){}}});
 $('#repB').style.display=replaysAll().length?'':'none';$('#repB').onclick=()=>{$('#smodal').innerHTML='<h2>🎞️ Replays</h2><div class="sbar"><button class="btn red" data-a="close">Close</button></div>'+replaysHTML();$('#sov').style.display='flex'};
 const zoomBy=f=>{S=Math.max(.1,Math.min(2.6,S*f));resize()};$('#zin').onclick=()=>zoomBy(1.2);$('#zout').onclick=()=>zoomBy(1/1.2);document.addEventListener('keydown',e=>{if(e.key==='+'||e.key==='=')zoomBy(1.15);if(e.key==='-'||e.key==='_')zoomBy(1/1.15)});
-{const L=[[1,'volgen (1x)'],[3,'rustig (3x)'],[8,'vlot (8x)'],[25,'razend (25x)']];const lab=()=>{const c=L.find(x=>x[0]===BOTX)||L[3];$('#botx').textContent='🤖 Bots: '+c[1]};lab();$('#botx').onclick=()=>{const i=L.findIndex(x=>x[0]===BOTX);BOTX=L[(i+1)%L.length][0];try{localStorage.setItem('pl_botx',BOTX)}catch(e){}lab()}}
-$('#spd').onclick=()=>{{const SL=[1,2,3,5,10];speed=SL[(SL.indexOf(speed)+1)%SL.length]||1;$('#spd').textContent='⏩ '+speed+'x'}};
+{const L=[[1,'volgen (1x)'],[3,'rustig (3x)'],[8,'vlot (8x)'],[10,'x10'],[15,'x15'],[20,'x20'],[25,'razend (25x)']];const lab=()=>{const c=L.find(x=>x[0]===BOTX)||L[L.length-1];$('#botx').textContent='🤖 Bots: '+c[1]};lab();$('#botx').onclick=()=>{const i=L.findIndex(x=>x[0]===BOTX);BOTX=L[(i+1)%L.length][0];try{localStorage.setItem('pl_botx',BOTX)}catch(e){}lab()}}
+$('#spd').onclick=()=>{{const SL=[1,2,3,5,10,15,20];speed=SL[(SL.indexOf(speed)+1)%SL.length]||1;$('#spd').textContent='⏩ '+speed+'x'}};
 $('#rotL').onclick=()=>setRot(rot-1);$('#rotR').onclick=()=>setRot(rot+1);$('#rotB').onclick=()=>setRot(0);
 function backFollow(){viewP=null;camFree=false;$('#folB').style.display='none';updateCards()}
 $('#folB').onclick=backFollow;
@@ -2420,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798393885';
+const BUILD='1798397585';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
