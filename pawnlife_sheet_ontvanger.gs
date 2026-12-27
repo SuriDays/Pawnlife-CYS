@@ -18,7 +18,17 @@ function doPost(e) {
     var g = ss.getSheetByName('App_Games') || ss.insertSheet('App_Games');
     if (g.getLastRow() === 0) g.appendRow(['Ontvangen', 'Game', 'Gamemode', 'Spelers', 'Winnaar (plek 1)']);
     g.appendRow([new Date(), d.game, d.mode, d.rows.length, d.rows[0] ? d.rows[0][6] : '']);
-    return uit_({ ok: true, rijen: d.rows.length });
+    if (d.rounds && d.rounds.length) {
+      var r = ss.getSheetByName('App_Rondes') || ss.insertSheet('App_Rondes');
+      if (r.getLastRow() === 0) r.appendRow(['Game', 'Ronde', 'Speler', 'Geld (eind ronde)', 'RP', 'Kills', 'Deaths', 'Positie (vakje)', 'Uit']);
+      var lr = r.getLastRow();
+      if (lr > 1) {
+        var gg = r.getRange(2, 1, lr - 1, 1).getValues();
+        for (var j = gg.length - 1; j >= 0; j--) if (String(gg[j][0]) === String(d.game)) r.deleteRow(j + 2);
+      }
+      r.getRange(r.getLastRow() + 1, 1, d.rounds.length, 9).setValues(d.rounds);
+    }
+    return uit_({ ok: true, rijen: d.rows.length, rondes: (d.rounds || []).length });
   } catch (err) {
     return uit_({ ok: false, fout: String(err) });
   }

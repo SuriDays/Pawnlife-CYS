@@ -2219,7 +2219,7 @@ async function finish(){over=true;brainLearnGame();try{localStorage.removeItem(S
   modal(`<h2>🏆 EINDSTAND</h2>${DS}${TS}${BS}<p>${r.map((p,i)=>`${(['🥇','🥈','🥉'][i]||(i+1)+'.')} ${aniOf(p.animal).e} <b>${p.name}</b>${p.out?' ☠️':''}: ${eur(score(p))} <small>(💰${eur(p.money)} 💎${eur(rpTotal(p))} ⚔️${p.kills})</small>`).join('<br>')}</p>${CR?`<h3>⭐ Match-rating <small>(voorstel)</small></h3><div class="twrap" style="max-height:30vh"><table>${CR.res.map(x=>`<tr><td>${x.place}.</td><td style="color:${x.p.color}">${x.p.name}${x.p===CR.mv.p?' 🏅 MVP':''}</td><td><b>${x.rt.toFixed(1)}</b></td><td>${dna(x.p)}</td><td>Potjes ${x.c.g.length} · Rank ${RANKS[rankOf(sum(x.c.g,y=>y.rp))][0]}</td></tr>`).join('')}</table></div>`:''}<div id="btns"><button class="btn" onclick="startReplay(replaysAll()[0])">🎞️ Replay</button><button class="btn" onclick="openStats()">📊 All stats</button><button class="btn go" onclick="location.reload()">↻ Play again</button></div>`);say('Game afgelopen!')}
 let tv={},TIMER=0,REC=[],LOGALL=[];
 /* ===== Herhaling ===== */
-function snap(){try{REC.push({r:round,c:cur,pos:P.map(p=>p.pos),m:P.map(p=>p.money),k:P.map(p=>p.kills),o:P.map(p=>!!p.out),li:LOGALL.length})}catch(e){}}
+function snap(){try{REC.push({r:round,c:cur,pos:P.map(p=>p.pos),m:P.map(p=>p.money),k:P.map(p=>p.kills),o:P.map(p=>!!p.out),li:LOGALL.length,rp:P.map(p=>{try{return rpTotal(p)}catch(e){return 0}}),d:P.map(p=>(p.st&&p.st.deaths)||0)})}catch(e){}}
 function replaysAll(){try{return JSON.parse(localStorage.getItem(RKEY)||'[]')}catch(e){return[]}}
 function saveReplay(res){try{const R=replaysAll();snap();R.unshift({d:Date.now(),mode:MODE,names:P.map(p=>({name:p.name,animal:p.animal,color:p.color})),REC,LOG:LOGALL.slice(-900),order:res.res.map(x=>x.p.name)});localStorage.setItem(RKEY,JSON.stringify(R.slice(0,5)))}catch(e){try{localStorage.setItem(RKEY,JSON.stringify([{d:Date.now(),mode:MODE,names:P.map(p=>({name:p.name,animal:p.animal,color:p.color})),REC:REC.filter((_,i)=>i%2===0),LOG:LOGALL.slice(-300),order:[]}]))}catch(_){}}}
 let RPY=null;
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798369941';
+const BUILD='1798381701';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3218,9 +3218,10 @@ function build(){const nr=+(localStorage.getItem('pl_gamenr')||58),mode=(typeof 
   set('Generators',gen(p)||'');set('Eigendommen',eg(p)||'');set('Zones',zn(p)||'');set('Persoon in register?','JA');set('Sleutel',nr+'|'+p.name);set('Team',bl(p.name));set('GP',typeof gpOf==='function'?gpOf(p):'');try{set('AP (punten)',Math.round(score(p)));const top5=(f,asc)=>{const L=[...P].sort((x,y)=>asc?f(x)-f(y):f(y)-f(x)).slice(0,5);return L.includes(p)&&(asc||f(p)>0)?1:0};set('Trofeeen (aantal)',top5(q=>q.kills||0)+top5(q=>rpTotal(q))+top5(q=>nw(q))+top5(q=>q.st.deaths||0,true)+top5(q=>q.rounds||0))}catch(e){}
   rows.push(r)});
  let ex=null;try{const L=sheetTSV().split('\n'),H=L[0].split('\t');ex={h:H,r:L.slice(1).map(l=>l.split('\t'))}}catch(e){}
- return{game:nr,mode,header:GH,rows,ex,t:Date.now()}}
+ let rounds=[];try{const last={};REC.forEach(s=>{last[s.r]=s});Object.keys(last).map(Number).sort((a,b)=>a-b).forEach(r=>{const s=last[r];P.forEach((p,i)=>{if(s.m[i]===undefined)return;rounds.push([nr,r,p.name,s.m[i],s.rp?s.rp[i]:'',s.k[i],s.d?s.d[i]:'',s.pos[i],s.o[i]?'out':''])})})}catch(e){}
+ return{game:nr,mode,header:GH,rows,ex,rounds,t:Date.now()}}
 const tsv=R=>[R.header.join('\t'),...R.rows.map(r=>r.join('\t'))].join('\n');
-async function send(R){const u=localStorage.getItem('pl_sheeturl');if(!u)return'no-url';try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:localStorage.getItem('pl_sheettoken')||'',game:R.game,mode:R.mode,header:R.header,rows:R.rows})});return'sent'}catch(e){return'error: '+e.message}}
+async function send(R){const u=localStorage.getItem('pl_sheeturl');if(!u)return'no-url';try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:localStorage.getItem('pl_sheettoken')||'',game:R.game,mode:R.mode,header:R.header,rows:R.rows,rounds:R.rounds||[]})});return'sent'}catch(e){return'error: '+e.message}}
 window.__plSend=send;
 window.__plSheet=function(){const R=lsg('pl_lastres',null),nr=localStorage.getItem('pl_gamenr')||58,u=localStorage.getItem('pl_sheeturl')||'';
  const h=`<h2>📤 Google Sheet</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <button class="btn" id="shP">👤 Profile</button></div>
