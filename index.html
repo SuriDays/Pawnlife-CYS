@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798400500';
+const BUILD='1798400893';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4000,6 +4000,34 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
  b.onclick=()=>{const on=d.style.display==='none';d.style.display=on?'block':'none';b.style.background=on?'#ffd23f':'';if(on){draw();t=setInterval(draw,1500)}else{clearInterval(t)}};
  const NEWS=[[/Bank Heist/i,/robs the Internal Bank|heist.*(?:success|\+€)|BANK HEIST!? ?(?:success|rob)/i,'🏦 HEIST!'],[/becomes? the new leader|takes the lead/i,/./,'👑 NEW LEADER'],[/KILL|kills|killed/,/\bis the first kill\b|first blood/i,'🩸 FIRST BLOOD'],[/goes to Outer Space|flies to space/i,/./,'🚀 SPACE'],[/BerenClaw/i,/is caught/i,'🐻 STUCK'],[/takes over generator/i,/./,'🏭 GENERATOR STOLEN']];
  const _l=log;log=function(m){try{if(typeof m==='string'&&typeof showBanner==='function'){for(const n of NEWS){if(n[0].test(m)&&n[1].test(m)){showBanner(n[2],'#ffd23f');break}}}}catch(e){}return _l.apply(this,arguments)}}
+</script>
+<script>
+/* ===== v291 (Ricky 27 dec): 1) minder pixels + automatisch lager bij traag (Kwaliteit-knop ⚙️), 2) ℹ️ info bij elk item/werkpas/wapen/avatar (tik in ℹ️-stand of houd 0,5 sec ingedrukt) ===== */
+{const QS=[.5,.75,1,1.5],QL=['Low','Medium','Normal','High'];let qi=+(localStorage.getItem('pl_qi')||1);if(!(qi>=0&&qi<QS.length))qi=1;
+ const base=Math.min(2,window.devicePixelRatio||1);const apply=()=>{dpr=Math.max(.4,Math.min(base,QS[qi]));try{resize()}catch(e){}};apply();
+ const b=document.createElement('button');b.className='btn';b.id='qB';b.style.cssText='position:fixed;right:8px;top:376px;z-index:31;width:46px;height:46px;border-radius:50%;font-size:11px;padding:0;line-height:1.1';const lab=()=>{b.innerHTML='⚙️<br>'+QL[qi]};lab();document.body.appendChild(b);
+ b.onclick=()=>{qi=(qi+1)%QS.length;localStorage.setItem('pl_qi',qi);apply();lab();try{showBanner('⚙️ '+QL[qi],'#9be7ff')}catch(e){}};
+ /* auto: bij < 28 beelden/s eerst lager */
+ let n=0,t0=performance.now(),low=0;const loop=now=>{n++;if(now-t0>2500){const f=n*1000/(now-t0);n=0;t0=now;try{if(started&&f<28&&qi>0&&low++>=1){qi--;low=0;apply();lab();log('⚙️ Game was slow ('+Math.round(f)+' fps): quality lowered to '+QL[qi])}else if(f>=28)low=0}catch(e){}}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+{const ib=document.createElement('button');ib.className='btn';ib.id='infB';ib.textContent='ℹ️';ib.style.cssText='position:fixed;right:8px;top:430px;z-index:31;width:46px;height:46px;border-radius:50%;font-size:22px;padding:0';document.body.appendChild(ib);let on=false;
+ const pop=document.createElement('div');pop.id='itemInfo';pop.style.cssText='position:fixed;left:50%;bottom:130px;transform:translateX(-50%);z-index:40;background:rgba(10,8,30,.95);color:#fff;border:3px solid #ffd23f;border-radius:12px;padding:10px 12px;font:13px/1.35 ui-monospace,Menlo,monospace;max-width:92vw;width:340px;display:none';document.body.appendChild(pop);
+ pop.onclick=()=>{pop.style.display='none'};
+ const price=n=>{const r=(DATA&&DATA.prijzen||[]).find(x=>x[1]===n);return r?`${r[0]} · €${r[2]/1000}K`:''};
+ const info=(kind,name)=>{let t='',ic='';try{
+   if(kind==='item'){ic=itemIcon(name);t=(typeof AB!=='undefined'&&AB[name])||(typeof EV!=='undefined'&&EV[name])||'';if(!t&&name==='Shield')t='Blocks 1 attack, then disappears. Not Rocket Launcher/Tank.';if(!t&&name==='Max Shield')t='Blocks everything; Rocket Launcher/Tank break it in 1 hit without damage.';if(!t&&name==='Rope')t='+5 tiles 1x per round, or escape prison/hospital.';if(!t&&name==='BerenClaw')t='Place on your tile (max 3 on the field). Whoever lands on it is stuck: no movement and skips the next turn. Break free with a Rope or €1K.';if(!t&&name==='Landmine')t='Place on your tile (max 3 on the field). Whoever steps on it gets hurt.';if(!t&&/Ticket/.test(name))t='Ticket: gives access to the place named on it.';const pr=price(name);if(pr)t+=`<br><b>Shop:</b> ${pr}`}
+   else if(kind==='wp'){ic='💼';t=(typeof WPRULE!=='undefined'&&WPRULE[name])||'';const w=(DATA.werkpassen||[]).find(x=>x[0]===name);if(w)t=(t?t+'<br>':'')+`<b>Start:</b> €${w[1]/1000}K — ${w[2]||''}`;if(!t)t='Work pass: pays a start amount every time you pass Start.'}
+   else if(kind==='weapon'){ic='🔫';const R=(typeof WRANGE!=='undefined'&&WRANGE[name]);t=(R?`Range: ${R} tiles. `:'')+((typeof KOGEL!=='undefined'&&KOGEL[name])?`Bullet €${KOGEL[name]/1000}K each. `:'')+price(name)}
+   else if(kind==='av'){ic=AVATARS[name][2];t=(typeof AV!=='undefined'&&AV[name])||`${AVATARS[name][0]} Guard Points`;t+=`<br><b>Guard Points:</b> ${AVATARS[name][0]}`}
+   else if(kind==='space'){ic='🚀';t='Space Suit (€20K) is required for Outer Space. Rocket Ticket (€30K) flies you there and back from a Launchpad. UFO = personal ship, 30 steps per round on Earth, fuel €10K = 3 trips.'}
+  }catch(e){t=t||'No info found.'}
+  pop.innerHTML=`<div style="font-size:15px"><b>${ic} ${name}</b></div><div style="margin-top:4px">${t||'No info found.'}</div><div style="margin-top:6px;font-size:11px;opacity:.7">tap to close</div>`;pop.style.display='block'};
+ const pl=()=>{const q=P&&P.find(x=>x.human);return q||P[cur]};
+ const lookup=s=>{const p=pl();if(!p)return false;if(s.dataset.i!==undefined){const it=p.items[+s.dataset.i];if(it){info('item',it);return true}}else if(s.dataset.w){if(p.weapons.length){info('weapon',p.weapons[0]);return true}}else{const sl=[...s.parentNode.children].indexOf(s);if(sl===5||sl===6){const w=p.wp[sl-5];if(w){info('wp',w);return true}}else if(sl===8&&p.avatar){info('av',p.avatar);return true}else if(sl===9){info('space','Space gear');return true}}return false};
+ ib.onclick=()=>{on=!on;ib.style.background=on?'#ffd23f':'';pop.style.display='none'};
+ const hb=document.getElementById('hotbar');let lt=null,lp=false;
+ hb.addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)return;if(lp){lp=false;e.stopPropagation();e.preventDefault();return}if(on){if(lookup(s)){e.stopPropagation();e.preventDefault()}}},true);
+ hb.addEventListener('pointerdown',e=>{const s=e.target.closest('.slot');if(!s)return;lt=setTimeout(()=>{lt=null;if(lookup(s))lp=true},500)});['pointerup','pointercancel','pointerleave'].forEach(ev=>hb.addEventListener(ev,()=>{if(lt){clearTimeout(lt);lt=null}}));
+ /* ook op de eigen kaart tik je op een item-icoon: gebruik ℹ️-stand voor andere spelers via hun hotbar niet nodig */ }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
