@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798397881';
+const BUILD='1798398002';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3991,10 +3991,10 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
 </script>
 <script>
 /* ===== v289: LIVE ranglijst (🏆 LIVE knop) + grote meldingen bij belangrijke gebeurtenissen (Ricky 27 dec: kan het spel anders niet volgen op hoge snelheid) ===== */
-{const b=document.createElement('button');b.className='btn';b.id='liveB';b.textContent='🏆 LIVE';const c=document.getElementById('ctl');if(c)c.appendChild(b);
+{const b=document.createElement('button');b.className='btn';b.id='liveB';b.textContent='🏆';b.style.cssText='position:fixed;right:8px;top:322px;z-index:31;width:46px;height:46px;border-radius:50%;font-size:22px;padding:0';document.body.appendChild(b);const K=v=>v>=1e6?(+(v/1e6).toFixed(2))+'M':v>=1e3?(+(v/1e3).toFixed(1))+'K':String(v);
  const d=document.createElement('div');d.id='livePanel';d.style.cssText='position:fixed;left:6px;top:96px;z-index:30;background:rgba(10,8,30,.88);color:#fff;border:3px solid #ffd23f;border-radius:10px;padding:6px 8px;font:12px ui-monospace,Menlo,monospace;display:none;max-width:68vw;max-height:60vh;overflow:auto;line-height:1.35';document.body.appendChild(d);
  let t=null;const nm=n=>n.length>14?n.slice(0,13)+'…':n;
- const draw=()=>{try{if(!P||!P.length)return;const o=[...P].sort((a,b)=>(!!a.out-!!b.out)||rkCmp(a,b)).slice(0,10);d.innerHTML='<b>🏆 Round '+round+' · top 10 (RP)</b><br>'+o.map((p,i)=>(i+1)+'. <span style="color:'+p.color+'">'+nm(p.name)+'</span> 💎'+rpK(rpTotal(p))+' 💰'+rpK(p.money)+' ⚔️'+(p.kills||0)+(p.out?' ☠️':'')).join('<br>')}catch(e){}};
+ const draw=()=>{try{if(!P||!P.length)return;const o=[...P].sort((a,b)=>(!!a.out-!!b.out)||rkCmp(a,b)).slice(0,10);d.innerHTML='<b>🏆 Round '+round+' · top 10 (RP)</b><br>'+o.map((p,i)=>(i+1)+'. <span style="color:'+p.color+'">'+nm(p.name)+'</span> 💎'+K(rpTotal(p))+' 💰'+K(p.money)+' ⚔️'+(p.kills||0)+(p.out?' ☠️':'')).join('<br>')}catch(e){}};
  b.onclick=()=>{const on=d.style.display==='none';d.style.display=on?'block':'none';b.style.background=on?'#ffd23f':'';if(on){draw();t=setInterval(draw,1500)}else{clearInterval(t)}};
  const NEWS=[[/Bank Heist/i,/robs the Internal Bank|heist.*(?:success|\+€)|BANK HEIST!? ?(?:success|rob)/i,'🏦 HEIST!'],[/becomes? the new leader|takes the lead/i,/./,'👑 NEW LEADER'],[/KILL|kills|killed/,/\bis the first kill\b|first blood/i,'🩸 FIRST BLOOD'],[/goes to Outer Space|flies to space/i,/./,'🚀 SPACE'],[/BerenClaw/i,/is caught/i,'🐻 STUCK'],[/takes over generator/i,/./,'🏭 GENERATOR STOLEN']];
  const _l=log;log=function(m){try{if(typeof m==='string'&&typeof showBanner==='function'){for(const n of NEWS){if(n[0].test(m)&&n[1].test(m)){showBanner(n[2],'#ffd23f');break}}}}catch(e){}return _l.apply(this,arguments)}}
