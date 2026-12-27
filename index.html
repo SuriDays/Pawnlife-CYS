@@ -631,7 +631,7 @@ const PLAN=['Mars','Jupiter','Saturn','Neptune','Umbra','Ignis','Aurora','Zenith
 const PCOL=['#c1440e','#d9a066','#e8d28a','#3b6fe0','#6a2a9a','#ff5a1f','#5ee6c8','#fff176'];
 const PITEM={Mars:'Mars Rock',Jupiter:'Storm Core',Saturn:'Ring Fragment',Neptune:'Frozen Star',Ignis:'Magma Gem',Umbra:'Shadow Shard',Aurora:'Aurora Heart',Zenith:'Zenith Core'};
 const SPM=new Map();SPN.forEach((c,i)=>SPM.set(c[0]+','+c[1],i));
-const LAUNCH=new Set([37,118]);
+const LAUNCH=new Set([60,118]);
 function cellKind(x,y){
   if(x>=66&&x<=84&&y>=8&&y<=26){if(x>=74&&x<=76&&y>=16&&y<=18)return{k:'spc',c:'station'};const i=SPM.get(x+','+y);if(i!==undefined)return{k:'spc',c:i%5===0?'planet':'S',i};return{k:'spc',c:'void'}}
   const k=x+','+y;const ri=ringMap.get(k);if(ri!==undefined)return{k:'node',id:ri};
@@ -2420,7 +2420,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798381701';
+const BUILD='1798393877';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3980,6 +3980,11 @@ async function botAmbition(p){
   else if(g.k==='space'){if(!fee(2000))return;if(!hasSuit(p)){payExt(p,20000);p.suit=true}if(!p.ticket){payExt(p,30000);p.ticket=true}log(`🎯🚀 ${p.name} goes to Outer Space: buys Space Suit/Rocket Ticket at the Space Shop and takes off from a Launchpad`);const lp=[...LAUNCH].sort((x,y)=>Math.abs(ringDist(p.pos,x))-Math.abs(ringDist(p.pos,y)))[0];if(!fee(2000))return;await jump(p,lp,800);p.ticket=false;p.back=true;await enterSpace(p,rocketDest(),'Rocket')}
   else if(g.k==='heist'){if(!fee(5000))return;log(`🎯 ${p.name} goes for a Bank Heist: teleports to the Bank (€5K)`);await heist(p)}
   updateCards()}
+</script>
+<script>
+/* ===== v287: Temple zone-events (doc Zone-events Definitief 25 nov: Temple L1 Blessing?, L2 Magical Chest, L3 You're Welcome, L4 O.P Chest). Temple-eigenaar claimt 1x per ronde het event van zijn level (level 1 tot upgrades bestaan = voorstel) ===== */
+ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
+{const _tv=templeVisit;templeVisit=async function(p){const r=await _tv.apply(this,arguments);try{const ow=eigOwner['Temple'];if(ow!==undefined&&P[ow]===p&&p.zeR!==round&&round>=1&&!p.out){const lv=Math.min(4,Math.max(1,p.tmpLv||1));p.zeR=round;p.st.zev=(p.st.zev||0)+1;log(`🎁 Zone event: Temple level ${lv} gives ${ZEV.Temple[lv-1]} to ${p.name} (1x per round)`);await spinWheel(p,ZEV.Temple[lv-1])}}catch(e){}return r}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
