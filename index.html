@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798398002';
+const BUILD='1798399405';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3955,6 +3955,7 @@ sp.addEventListener('click',function(){sp.style.opacity='0';sp.style.pointerEven
 /* Bots jagen altijd RP (Ricky 27 dec): elke ronde geld over → teleport RPS Shop (€5K) en duurste RP-item dat past; vanaf ronde 17 alles erin; buffer lager naarmate het eind nadert */
 async function botRP(p){
   if(p.human||p.out||p.sp!==undefined||p.loc||round<1||p.jail>0||p.hosp>0||p.rpR===round||cityOn('winkel'))return;
+  if(round<12&&!p.back&&P.indexOf(p)%3===0&&p.money>=9000&&p.money<56000){return}/* v290: 1 op de 3 bots spaart tot ronde 12 voor Space Suit + Rocket Ticket (Ricky: bots gaan naar space) */
   const res=round>=17?0:round>=12?1500:3000,fee=p.pos>=1?5000:0;
   const c=DATA.prijzen.filter(r=>r[3]==='RP'&&r[2]<=p.money-res-fee).sort((a,b)=>b[2]-a[2]);if(!c.length)return;
   p.rpR=round;const r=c[0];if(fee)pay(p,null,fee);pay(p,null,r[2]);addRP(p,r[1]);log(`💎🎯 ${p.name} chases RP: teleports to the RPS Shop (€5K) and buys ${r[1]} (${eur(r[2])})`);updateCards()}
