@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798463169';
+const BUILD='1798480597';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3147,8 +3147,8 @@ const loc=n=>lsg('pl_career',{})[n]||{g:0,w:0,k:0,d:0,rp:0,best:0};
 const stat=(l,v)=>`<div style="background:#0003;border-radius:8px;padding:5px 8px;min-width:78px"><small style="opacity:.7">${l}</small><br><b>${esc(v===''?'–':v)}</b></div>`;
 const open=h=>{$('#smodal').innerHTML=h;$('#sov').style.display='flex'};
 function card(x){const l=loc(x.n),b=x.blk||blkOf(x.n);
- return`<h3>👤 ${esc(x.n)} <small>(${esc(x.p)})</small></h3><div class="sbar"><span class="chip">🌌 ${esc(x.u||'–')}</span> <span class="chip">👥 Team ${esc(x.t||'–')}</span> <span class="chip">🛡️ Squad ${esc(x.sq||'–')}</span> ${b?`<span class="chip">🧱 Block ${b}</span>`:''}</div>
- <h4>📊 Sheet career</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',x.g)}${stat('Wins',x.w)}${stat('Top 5',x.top5)}${stat('Best RP',x.best)}${stat('RP total',x.rp)}${stat('Kills',x.k)}${stat('Deaths',x.d)}${stat('Attacked',x.att)}${stat('🏥',x.hosp)}${stat('Rounds',x.rd)}${stat('AP',x.ap)}${stat('Worth',x.worth)}${stat('🏆',x.tr)}</div>
+ return`<h3>👤 ${esc(x.n)} <small>(${esc(x.p)})</small></h3><div class="sbar"><span class="chip">🌌 ${esc(x.u||'–')}</span> <span class="chip">👥 Team ${esc(x.t||'–')}</span> <span class="chip">🛡️ Squad ${esc(x.sq||'–')}</span> ${b?`<span class="chip">🧱 Block ${b}</span>`:''}</div>${(x.bd||[]).length?'<div style="margin:6px 0">'+x.bd.map(t=>'<span class="chip" style="background:#e8bf2a;color:#222">'+esc(t)+'</span>').join(' ')+'</div>':''}
+ <h4>📊 Sheet career</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',x.g)}${stat('Wins',x.w)}${stat('Top 5',x.top5)}${stat('Best RP',x.best)}${stat('RP total',x.rp)}${stat('Kills',x.k)}${stat('Deaths',x.d)}${stat('Attacked',x.att)}${stat('Defended',x.def)}${stat('🏥',x.hosp)}${stat('Rounds',x.rd)}${stat('AP',x.ap)}${stat('Worth',x.worth)}${stat('🏆',x.tr)}</div>
  <h4>📱 Played on this device <small>(added after every game)</small></h4><div style="display:flex;flex-wrap:wrap;gap:5px">${stat('Games',l.g)}${stat('Wins',l.w)}${stat('Kills',l.k)}${stat('Deaths',l.d)}${stat('Best RP',eur(l.best))}${stat('RP total',eur(l.rp))}</div>${window.__plStreak?window.__plStreak(x.n):''}`}
 async function prHome(q){await prLoad();q=(q||'').toLowerCase();const m=me(),x=m&&PR.by[m];
  let h=`<h2>👤 Profile</h2><div class="sbar"><button class="btn red" data-a="close">Close</button> <button class="btn" id="prB">🧱 Blocks</button> <button class="btn" id="prBk">💾 Backup / restore</button></div>`;
