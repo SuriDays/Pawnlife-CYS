@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798481093';
+const BUILD='1798481291';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3246,6 +3246,8 @@ window.__plSync=function(force){const u=localStorage.getItem('pl_sheeturl');if(!
 window.__plApply=function(PR,j){if(!j||!PR||!PR.pers||PR._ap)return;PR._ap=1;const dl=j.delta||{};Object.keys(dl).forEach(n=>{let x=PR.by[n];if(!x){x={n,p:'',t:'',sq:'',u:'',blk:'',g:'0',w:'0',top5:'0',best:'0',rp:'0',k:'0',d:'0',att:'0',def:'0',hosp:'0',rd:'0',ap:'0',worth:'0',tr:'0'};PR.pers.push(x);PR.by[n]=x}const d=dl[n],add=(k,v)=>{x[k]=String(Math.round(pn(x[k])+v))},addF=(k,v)=>{x[k]=pf(pn(x[k])+v)};add('g',d.g);add('w',d.w);add('top5',d.top5);add('k',d.k);add('d',d.d);add('att',d.att);add('def',d.def);add('hosp',d.hosp);add('rd',d.rd);add('tr',d.tr||0);addF('rp',d.rp);addF('ap',d.ap);addF('worth',d.worth);if(d.best>pn(x.best))x.best=pf(d.best)});
 Object.keys(j.badges||{}).forEach(n=>{const x=PR.by[n];if(!x)return;const keep=(x.bd||[]).filter(t=>t.startsWith('🏆 First Wins'));x.bd=keep.concat(j.badges[n].map(t=>(/FIRST ever/.test(t)?'🔪 ':/kills in 1 game/.test(t)?'⚔️ ':'🏆 ')+t))});
 if(j.roster&&j.roster.length>=10){PR.blocks.roster=j.roster;PR.blocks.game='Game '+j.next}};
+window.__plAuto=async function(){try{const j=await window.__plSync(false);if(!j||started)return;const sel=$('#modus');if(sel&&j.mode){const nm=x=>String(x).toLowerCase().replace(/[^a-z]/g,'').replace(/mode$/,'');const want=nm(j.mode);const o=[...sel.options].find(o=>nm(o.text.split('(')[0])===want||o.value===want);if(o){sel.value=o.value;sel.dispatchEvent(new Event('change'))}}const b=$('#all70');if(b&&j.roster&&j.roster.length>=10){b.textContent='👥 All '+j.roster.length+' (Game '+j.next+')';b.click()}}catch(e){}};
+setTimeout(()=>window.__plAuto(),1500);
 window.__plSync(false)}
 /* v298: send ALL data at all times: live snapshot after every turn (max 1 per 20 s) + when the page is closed/hidden. Final result still goes to every tab. */
 {let busy=false,lastT=0;const live=async(force)=>{if(busy||over||!localStorage.getItem('pl_sheeturl')||typeof P==='undefined'||!P.length)return;const now=Date.now();if(!force&&now-lastT<20000)return;busy=true;lastT=now;try{const R=build();R.live=true;lss('pl_livesnap',R);await send(R)}catch(e){}busy=false};window.__plLive=live;

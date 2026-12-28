@@ -139,9 +139,10 @@ function info_() {
     (badges[x[2]] = badges[x[2]] || []).push(x[0] + ' kills in 1 game: #' + rank + ' of all time (Game ' + x[1] + ')');
   });
   // volgende game + spelerslijst uit tab Game_<volgende>
-  var next = maxGame + 1, roster = [];
+  var next = maxGame + 1, roster = [], mode = '';
   var gt = ss.getSheetByName('Game_' + next);
   if (gt) {
+    mode = String(gt.getRange(2, 1).getValues()[0][0]).replace(/^Gamemode:\s*/i, '').trim();
     var a = gt.getRange(5, 1, Math.min(gt.getLastRow(), 130) - 4, 1).getValues(), blk = '';
     a.forEach(function (r) {
       var v = String(r[0]).trim();
@@ -150,6 +151,6 @@ function info_() {
       if (/^Golems:/.test(v)) blk = '';
     });
   }
-  return { ok: true, next: next, basis: BASIS, roster: roster, delta: delta, badges: badges, t: new Date().toISOString() };
+  return { ok: true, next: next, basis: BASIS, roster: roster, mode: mode, delta: delta, badges: badges, t: new Date().toISOString() };
 }
 function uit_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
