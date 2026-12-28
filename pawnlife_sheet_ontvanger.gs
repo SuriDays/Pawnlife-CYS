@@ -74,5 +74,82 @@ function k_(x) {
   if (isNaN(v)) return x;
   return Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'K' : v;
 }
-function doGet() { return uit_({ ok: true, tekst: 'PawnLife-ontvanger v2 werkt. Stuur een POST.' }); }
+function doGet(e) {
+  if (e && e.parameter && e.parameter.info) {
+    try { return uit_(info_()); } catch (err) { return uit_({ ok: false, fout: String(err) }); }
+  }
+  return uit_({ ok: true, tekst: 'PawnLife-ontvanger v2 werkt. Stuur een POST.' });
+}
+// Alles wat de app bij het openen nodig heeft: volgend gamenummer, spelerslijst van die game, stats van games na de basis (Game 57), badges en kills-records.
+var BASIS = 57; // profielen.json in de app bevat alles t/m deze game
+function p_(v) {
+  var s = String(v === null || v === undefined ? '' : v).trim();
+  if (!s) return 0;
+  var m = s.match(/^(-?[\d.,]+)\s*([KkMm]?)$/);
+  if (!m) return 0;
+  var n = m[1].indexOf(',') >= 0 ? parseFloat(m[1].replace(/\./g, '').replace(',', '.')) : parseFloat(m[1]);
+  if (isNaN(n)) return 0;
+  return n * (/[Mm]/.test(m[2]) ? 1e6 : /[Kk]/.test(m[2]) ? 1e3 : 1);
+}
+function info_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var gd = ss.getSheetByName('Game_Data');
+  var data = gd.getRange(2, 1, gd.getLastRow() - 1, 26).getValues();
+  var maxGame = 0, delta = {}, kills = [];
+  data.forEach(function (r) {
+    var g = Number(r[0]); if (!g) return;
+    if (g > maxGame) maxGame = g;
+    var k = Number(r[9]) || 0;
+    if (k > 0) kills.push([k, g, String(r[5]), String(r[1])]);
+    if (g <= BASIS) return;
+    var n = String(r[5]); if (!n) return;
+    var d = delta[n] = delta[n] || { g: 0, w: 0, top5: 0, k: 0, d: 0, att: 0, def: 0, hosp: 0, rd: 0, ap: 0, worth: 0, rp: 0, best: 0 };
+    var plek = Number(r[23]) || 999;
+    d.g++; if (plek === 1) d.w++; if (plek <= 5) d.top5++;
+    d.k += k; d.d += Number(r[10]) || 0; d.att += Number(r[8]) || 0; d.def += Number(r[25]) || 0;
+    d.hosp += Number(r[11]) || 0; d.rd += Number(r[12]) || 0; d.ap += p_(r[16]); d.worth += p_(r[17]);
+    var rp = p_(r[18]); d.rp += rp; if (rp > d.best) d.best = rp;
+  });
+  // troffee-delta + badges uit Trofee_Log
+  var tl = ss.getSheetByName('Trofee_Log'), badges = {}, first = {};
+  if (tl && tl.getLastRow() > 1) {
+    var t = tl.getRange(2, 1, tl.getLastRow() - 1, 12).getValues();
+    t.forEach(function (r) {
+      var g = Number(r[2]), n = String(r[3]), mode = String(r[10]), soort = String(r[6]);
+      if (!n || !g || soort !== 'Wins') return;
+      var f = first[mode];
+      if (!f || g < f.g || (g === f.g && Number(r[7]) < f.plek)) first[mode] = { g: g, n: n, plek: Number(r[7]) };
+      if (g > BASIS) { (delta[n] = delta[n] || { g: 0, w: 0, top5: 0, k: 0, d: 0, att: 0, def: 0, hosp: 0, rd: 0, ap: 0, worth: 0, rp: 0, best: 0 }).tr = ((delta[n] || {}).tr || 0) + 1; }
+    });
+    Object.keys(first).forEach(function (m) { (badges[first[m].n] = badges[first[m].n] || []).push('FIRST ever trophy in ' + m + ' (Game ' + first[m].g + ')'); });
+    t.forEach(function (r) {
+      var g = Number(r[2]), n = String(r[3]), mode = String(r[10]);
+      if (String(r[6]) !== 'Wins' || !n || !mode || g <= BASIS) return;
+      if (first[mode] && first[mode].n === n && first[mode].g === g) return;
+      badges[n] = badges[n] || [];
+      var tx = mode + ' trophy (Game ' + g + ', place ' + r[7] + ')';
+      if (badges[n].indexOf(tx) < 0) badges[n].push(tx);
+    });
+  }
+  // top 10 meeste kills in 1 game
+  kills.sort(function (a, b) { return b[0] - a[0]; });
+  var cut = kills.length >= 10 ? kills[9][0] : 1;
+  kills.filter(function (x) { return x[0] >= cut; }).forEach(function (x) {
+    var rank = 1 + kills.filter(function (y) { return y[0] > x[0]; }).length;
+    (badges[x[2]] = badges[x[2]] || []).push(x[0] + ' kills in 1 game: #' + rank + ' of all time (Game ' + x[1] + ')');
+  });
+  // volgende game + spelerslijst uit tab Game_<volgende>
+  var next = maxGame + 1, roster = [];
+  var gt = ss.getSheetByName('Game_' + next);
+  if (gt) {
+    var a = gt.getRange(5, 1, Math.min(gt.getLastRow(), 130) - 4, 1).getValues(), blk = '';
+    a.forEach(function (r) {
+      var v = String(r[0]).trim();
+      if (/^Block [A-Z]:$/.test(v)) blk = v.charAt(6);
+      else if (v && blk && !/^Totaal/.test(v) && !/^(Golems|Total|Golem|Attacked|Defended|Kills|Deaths|RP|Rondes|Score)/.test(v)) roster.push([blk, v]);
+      if (/^Golems:/.test(v)) blk = '';
+    });
+  }
+  return { ok: true, next: next, basis: BASIS, roster: roster, delta: delta, badges: badges, t: new Date().toISOString() };
+}
 function uit_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
