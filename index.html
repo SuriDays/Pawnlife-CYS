@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798447216';
+const BUILD='1798447654';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4066,6 +4066,23 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
     /* bins */
     const B=window.BINS||{};Object.keys(B).forEach(k=>{const V=P[+k];if(V&&!V.out&&V!==p&&B[k].includes(n)){extBank-=paid;gain(V,paid);V.st.eigInc=(V.st.eigInc||0)+paid;log('🗑️ '+V.name+' (Vuilnisman) gets '+eu(paid)+' from the External Bank: rent paid on '+n)}})}}catch(e){console.log('wpmod',e)}
   return r};
+}
+</script>
+<script>
+/* v296 Brandweerman + zonebrand (Ricky 26 okt): Rocket Launcher/Grenade/Tank zet een zone in brand; brand = voorstel-uitwerking */
+{
+ const eu=n=>'€'+Math.round(n).toLocaleString('en');
+ window.FIRES=window.FIRES||{}; /* zoneName -> {ow,r,fee,last} */
+ const _sz=shootZone;shootZone=async function(p,z,w){const ok=await _sz.apply(this,arguments);try{if(ok&&/^(Rocket Launcher|Tank|Grenade)/.test(w)&&!FIRES[z.nm]){const lv=Math.min(...z.ids.map(i=>zoneLvl[i]||0));if(lv>0){FIRES[z.nm]={ow:z.ow,ids:z.ids,r:round,last:round,fee:2000};log('🔥 The zone '+z.nm+' of '+P[z.ow].name+' is on fire! Firefighter fee '+eu(2000)+', +€1K every round until level 0');try{showBanner('🔥 '+z.nm+' IS ON FIRE','#ff6a00')}catch(e){}}}}catch(e){}return ok};
+ function burn(){try{Object.keys(FIRES).forEach(n=>{const f=FIRES[n];if(f.last>=round)return;f.last=round;const lv=Math.min(...f.ids.map(i=>zoneLvl[i]||0));if(lv<=0){delete FIRES[n];return}f.ids.forEach(i=>{zoneLvl[i]=Math.max(0,(zoneLvl[i]||0)-1)});f.fee+=1000;log('🔥 '+n+' keeps burning: level '+lv+' → '+(lv-1)+', fee now '+eu(f.fee));if(lv-1<=0){delete FIRES[n];log('🔥 '+n+' burned down to level 0, the fire is out')}})}catch(e){}}
+ function dist(p,f){let d=99;try{f.ids.forEach(i=>{d=Math.min(d,wdist(p.pos,i))})}catch(e){}return d}
+ async function douse(p){try{const keys=Object.keys(FIRES);if(!keys.length||p.out)return;
+  if(p.wp.includes('Firefighter')&&p.items.includes('Fire Truck')){const c=keys.map(n=>[n,dist(p,FIRES[n])]).filter(x=>x[1]<=20).sort((a,b)=>a[1]-b[1])[0];
+   if(c){const f=FIRES[c[0]],O=P[f.ow];if(O===p){log('🚒 '+p.name+' (Firefighter) puts out the fire on his own zone '+c[0]+' for free')}else{const a=Math.min(f.fee,Math.max(0,O.money));if(a>0){O.money-=a;O.st.lost+=a;p.money+=a;p.st.earned+=a;try{trackMoney(O);trackMoney(p)}catch(e){}}extBank-=2000;gain(p,2000);p.st.eigInc=(p.st.eigInc||0)+a+2000;log('🚒 '+p.name+' (Firefighter) drives the fire truck to '+c[0]+' and puts out the fire: '+eu(a)+' from '+O.name+' + €2K External Bank')}
+    delete FIRES[c[0]];try{floatTxt(p,'🚒 fire out','#7cf')}catch(e){}return}}
+  /* owner puts out his own fire at his turn: costs the current fee to the Internal Bank */
+  const mine=keys.find(n=>P[FIRES[n].ow]===p);if(mine&&!P.some(q=>!q.out&&q!==p&&q.wp.includes('Firefighter'))||mine&&p.money>FIRES[mine].fee*3){const f=FIRES[mine];if(p.money>=f.fee){let ok=true;if(p.human){ok=(await ask('🔥 Fire','Your zone '+mine+' is on fire. Put it out for '+eu(f.fee)+'? (otherwise it loses 1 level every round)',['Put out','Let it burn']))===0}if(ok){pay(p,null,f.fee);delete FIRES[mine];log('🧯 '+p.name+' puts out the fire on '+mine+' ('+eu(f.fee)+')')}}}}catch(e){console.log('douse',e)}}
+ const _pt2=playTurn;playTurn=async function(p){burn();await douse(p);try{if(p.wp.includes('Gym Owner')&&!p.out)p.gymGP=Math.max(p.gymGP||0,2)}catch(e){}return _pt2.apply(this,arguments)};
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
