@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798446261';
+const BUILD='1798447216';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4043,6 +4043,30 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
 <script>
 /* v293 Casino owner: 1 free Casino Ticket per game (voorstel: once, like the free retry) */
 {const _cg=casinoGame;casinoGame=async function(p){try{if(eigOwner['Casino']===P.indexOf(p)&&!p.st.casTk&&p.items.length<5){p.st.casTk=1;p.items.push('Casino Ticket');log('🎟️ '+p.name+' owns the Casino and gets 1 free Casino Ticket (1x per game)');try{updateCards()}catch(e){}}}catch(e){}return _cg.apply(this,arguments)}}
+</script>
+<script>
+/* v295 Werkpassen compleet: wapens, Goudbar, Vuilnisbakken, zone-toeslag (Ricky's lijst 26 okt) */
+{
+ const WG={'Thief':['Pistol'],'Murderer':['Pistol'],'Straatpas':['Pistol'],'Soldier':['Sniper'],'FBI':['Pistol','Car']};
+ const eu=n=>'€'+Math.round(n).toLocaleString('en');
+ window.wpSync=wpSync;function wpSync(p){try{if(!p||p.out)return;p.wpg=p.wpg||{};p.wp.forEach(w=>{if(WG[w]&&!p.wpg[w]){p.wpg[w]=1;WG[w].forEach(x=>{if(x==='Car'){if(p.items.length<5&&!p.items.includes('Car')){p.items.push('Car');log('🚗 '+p.name+' gets a Car (FBI)')}}else if(!p.weapons.includes(x)){p.weapons.push(x);try{ammoOf(p,x)}catch(e){}log('🔫 '+p.name+' gets a '+x+' with 3 bullets ('+w+')')}})}})}catch(e){}}
+ const _pt=playTurn;playTurn=async function(p){wpSync(p);try{vmSet(p)}catch(e){}return _pt.apply(this,arguments)};
+ /* Goldsmith: 1 Gold Bar per Start (€10K, cash in at the RPS Shop, paid by the External Bank) */
+ const _os=overStart;overStart=async function(p,l){const r=await _os.apply(this,arguments);try{if(p.wp.includes('Goldsmith')){p.gold=(p.gold||0)+1;p.st.goldBars=(p.st.goldBars||0)+1;floatTxt(p,'+1 Gold Bar','#ffd23f');log('🪙 '+p.name+' (Goldsmith) gets 1 Gold Bar (€10K at the RPS Shop)')}}catch(e){}return r};
+ function cash(p){try{if(p.gold>0){const a=p.gold*10000;p.gold=0;extBank-=a;gain(p,a);floatTxt(p,'Gold Bars +'+eu(a),'#ffd23f');log('🪙 '+p.name+' cashes in Gold Bars at the RPS Shop: +'+eu(a)+' (External Bank)')}}catch(e){}}
+ const _vs=visitShop;visitShop=async function(p,shop,fee){if(shop==='RPS Shop')cash(p);return _vs.apply(this,arguments)};
+ const _br=botRP;botRP=async function(p){cash(p);return _br.apply(this,arguments)};
+ /* Vuilnisman: 2 bins on zones; rent paid there = same amount to him from the External Bank; moves them 1x per round (the 2 zones with the highest rent) */
+ window.vmSet=vmSet;function vmSet(p){if(!p.wp.includes('Vuilnisman')||p.vmR===round)return;p.vmR=round;const rows=[];const seen={};Object.keys(zoneOwner).forEach(id=>{const o=zoneOwner[id];if(o===undefined||P[o]===p)return;const n=tileOf(+id).d;if(seen[n])return;seen[n]=1;let lv=0;try{lv=Math.min(...(DATA.zones[n]||[+id]).map(i=>zoneLvl[i]||0))}catch(e){}rows.push([n,zRent(n,o,lv)])});
+  if(!rows.length)return;rows.sort((a,b)=>b[1]-a[1]);window.BINS=window.BINS||{};window.BINS[P.indexOf(p)]=rows.slice(0,2).map(x=>x[0]);log('🗑️ '+p.name+' (Vuilnisman) puts the trash cans on '+window.BINS[P.indexOf(p)].join(' and '))}
+ /* landing: Vuilnisman payout (the Mafia/King toll already existed) */
+ const _le=landEffect;landEffect=async function(p,tp){let id=p.pos,m0=p.money,own,T=null;try{T=tileOf(id);own=(T&&T.t==='zone')?zoneOwner[id]:undefined}catch(e){}
+  const r=await _le.apply(this,arguments);
+  try{if(T&&T.t==='zone'&&own!==undefined&&P[own]&&P[own]!==p&&!p.out&&p.money<m0&&p.pos===id){const O=P[own],n=T.d,paid=m0-p.money;
+    /* bins */
+    const B=window.BINS||{};Object.keys(B).forEach(k=>{const V=P[+k];if(V&&!V.out&&V!==p&&B[k].includes(n)){extBank-=paid;gain(V,paid);V.st.eigInc=(V.st.eigInc||0)+paid;log('🗑️ '+V.name+' (Vuilnisman) gets '+eu(paid)+' from the External Bank: rent paid on '+n)}})}}catch(e){console.log('wpmod',e)}
+  return r};
+}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
