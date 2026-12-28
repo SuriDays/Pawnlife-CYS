@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798400916';
+const BUILD='1798437688';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4028,6 +4028,17 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
  hb.addEventListener('click',e=>{const s=e.target.closest('.slot');if(!s)return;if(lp){lp=false;e.stopPropagation();e.preventDefault();return}if(on){if(lookup(s)){e.stopPropagation();e.preventDefault()}}},true);
  hb.addEventListener('pointerdown',e=>{const s=e.target.closest('.slot');if(!s)return;lt=setTimeout(()=>{lt=null;if(lookup(s))lp=true},500)});['pointerup','pointercancel','pointerleave'].forEach(ev=>hb.addEventListener(ev,()=>{if(lt){clearTimeout(lt);lt=null}}));
  /* ook op de eigen kaart tik je op een item-icoon: gebruik ℹ️-stand voor andere spelers via hun hotbar niet nodig */ }
+</script>
+<script>
+/* v292 Temple upgrade: level 1-4, cost 4K/7K/10K (voorstel, based on zone upgrade 2K-10K) */
+{const TCOST=[0,0,4000,7000,10000];const _tv2=templeVisit;templeVisit=async function(p){
+ try{const ow=eigOwner['Temple'];if(ow!==undefined&&P[ow]===p&&!p.out){const lv=Math.min(4,Math.max(1,p.tmpLv||1));
+  if(lv<4&&p.upT!==round){const c=TCOST[lv+1];
+   if(p.human&&!p.remote){const r=await ask('⛩️ Temple upgrade','Upgrade your Temple to level '+(lv+1)+' for €'+c.toLocaleString('en')+'? Your daily zone event becomes: '+ZEV.Temple[lv]+'. You have €'+p.money.toLocaleString('en')+'.',['Upgrade','Not now']);
+    if(r===0&&p.money>=c){p.upT=round;upPay(p,c);p.tmpLv=lv+1;sCoin();log('⛩️ '+p.name+' upgrades the Temple to level '+(lv+1)+' (€'+c+')');try{updateCards()}catch(e){}}
+    else p.upT=round}
+   else if(p.money>=c*2.5){p.upT=round;upPay(p,c);p.tmpLv=lv+1;log('⛩️ '+p.name+' upgrades the Temple to level '+(lv+1)+' (€'+c+')')}}}}catch(e){}
+ return _tv2.apply(this,arguments)}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
