@@ -2423,7 +2423,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798437688';
+const BUILD='1798443699';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4039,6 +4039,10 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
     else p.upT=round}
    else if(p.money>=c*2.5){p.upT=round;upPay(p,c);p.tmpLv=lv+1;log('⛩️ '+p.name+' upgrades the Temple to level '+(lv+1)+' (€'+c+')')}}}}catch(e){}
  return _tv2.apply(this,arguments)}}
+</script>
+<script>
+/* v293 Casino owner: 1 free Casino Ticket per game (voorstel: once, like the free retry) */
+{const _cg=casinoGame;casinoGame=async function(p){try{if(eigOwner['Casino']===P.indexOf(p)&&!p.st.casTk&&p.items.length<5){p.st.casTk=1;p.items.push('Casino Ticket');log('🎟️ '+p.name+' owns the Casino and gets 1 free Casino Ticket (1x per game)');try{updateCards()}catch(e){}}}catch(e){}return _cg.apply(this,arguments)}}
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
