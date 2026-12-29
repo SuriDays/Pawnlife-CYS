@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549622';
+const BUILD='1798549673';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4446,6 +4446,46 @@ drawFx=function(t){const r=_fx.apply(this,arguments);
   ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}
  return r};
 console.log('v313 ok')})();
+
+</script>
+<script>
+/* ===== v314: emotes/acties voor poppetjes + fantasy hoofdmenu (alleen uiterlijk, voorstel) ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`
+#setup,#home,#prHome{background:radial-gradient(ellipse at 50% 0%,#6a2bb8 0,#2a0f5c 45%,#0b0620 100%)!important;color:#fff}
+#setup h1,#setup h2,#setup .title,#home h1{color:#ffd23f!important;text-shadow:0 0 22px #ff6ad5,3px 3px 0 #000;letter-spacing:2px}
+#setup button,#home button{background:linear-gradient(180deg,#ff6ad5,#8a3cff)!important;color:#fff!important;border:3px solid #ffe58a!important;border-radius:14px!important;box-shadow:0 5px 0 #3b0f7a,0 0 18px #c45cff88;text-shadow:1px 1px 0 #0008;transition:transform .12s}
+#setup button:active,#home button:active{transform:translateY(3px);box-shadow:0 2px 0 #3b0f7a}
+#setup select,#setup input{background:#1b0a3f!important;color:#fff!important;border:2px solid #c45cff!important;border-radius:10px!important}
+#setup:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(2px 2px at 10% 20%,#fff 50%,transparent),radial-gradient(2px 2px at 70% 10%,#ffd23f 50%,transparent),radial-gradient(2px 2px at 40% 60%,#6ad7ff 50%,transparent),radial-gradient(2px 2px at 85% 75%,#ff6ad5 50%,transparent),radial-gradient(2px 2px at 25% 85%,#fff 50%,transparent);animation:mtw 3s ease-in-out infinite alternate}
+@keyframes mtw{from{opacity:.3}to{opacity:1}}
+#emoPick{position:fixed;right:62px;top:592px;z-index:42;display:none;gap:4px;background:#1b0a3fe6;border:2px solid #c45cff;border-radius:24px;padding:5px 8px}
+#emoPick span{font-size:26px;cursor:pointer;padding:2px 3px}
+`;document.head.appendChild(st);
+const EM={dance:['💃','🕺','🎶'],joy:['😎','🤩','👏','🎉'],sad:['😢','😵','💀'],idle:['😴','🤔','👋','😏','🎵','😂'],taunt:['😈','🔥','💪','😜']};
+function emote(p,list,ms){try{if(!p||p.out)return;const a=EM[list]||list;p.emo={e:a[Math.random()*a.length|0],t0:gT,ms:ms||2200,k:list==='sad'?'sad':'joy'}}catch(e){}}
+window.emote=emote;
+const _dp=drawPlayer;
+drawPlayer=function(p,t){
+ const em=p.emo,age=em?(t-em.t0)*1000:1e9,on=em&&age<em.ms;
+ if(on&&!p.moving){const d=p.d,cx=isoX(d.x,d.y)-cam.x+W/2,cy=isoY(d.x,d.y)-cam.y+H/2+TH/2;ctx.save();ctx.translate(cx,cy);
+  if(em.k==='sad'){ctx.rotate(Math.sin(t*3)*.05)}else{const k=Math.abs(Math.sin(t*9));ctx.translate(Math.sin(t*9)*3,-k*9);ctx.rotate(Math.sin(t*9)*.09)}
+  ctx.translate(-cx,-cy)}
+ const r=_dp.apply(this,arguments);
+ if(on&&!p.moving)ctx.restore();
+ try{if(on){const d=p.d,cx=isoX(d.x,d.y)-cam.x+W/2,cy=isoY(d.x,d.y)-cam.y+H/2+TH/2-100-age/60%14,a=age<250?age/250:age>em.ms-400?(em.ms-age)/400:1;ctx.save();ctx.globalAlpha=Math.max(0,a);ctx.fillStyle='#fff';ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,17,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(cx-4,cy+15);ctx.lineTo(cx,cy+24);ctx.lineTo(cx+5,cy+15);ctx.fill();ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(em.e,cx,cy+1);ctx.restore()}}catch(e){try{ctx.restore()}catch(_){}}
+ return r};
+/* reacties op gebeurtenissen */
+const _ak=addKill;addKill=function(w){const r=_ak.apply(this,arguments);try{if(SPD()<6||w.human)emote(w,'dance',2600)}catch(e){}return r};
+const _die=die;die=async function(p){const r=await _die.apply(this,arguments);try{if(SPD()<6||p.human)emote(p,'sad',2400)}catch(e){}return r};
+const _ft=floatTxt;floatTxt=function(p,s,c){try{if(/^\+€?\d|Start/.test(s)&&Math.random()<.35&&(SPD()<6||p.human))emote(p,'joy',1800)}catch(e){}return _ft.apply(this,arguments)};
+/* idle: af en toe doet een stilstaand poppetje iets */
+setInterval(()=>{try{if(!started||over||SPD()>=6||PAUSED)return;const c=P.filter(p=>!p.out&&!p.moving&&!p.loc&&(!p.emo||gT-p.emo.t0>4));if(!c.length)return;const p=c[Math.random()*c.length|0];emote(p,Math.random()<.3?'dance':'idle',2000)}catch(e){}},2500);
+/* eigen emote-knop */
+const b=document.createElement('button');b.className='btn';b.textContent='😀';b.style.cssText='position:fixed;right:8px;top:592px;z-index:31;width:46px;height:46px;border-radius:50%;font-size:22px;padding:0';document.body.appendChild(b);
+const pk=document.createElement('div');pk.id='emoPick';['😎','👏','😂','🔥','😈','💃','😢','🎉'].forEach(e=>{const s=document.createElement('span');s.textContent=e;s.onclick=()=>{const p=P.find(x=>x.human&&!x.out)||P[cur];if(p){p.emo={e,t0:gT,ms:2600,k:e==='😢'?'sad':'joy'};try{SFX.chime()}catch(_){}}pk.style.display='none'};pk.appendChild(s)});document.body.appendChild(pk);
+b.onclick=()=>{pk.style.display=pk.style.display==='flex'?'none':'flex'};
+console.log('v314 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
