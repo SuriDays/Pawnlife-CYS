@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549137';
+const BUILD='1798549222';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4322,6 +4322,53 @@ const _dk=duelKO;
 duelKO=async function(w,l){try{if(DU){SFX.ko();setTimeout(()=>SFX.win(),500);try{showBanner('✨ '+w.name+' wins the duel!',w.color)}catch(e){}}}catch(e){}return _dk.apply(this,arguments)};
 try{console.log('v309 fantasy ok')}catch(e){}
 })();
+
+</script>
+<script>
+/* ===== v310: SPELLBOOK (voorstel) + fantasy wereld-silhouetten (kastelen, drakenberg, zwevende eilanden) ===== */
+(function(){
+const eu=n=>'€'+Math.round(n).toLocaleString('en');
+const _mo=window.manaOf;
+manaOf=window.manaOf=function(p){if(typeof p.mana!=='number'){p.mana=_mo(p)}return p.mana};
+const _pt=playTurn;
+playTurn=async function(p){try{if(typeof p.mana!=='number')p.mana=_mo(p);p.mana=Math.min(100,p.mana+12);p.spN=0}catch(e){}return _pt.apply(this,arguments)};
+const SP=[
+ {k:'fire',n:'Firebolt',i:'🔥',mana:25,gold:1000,d:'Hits the nearest player within 12 tiles: they lose €2K.'},
+ {k:'shield',n:'Magic Shield',i:'🛡️',mana:30,gold:1000,d:'You get ❌ protection (1 turn).'},
+ {k:'heal',n:'Heal',i:'💚',mana:20,gold:500,d:'Leaves the hospital status at once.'},
+ {k:'tele',n:'Teleport',i:'🌀',mana:40,gold:2000,d:'Blink 6 tiles ahead.'}
+];
+const box=document.createElement('div');box.id='spellBook';box.style.cssText='position:fixed;left:50%;bottom:140px;transform:translateX(-50%);z-index:41;background:linear-gradient(160deg,rgba(40,10,90,.96),rgba(10,10,50,.96));color:#fff;border:3px solid #c45cff;border-radius:14px;padding:10px 12px;font:13px/1.35 ui-monospace,Menlo,monospace;width:min(360px,94vw);display:none;box-shadow:0 0 30px #c45cff88';document.body.appendChild(box);
+const b=document.createElement('button');b.className='btn';b.id='spB';b.textContent='📖';b.style.cssText='position:fixed;right:8px;top:538px;z-index:31;width:46px;height:46px;border-radius:50%;font-size:22px;padding:0';document.body.appendChild(b);
+function draw(){const p=P[cur];if(!p||!started){box.innerHTML='Start a game first.';return}
+ box.innerHTML='<b>📖 Spellbook</b> <span style="font-size:11px;opacity:.7">(proposal)</span><div style="margin:6px 0">✨ Mana: <b>'+Math.round(manaOf(p))+'/100</b> · +12 per turn · 💰 '+eu(p.money)+'</div>'+SP.map((s,i)=>'<button data-i="'+i+'" class="btn" style="display:block;width:100%;text-align:left;margin:4px 0;padding:6px 8px"><b>'+s.i+' '+s.n+'</b> · '+s.mana+' mana + '+eu(s.gold)+'<br><span style="font-size:11px;opacity:.8">'+s.d+'</span></button>').join('')+'<div style="font-size:11px;opacity:.7;margin-top:4px">Only on your own turn · max 2 spells per turn · tap to close this book with 📖</div>'}
+b.onclick=()=>{const on=box.style.display==='none';box.style.display=on?'block':'none';if(on)draw()};
+box.addEventListener('click',async e=>{const bt=e.target.closest('button[data-i]');if(!bt)return;const s=SP[+bt.dataset.i],p=P[cur];
+ if(!p||p.out||!p.human||PAUSED&&false){showBanner('Not your turn','#ff7a7a');return}
+ if((p.spN||0)>=2){showBanner('Max 2 spells per turn','#ff7a7a');return}
+ if(manaOf(p)<s.mana||p.money<s.gold){showBanner('Not enough mana or money','#ff7a7a');return}
+ let ok=false;
+ if(s.k==='fire'){let best=null,bd=99;P.forEach(q=>{if(q===p||q.out||q.shield>0||q.loc)return;let d=Math.abs((q.pos||0)-(p.pos||0));d=Math.min(d,165-d);if(d<bd){bd=d;best=q}});if(!best||bd>12){showBanner('No target within 12 tiles','#ff7a7a');return}
+  ok=true;p.money-=s.gold;best.money=Math.max(0,best.money-2000);SFX.spell(0);burst(best.d.x,best.d.y,50,['#ff7a2a','#ffd23f','#fff'],100,1,60,3.5,'s',40);ringAt(best.d.x,best.d.y,'#ff7a2a',1.2);shake(8,.3);showBanner('🔥 FIREBOLT → '+best.name,'#ff7a2a');log('🔥 '+p.name+' casts Firebolt on '+best.name+': −€2K (proposal spell)')}
+ else if(s.k==='shield'){ok=true;p.money-=s.gold;p.shield=Math.max(p.shield||0,1);SFX.cast();pillarAt(p.d.x,p.d.y,'#6ad7ff');ringAt(p.d.x,p.d.y,'#6ad7ff',1.3);showBanner('🛡️ MAGIC SHIELD','#6ad7ff');log('🛡️ '+p.name+' casts Magic Shield (proposal spell)')}
+ else if(s.k==='heal'){if(!(p.hosp>0)){showBanner('You are not in hospital status','#ff7a7a');return}ok=true;p.money-=s.gold;p.hosp=0;SFX.chime();burst(p.d.x,p.d.y,40,['#7dff7d','#fff'],70,1,40,3,'s',40);showBanner('💚 HEALED','#7dff7d');log('💚 '+p.name+' casts Heal (proposal spell)')}
+ else if(s.k==='tele'){if(!(p.pos>=1&&p.pos<=159)){showBanner('Only on the main ring','#ff7a7a');return}ok=true;p.money-=s.gold;const to=p.pos+6;SFX.cast();burst(p.d.x,p.d.y,40,['#c37bff','#fff'],80,1,50,3,'s',40);await moveTween(p,p.d.x,p.d.y,path[to][0],path[to][1],350,30);p.pos=to;burst(p.d.x,p.d.y,40,['#c37bff','#fff'],80,1,50,3,'s',40);showBanner('🌀 TELEPORT','#c37bff');log('🌀 '+p.name+' teleports 6 tiles (proposal spell)')}
+ if(ok){p.mana-=s.mana;p.spN=(p.spN||0)+1;try{updateCards()}catch(_){}draw()}});
+/* ---- wereld-silhouetten met parallax: kastelen, drakenberg, zwevende eilanden ---- */
+const _fx=drawFx;
+drawFx=function(t){
+ try{ctx.save();const lite=(typeof RCOST!=='undefined'&&RCOST>14);const px=-cam.x*.05,py=-cam.y*.03;ctx.globalAlpha=.55;
+  const hz=H*.3+py;
+  /* drakenberg */
+  const mx=W*.78+px;ctx.fillStyle='rgba(60,20,110,.75)';ctx.beginPath();ctx.moveTo(mx-130,hz+50);ctx.lineTo(mx-60,hz-60);ctx.lineTo(mx-30,hz-30);ctx.lineTo(mx+10,hz-100);ctx.lineTo(mx+70,hz-20);ctx.lineTo(mx+140,hz+50);ctx.closePath();ctx.fill();
+  const dx=mx+30+Math.sin(t*.4)*60,dy=hz-130+Math.sin(t*.8)*10;ctx.fillStyle='rgba(255,90,60,.8)';ctx.beginPath();ctx.ellipse(dx,dy,12,4,0,0,7);ctx.fill();const fl=Math.sin(t*5)*8;ctx.beginPath();ctx.moveTo(dx-2,dy);ctx.lineTo(dx-16,dy-12-fl);ctx.lineTo(dx+4,dy-2);ctx.fill();ctx.beginPath();ctx.moveTo(dx+2,dy);ctx.lineTo(dx+16,dy-12+fl);ctx.lineTo(dx-4,dy-2);ctx.fill();
+  /* kastelen */
+  [[.12,1],[.45,.7]].forEach((c,i)=>{const x=W*c[0]+px*(1+i*.3),s=c[1];ctx.fillStyle='rgba(90,40,150,.8)';ctx.fillRect(x-30*s,hz-20*s,60*s,70*s);[-30,-10,12,26].forEach(o=>ctx.fillRect(x+o*s,hz-36*s,8*s,18*s));ctx.beginPath();ctx.moveTo(x-8*s,hz-20*s);ctx.lineTo(x,hz-62*s);ctx.lineTo(x+8*s,hz-20*s);ctx.fill();ctx.fillStyle='#ffd23f';ctx.fillRect(x-3*s,hz-4*s,6*s,9*s);ctx.fillStyle='#ff6ad5';ctx.fillRect(x,hz-62*s,2,-12*s)});
+  /* zwevende eilanden */
+  if(!lite)[[.28,.2],[.62,.14],[.9,.24]].forEach((c,i)=>{const x=W*c[0]+px*1.6,y=H*c[1]+py+Math.sin(t*.7+i*2)*8;ctx.fillStyle='rgba(120,230,160,.8)';ctx.beginPath();ctx.ellipse(x,y,38,9,0,0,7);ctx.fill();ctx.fillStyle='rgba(120,70,170,.85)';ctx.beginPath();ctx.moveTo(x-34,y+2);ctx.lineTo(x,y+34);ctx.lineTo(x+34,y+2);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(60,200,120,.9)';ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x,y-26);ctx.lineTo(x+6,y-6);ctx.fill()});
+  ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}
+ return _fx.apply(this,arguments)};
+console.log('v310 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
