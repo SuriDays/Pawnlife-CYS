@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798550163';
+const BUILD='1798551029';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4549,6 +4549,30 @@ bridgeMenu=async function(p,id,rv){
  }catch(e){console.error('v316',e)}
  return _bm.apply(this,arguments)};
 console.log('v316 ok')})();
+
+</script>
+<script>
+/* ===== v317 (Ricky 29 dec): Gelaagd Blok-Beurtsysteem bij 20+ spelers: A1,B1,C1…N1, dan A2,B2…N2, enzovoort (uit je oude chats: "13.7 Gelaagd Blok-Beurtsysteem"). Volgorde nu gebouwd; echt gelijktijdig spelen vraagt een online server ===== */
+(function(){
+const _gl=gameLoop;
+gameLoop=async function(){
+ try{
+  if(P.length>=20&&round===0&&!resumeCur&&P.every(p=>p.pos===0&&p.wv===undefined)){
+   await prLoad();
+   const blk=p=>{try{return blkOf(pers(p.name))||blkOf(p.name)||''}catch(e){return''}};
+   const groups={};P.forEach(p=>{const b=blk(p)||'~';(groups[b]=groups[b]||[]).push(p)});
+   const keys=Object.keys(groups).sort((a,b)=>a==='~'?1:b==='~'?-1:a.localeCompare(b));
+   const out=[];let w=0;for(;;){let any=false;for(const k of keys){const p=groups[k][w];if(p){p.wv=w+1;p.blk=k;out.push(p);any=true}}if(!any)break;w++}
+   if(out.length===P.length){P.length=0;out.forEach(p=>P.push(p));focus=P[0];
+    log('🌊 Layered Block Turn System ('+P.length+' players): wave 1 = first player of every block (A1, B1, C1…), then wave 2, and so on. Within a wave, Block A goes before Block B if players collide.');
+    try{showBanner('🌊 LAYERED BLOCK TURNS','#6ad7ff')}catch(e){}}
+  }
+ }catch(e){console.error('v317',e)}
+ return _gl.apply(this,arguments)};
+let lastW=0;
+const _pt=playTurn;
+playTurn=async function(p){try{if(p.wv&&p.wv!==lastW&&P.length>=20){lastW=p.wv;showBanner('🌊 WAVE '+p.wv,'#6ad7ff');log('🌊 Wave '+p.wv+' of '+Math.max(...P.map(q=>q.wv||0))+': the '+(p.wv===1?'first':p.wv===2?'second':p.wv===3?'third':p.wv+'th')+' player of each block')}}catch(e){}return _pt.apply(this,arguments)};
+console.log('v317 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
