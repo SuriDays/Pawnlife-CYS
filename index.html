@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549222';
+const BUILD='1798549233';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4355,8 +4355,11 @@ box.addEventListener('click',async e=>{const bt=e.target.closest('button[data-i]
  else if(s.k==='tele'){if(!(p.pos>=1&&p.pos<=159)){showBanner('Only on the main ring','#ff7a7a');return}ok=true;p.money-=s.gold;const to=p.pos+6;SFX.cast();burst(p.d.x,p.d.y,40,['#c37bff','#fff'],80,1,50,3,'s',40);await moveTween(p,p.d.x,p.d.y,path[to][0],path[to][1],350,30);p.pos=to;burst(p.d.x,p.d.y,40,['#c37bff','#fff'],80,1,50,3,'s',40);showBanner('🌀 TELEPORT','#c37bff');log('🌀 '+p.name+' teleports 6 tiles (proposal spell)')}
  if(ok){p.mana-=s.mana;p.spN=(p.spN||0)+1;try{updateCards()}catch(_){}draw()}});
 /* ---- wereld-silhouetten met parallax: kastelen, drakenberg, zwevende eilanden ---- */
-const _fx=drawFx;
-drawFx=function(t){
+let _bgT=-1;const _dc2=drawCell;
+drawCell=function(x,y,t){
+ if(_bgT!==t){_bgT=t;bgWorld(t)}
+ return _dc2.apply(this,arguments)};
+function bgWorld(t){
  try{ctx.save();const lite=(typeof RCOST!=='undefined'&&RCOST>14);const px=-cam.x*.05,py=-cam.y*.03;ctx.globalAlpha=.55;
   const hz=H*.3+py;
   /* drakenberg */
@@ -4366,8 +4369,7 @@ drawFx=function(t){
   [[.12,1],[.45,.7]].forEach((c,i)=>{const x=W*c[0]+px*(1+i*.3),s=c[1];ctx.fillStyle='rgba(90,40,150,.8)';ctx.fillRect(x-30*s,hz-20*s,60*s,70*s);[-30,-10,12,26].forEach(o=>ctx.fillRect(x+o*s,hz-36*s,8*s,18*s));ctx.beginPath();ctx.moveTo(x-8*s,hz-20*s);ctx.lineTo(x,hz-62*s);ctx.lineTo(x+8*s,hz-20*s);ctx.fill();ctx.fillStyle='#ffd23f';ctx.fillRect(x-3*s,hz-4*s,6*s,9*s);ctx.fillStyle='#ff6ad5';ctx.fillRect(x,hz-62*s,2,-12*s)});
   /* zwevende eilanden */
   if(!lite)[[.28,.2],[.62,.14],[.9,.24]].forEach((c,i)=>{const x=W*c[0]+px*1.6,y=H*c[1]+py+Math.sin(t*.7+i*2)*8;ctx.fillStyle='rgba(120,230,160,.8)';ctx.beginPath();ctx.ellipse(x,y,38,9,0,0,7);ctx.fill();ctx.fillStyle='rgba(120,70,170,.85)';ctx.beginPath();ctx.moveTo(x-34,y+2);ctx.lineTo(x,y+34);ctx.lineTo(x+34,y+2);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(60,200,120,.9)';ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x,y-26);ctx.lineTo(x+6,y-6);ctx.fill()});
-  ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}
- return _fx.apply(this,arguments)};
+  ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}}
 console.log('v310 ok')})();
 
 </script>
