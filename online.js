@@ -112,14 +112,14 @@ function clientApply(o,ts){
   logs.length=0;(o.logs||[]).forEach(x=>logs.push(x));q$('#logbox').innerHTML=logs.map(x=>`<div>${x}</div>`).join('');
   const mine=o.prompt&&o.prompt.uid===ON.uid;
   if(!mine)q$('#status').innerHTML=o.status||'';
-  clientPrompt(o.prompt);updateCards();
+  clientPrompt((o.prompt&&o.prompt.uid===ON.uid)?o.prompt:((o.pre||[]).find(x=>x.uid===ON.uid)||o.prompt));updateCards();
   if(over&&o.fin&&!ON.finShown){ON.finShown=1;q$('#modal').innerHTML=o.fin;q$('#over').style.display='flex'}
 }
 function clientPrompt(pr){
   const mine=pr&&pr.uid===ON.uid,b=q$('#rollBtn');
   if(!mine){if(ON.shown){ON.shown=0;hide()}if(ON.rollPid){ON.rollPid=0;canUse=false;b.disabled=true;q$('#upBtn').style.display='none';q$('#shBtn').style.display='none'}return}
   if(ON.shown===pr.id)return;ON.shown=pr.id;
-  if(pr.kind==='roll'){ON.rollPid=pr.id;canUse=true;b.disabled=false;b.textContent='🎲 ROLL';const me=P.find(p=>p.remote===ON.uid);if(me)renderHotbar(me);q$('#upBtn').style.display='';q$('#shBtn').style.display='';say(`<b>${esc(ON.myName)}</b>, it's you!<br>ROLL or use an item.`);
+  if(pr.kind==='roll'){ON.rollPid=pr.id;canUse=true;b.disabled=false;b.textContent='🎲 ROLL';const me=P.find(p=>p.remote===ON.uid);if(me)renderHotbar(me);q$('#upBtn').style.display=pr.pre?'none':'';q$('#shBtn').style.display=pr.pre?'none':'';say(pr.pre?`<b>${esc(ON.myName)}</b>, your turn is coming up in this wave!<br>Tap ROLL when you are ready.`:`<b>${esc(ON.myName)}</b>, it's you!<br>ROLL or use an item.`);
     b.onclick=()=>{b.disabled=true;canUse=false;ON.rollPid=0;q$('#upBtn').style.display='none';q$('#shBtn').style.display='none';sendCmd({pid:pr.id,val:0})};try{beep(660,.12)}catch(e){};return}
   const pid=pr.id,f=pr.kind==='ask'?_ask(pr.title,pr.text,pr.labels):_menu(pr.title,pr.text,pr.labels);
   f.then(v=>{if(ON.shown===pid){sendCmd({pid,val:v})}})
@@ -146,12 +146,14 @@ function onCmds(sn){
   sn.docChanges().forEach(ch=>{if(ch.type==='removed')return;const uid=ch.doc.id,c=ch.doc.data();if(!c)return;if(ON.cmdSeen[uid]===c.n)return;ON.cmdSeen[uid]=c.n;
     if(c.type==='item'||c.type==='up'||c.type==='shop'){const e=Object.values(ON.pend).find(x=>x.pr.uid===uid&&x.pr.kind==='roll'&&x.pr.id===c.pid);if(!e||ON.busy[uid])return;ON.busy[uid]=1;const p=e.p;canUse=true;
       Promise.resolve().then(()=>c.type==='up'?upgradeMenu(p):c.type==='shop'?shopHub(p):_useItem(p,c.i)).catch(x=>console.error(x)).finally(()=>{canUse=false;ON.busy[uid]=0;publish(true)});return}
+    {const pe=ON.pre&&ON.pre[c.pid];if(pe&&pe.pr.uid===uid){delete ON.pre[c.pid];pe.p.afkN=0;pe.res(true);publish(true);return}}
     const e=ON.pend[c.pid];if(e&&e.pr.uid===uid){e.p.afkN=0;pdone(c.pid,e.pr.kind==='roll'?undefined:c.val)}});
 }
 
 /* ---------- host: de spelstand publiceren ---------- */
 function buildState(){
   return{v:1,startDag,MODE,cur,round,MAXR,jackpot,cones,works,planOwner,mines,traps,zoneLvl,spaceBank,eigOwner,zoneOwner,genOwner,genStock,avatarOwner,intBank,extBank,spawns,golems,weer:WEERS.indexOf(weer),NDICE,over,focus:P.indexOf(focus),logs:logs.slice(),fx:(ON.fx||[]).slice(),status:q$('#status').innerHTML,
+    pre:Object.values(ON.pre||{}).map(x=>({id:x.pr.id,uid:x.pr.uid,kind:'roll',pre:1,title:'',text:'',labels:[]})),
     prompt:ON.prompt?{id:ON.prompt.id,uid:ON.prompt.uid,kind:ON.prompt.kind,title:ON.prompt.title,text:ON.prompt.text,labels:ON.prompt.labels}:null,
     fin:over&&q$('#over').style.display==='flex'?q$('#modal').innerHTML:'',P}
 }

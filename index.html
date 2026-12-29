@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798551133';
+const BUILD='1798551330';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4587,6 +4587,28 @@ setInterval(()=>{try{if(!started||over||P.length<20||!P.some(p=>p.wv)){d.style.d
  if(me){const dist=(mi-cur+P.length)%P.length;mine='<br>👤 '+nm(me)+': '+(dist===0?'<b style="color:#7dff7d">your turn!</b>':'in '+dist+' turn'+(dist>1?'s':'')+' · wave '+me.wv+' (block '+me.blk+')')}
  d.innerHTML='🌊 <b>Wave '+p.wv+'/'+waves+'</b> · '+(idx+1)+'/'+w.length+'<br>▶️ <span style="color:'+p.color+'">'+nm(p)+'</span> <small>('+(p.blk||'')+')</small>'+(nxt.length?'<br>⏭️ '+nxt.map(nm).join(', '):'')+mine;d.style.display='block'}catch(e){}},600);
 console.log('v318 ok')})();
+
+</script>
+<script>
+/* ===== v319: golf-voorbereiding online: spelers die later in dezelfde golf aan de beurt zijn krijgen hun ROLL-knop al vooraf; zodra ze gedrukt hebben hoeft de host op hun beurt niet meer te wachten ===== */
+(function(){
+const PRE=new WeakMap();
+function mk(q){try{if(PRE.has(q)||!q.remote||!q.human||q.out)return;ON.pre=ON.pre||{};const id=++ON.pid;let res;const pr=new Promise(r=>res=r);const e={id,pr:{id,uid:q.remote,kind:'roll',pi:P.indexOf(q)},res,p:q,promise:pr};ON.pre[id]=e;PRE.set(q,e);publish(true)}catch(e){console.error('v319',e)}}
+function clr(q){try{const e=PRE.get(q);if(e){delete ON.pre[e.id];PRE.delete(q);publish(true)}}catch(e){}}
+const _pt=playTurn;
+playTurn=async function(p){
+ try{if(typeof ON!=='undefined'&&ON.mode==='host'&&P.length>=20&&p.wv){for(let i=cur+1;i<P.length;i++){const q=P[i];if(q.wv!==p.wv)break;mk(q)}}}catch(e){}
+ try{return await _pt.apply(this,arguments)}finally{clr(p)}};
+const _wr=waitRoll;
+waitRoll=function(p){
+ const e=(typeof ON!=='undefined'&&ON.mode==='host'&&p.remote)?PRE.get(p):null;
+ if(!e)return _wr.apply(this,arguments);
+ return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clr(p);res()};
+  e.promise.then(()=>{p.afkN=0;fin()});
+  if(!ON.pre[e.id]){fin();return}
+  try{say('📱 Waiting for <b style="color:'+p.color+'">'+p.name+'</b>...')}catch(x){}
+  setTimeout(()=>{if(done)return;p.afkN=(p.afkN||0)+1;log('⏱️ '+p.name+' is not responding: chosen automatically');if(p.afkN>=2){p.human=false;p.afk=true;p.remote=null;log('🤖 '+p.name+' is gone: a bot takes over')}fin()},90000)})};
+console.log('v319 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
