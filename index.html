@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549884';
+const BUILD='1798550163';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4527,6 +4527,28 @@ drawCell=function(x,y,t){_dc.apply(this,arguments);
  }catch(e){try{ctx.restore()}catch(_){}}};
 /* poppetjes: dikkere cartoon-schaduw en meer 'bounce' bij stilstand (Mario Party-gevoel) */
 console.log('v315 ok')})();
+
+</script>
+<script>
+/* ===== v316 (Ricky 29 dec): vanaf de Brug teleporteren naar alle eigendommen in het midden voor €3K; bots doen dit vaker om eigenaar te worden ===== */
+(function(){
+const _bm=bridgeMenu;
+bridgeMenu=async function(p,id,rv){
+ try{
+  if(p.teleR!==round){p.teleR=round;p.teleC=0}
+  if(p.teleC<2&&p.money>=3000){
+   const own=eigOwner['Teleport']===P.indexOf(p),ow=eigOwner['Teleport'],fee=own?0:3000;
+   const un=DATA.eig.filter(x=>eigOwner[x[0]]===undefined&&x[1]+fee+1000<=p.money);
+   let go=false;
+   if(p.human){const i=await menu('🌉 Bridge · property teleport','Teleport from the Bridge to ANY property in the middle for '+(fee?'€3K':'free (you own the Teleport)')+'? You have '+eur(p.money)+'.',[{l:'🏢 Teleport to a property · '+(fee?'€3K':'free')},{l:'🌉 Bridge / ship menu'}]);go=i===0}
+   else go=un.length>0&&Math.random()<.7;
+   if(go){p.extra=false;p.teleC++;
+    if(p.human){await anyProp(p,own,ow,['🌐 Any property',3000]);return}
+    const e=pick(un);log('🌉 '+p.name+' teleports from the Bridge to '+e[0]+' ('+(fee?'€3K':'free')+') to become its owner');await anyProp(p,own,ow,['🌐 Any property',3000],e[0]);return}
+  }
+ }catch(e){console.error('v316',e)}
+ return _bm.apply(this,arguments)};
+console.log('v316 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
