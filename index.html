@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798554200';
+const BUILD='1798554470';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4610,6 +4610,29 @@ waitRoll=function(p){
   setTimeout(()=>{if(done)return;p.afkN=(p.afkN||0)+1;log('⏱️ '+p.name+' is not responding: chosen automatically');if(p.afkN>=2){p.human=false;p.afk=true;p.remote=null;log('🤖 '+p.name+' is gone: a bot takes over')}fin()},90000)})};
 console.log('v319 ok')})();
 
+</script>
+<script>
+/* v321: Dice Selection System (VOORSTEL v1.0) – optional, off by default */
+(function(){
+window.DSEL=false;const CAP=4;
+try{const s=document.getElementById('ndice');if(s&&s.parentNode){const l=document.createElement('label');l.style.cssText='margin-left:8px;font-size:12px;white-space:nowrap';l.title='Proposal: choose how many dice you roll each turn (limited test version)';l.innerHTML='<input type="checkbox" id="dselChk"> 🎲 Dice Selection <i style="opacity:.7">(proposal)</i>';s.parentNode.appendChild(l);l.querySelector('input').onchange=e=>{window.DSEL=e.target.checked}}}catch(e){}
+const _rd=rollDice;
+rollDice=async function(lim){
+  if(window.DSEL&&lim===0&&typeof NDICE==='number'&&NDICE>1){
+    const p=P[cur];const mx=Math.min(NDICE,CAP);let n=mx;
+    try{
+      if(p&&p.human){
+        const opts=[...Array(mx)].map((_,i)=>({l:`🎲 ${i+1} ${i?'dice':'die'} (${i+1}–${(i+1)*6} steps)`}));
+        const i=await menu('🎲 Dice Selection',`${p.name}: how many dice do you roll this turn? (proposal · max ${mx})`,opts);
+        n=(i>=0&&i<mx)?i+1:mx;
+      }else if(p){n=Math.max(1,Math.ceil(mx/2)+Math.floor(Math.random()*(Math.floor(mx/2)+1)));n=Math.min(n,mx)}
+    }catch(e){n=mx}
+    if(p)log(`🎲 ${p.name} chooses ${n} ${n===1?'die':'dice'} (Dice Selection – proposal)`);
+    return _rd(n);
+  }
+  return _rd(lim);
+};
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
