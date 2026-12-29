@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549466';
+const BUILD='1798549622';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4420,6 +4420,32 @@ const _ea=eigArrive;eigArrive=async function(p,name){const had=eigOwner[name];co
  d.innerHTML=f+'<div class="lg">PAWNLIFE</div><div class="sb">CAN YOU SURVIVE???</div><div class="tp">tap to play</div>';document.body.appendChild(d);
  const go=()=>{try{ac();SFX.chime()}catch(e){}d.style.opacity=0;setTimeout(()=>d.remove(),850)};d.onclick=go;setTimeout(go,6000)}
 console.log('v312 ok')})();
+
+</script>
+<script>
+/* ===== v313: rondrijdende auto's op de ring (alleen uiterlijk, voorstel) ===== */
+(function(){
+const COL=['#ff4d6d','#4dabff','#ffd23f','#7dff7d','#c37bff','#ff9a3c','#ffffff','#5ee6c8'];
+const CARS=COL.map((c,i)=>({c,u:1+i*20.3,v:.012+(i%3)*.004+Math.random()*.004,l:i%2?1:-1}));
+let lt=0;
+const _fx=drawFx;
+drawFx=function(t){const r=_fx.apply(this,arguments);
+ try{if(!started||typeof path==='undefined'||path.length<170)return r;const dt=Math.min(.1,t-lt||0);lt=t;if(SPD()>=6)return r;const n=nightness(),lite=RCOST>14;
+  ctx.save();
+  for(const c of CARS){c.u+=c.v*dt*60*.35*c.l;if(c.u>=165)c.u-=164;if(c.u<1)c.u+=164;
+   const i=Math.floor(c.u),f=c.u-i,a=path[i],b=path[i+1>165?1:i+1];if(!a||!b)continue;
+   const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,sx=isoX(x,y)-cam.x+W/2,sy=isoY(x,y)-cam.y+H/2+TH/2-U*1.1;
+   if(sx<-30||sx>W+30||sy<-30||sy>H+30)continue;
+   let dx=(isoX(b[0],b[1])-isoX(a[0],a[1]))*c.l,dy=(isoY(b[0],b[1])-isoY(a[0],a[1]))*c.l;const an=Math.atan2(dy,dx||1e-6);
+   ctx.save();ctx.translate(sx,sy-3);ctx.rotate(an*.5);
+   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,5,11,4,0,0,7);ctx.fill();
+   ctx.fillStyle=c.c;ctx.fillRect(-9,-4,18,8);ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(-3,-6,7,4);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-9,2,18,2);
+   ctx.fillStyle='#111';ctx.fillRect(-7,3,4,3);ctx.fillRect(3,3,4,3);
+   if(n>.15&&!lite){ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(10*c.l,0,1,10*c.l,0,26);g.addColorStop(0,'rgba(255,240,170,.7)');g.addColorStop(1,'rgba(255,240,170,0)');ctx.fillStyle=g;ctx.fillRect(-20,-26,60,52)}
+   ctx.restore()}
+  ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}
+ return r};
+console.log('v313 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
