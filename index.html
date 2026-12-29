@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549341';
+const BUILD='1798549466';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4372,6 +4372,54 @@ function bgWorld(t){
   if(!lite)[[.28,.2],[.62,.14],[.9,.24]].forEach((c,i)=>{const x=W*c[0]+px*1.6,y=H*c[1]+py+Math.sin(t*.7+i*2)*8;ctx.fillStyle='rgba(120,230,160,.8)';ctx.beginPath();ctx.ellipse(x,y,38,9,0,0,7);ctx.fill();ctx.fillStyle='rgba(120,70,170,.85)';ctx.beginPath();ctx.moveTo(x-34,y+2);ctx.lineTo(x,y+34);ctx.lineTo(x+34,y+2);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(60,200,120,.9)';ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x,y-26);ctx.lineTo(x+6,y-6);ctx.fill()});
   ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}}
 console.log('v310 ok')})();
+
+</script>
+<script>
+/* ===== v312: FIFA-spelerskaart, GTA WASTED/MISSION COMPLETE + cinema-balken, Dragon City bouw-pop, intro-scherm (alleen uiterlijk, voorstel) ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`
+#fifaCard{position:fixed;left:-340px;top:22%;z-index:44;width:min(250px,60vw);border-radius:16px 16px 40px 16px;padding:12px 14px 14px;color:#fff;font:700 13px 'Press Start 2P',ui-monospace,monospace;background:linear-gradient(150deg,#ffe58a,#c8921a 45%,#6a3a05);border:3px solid #fff2b8;box-shadow:0 0 36px #ffd23faa,inset 0 0 30px #fff4;transition:left .45s cubic-bezier(.2,1.2,.3,1);pointer-events:none}
+#fifaCard.on{left:8px}
+#fifaCard .rt{font-size:30px;line-height:1;text-shadow:2px 2px 0 #0008}#fifaCard .rk{font-size:9px;opacity:.9}
+#fifaCard .nm{margin:8px 0 6px;font-size:11px;text-align:center;border-top:2px solid #fff8;border-bottom:2px solid #fff8;padding:5px 0;text-shadow:1px 1px 0 #0009}
+#fifaCard .gr{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-size:9px}
+#fifaCard .em{font-size:44px;text-align:center;filter:drop-shadow(0 4px 4px #0008)}
+#cine{position:fixed;inset:0;z-index:43;pointer-events:none}
+#cine:before,#cine:after{content:"";position:absolute;left:0;right:0;height:0;background:#000;transition:height .25s}
+#cine:before{top:0}#cine:after{bottom:0}#cine.on:before,#cine.on:after{height:11vh}
+#wasted{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:radial-gradient(#0000,#000a);pointer-events:none}
+#wasted b{font:900 clamp(40px,14vw,110px) 'Press Start 2P',Impact,sans-serif;color:#d8261f;letter-spacing:4px;text-shadow:0 0 30px #000,4px 4px 0 #000;animation:wst 1.6s ease-out forwards}
+@keyframes wst{0%{transform:scale(2.4);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{opacity:0;transform:scale(.95)}}
+#wasted.m b{color:#ffd23f}
+#intro{position:fixed;inset:0;z-index:99;background:radial-gradient(ellipse at 50% 40%,#5a1a9a,#14052e 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:'Press Start 2P',monospace;text-align:center;transition:opacity .8s;overflow:hidden}
+#intro .lg{font-size:clamp(26px,9vw,64px);color:#ffd23f;text-shadow:0 0 30px #ff6ad5,4px 4px 0 #000;animation:ilg 1.4s ease-out}
+#intro .sb{margin-top:14px;font-size:clamp(10px,3vw,18px);letter-spacing:3px;color:#9be7ff;animation:ilg 1.8s ease-out}
+#intro .tp{margin-top:34px;font-size:12px;opacity:.7;animation:itp 1s ease-in-out infinite alternate}
+@keyframes ilg{from{transform:scale(.3) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}@keyframes itp{from{opacity:.25}to{opacity:.9}}
+#intro i{position:absolute;font-style:normal;animation:ifl 6s linear infinite}@keyframes ifl{from{transform:translateY(105vh) rotate(0)}to{transform:translateY(-15vh) rotate(360deg)}}
+`;document.head.appendChild(st);
+const card=document.createElement('div');card.id='fifaCard';document.body.appendChild(card);
+const cine=document.createElement('div');cine.id='cine';document.body.appendChild(cine);
+const was=document.createElement('div');was.id='wasted';document.body.appendChild(was);
+const K=v=>v>=1e6?(+(v/1e6).toFixed(2))+'M':v>=1e3?(+(v/1e3).toFixed(1))+'K':String(Math.round(v));
+let lastCard=0;
+function showCard(p,title){try{const now=Date.now(),fast=SPD()>=6&&!p.human;if(fast||now-lastCard<3500||muted&&false)return;lastCard=now;
+ const rp=rpTotal(p),ri=rankOf(rp/1000);
+ const ov=Math.min(99,Math.round(40+Math.min(40,rp/2500)+(p.kills||0)*3));
+ card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="rt">'+ov+'</div><div class="rk">'+RANKS[ri][0].toUpperCase()+'</div></div><div class="em">'+(aniOf(p.animal).e||'🙂')+'</div></div><div class="nm">'+p.name.slice(0,16)+'</div><div style="font-size:8px;text-align:center;margin-bottom:5px;color:#fff7c2">'+title+'</div><div class="gr"><span>⚔️ KIL '+(p.kills||0)+'</span><span>💀 DTH '+((p.st&&p.st.deaths)||0)+'</span><span>💎 RP '+K(rp)+'</span><span>💰 '+K(p.money)+'</span></div>';
+ card.classList.add('on');setTimeout(()=>card.classList.remove('on'),2600)}catch(e){}}
+function cinema(ms){cine.classList.add('on');setTimeout(()=>cine.classList.remove('on'),ms)}
+const _ak=addKill;addKill=function(w,kp){const r=_ak.apply(this,arguments);try{if(started&&!over&&!(SPD()>=6&&!w.human)){showCard(w,'KILL!');cinema(1400);zoomPunch(.1);try{SFX.hit();setTimeout(()=>SFX.win(),250)}catch(e){}}}catch(e){}return r};
+let lastW=0;
+const _die=die;die=async function(p,wat){const r=await _die.apply(this,arguments);try{if(started&&!over&&p.human!==false&&(p.human||SPD()<6)&&Date.now()-lastW>3000){lastW=Date.now();was.className='';was.innerHTML='<b>WASTED</b>';was.style.display='flex';document.getElementById('app')&&0;document.body.style.filter='';setTimeout(()=>was.style.display='none',1700);try{SFX.ko()}catch(e){}}}catch(e){}return r};
+const _fin=finish;finish=async function(){try{was.className='m';was.innerHTML='<b>MISSION<br>COMPLETE</b>';was.style.display='flex';setTimeout(()=>was.style.display='none',2600);try{SFX.win()}catch(e){}}catch(e){}return _fin.apply(this,arguments)};
+/* Dragon City: nieuw gebouw "popt" omhoog met stof en sterren */
+const _ea=eigArrive;eigArrive=async function(p,name){const had=eigOwner[name];const r=await _ea.apply(this,arguments);try{if(had===undefined&&eigOwner[name]!==undefined&&SPD()<6){const x=p.d.x,y=p.d.y;burst(x,y,70,['#ffd23f','#fff','#ff6ad5','#6ad7ff'],110,1.2,60,3.5,'s',30);ringAt(x,y,'#ffd23f',1.5);ringAt(x,y,'#fff',1);pillarAt(x,y,'#ffd23f');floaters.push({x,y,s:'🏗️ NEW BUILDING!',c:'#ffd23f',t0:gT});try{SFX.cast();showBanner('🏗️ '+name+' is yours!','#ffd23f')}catch(e){}}}catch(e){}return r};
+/* intro-scherm */
+{const d=document.createElement('div');d.id='intro';let f='';for(let i=0;i<16;i++)f+='<i style="left:'+(i*6.4)+'%;animation-delay:-'+(i*.45)+'s;font-size:'+(18+i%4*8)+'px">'+['✨','⭐','👑','♟️','🔮','💎'][i%6]+'</i>';
+ d.innerHTML=f+'<div class="lg">PAWNLIFE</div><div class="sb">CAN YOU SURVIVE???</div><div class="tp">tap to play</div>';document.body.appendChild(d);
+ const go=()=>{try{ac();SFX.chime()}catch(e){}d.style.opacity=0;setTimeout(()=>d.remove(),850)};d.onclick=go;setTimeout(go,6000)}
+console.log('v312 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
