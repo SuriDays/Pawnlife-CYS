@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549875';
+const BUILD='1798549884';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4510,8 +4510,9 @@ drawCell=function(x,y,t){_dc.apply(this,arguments);
    if(h>.8){const k=Math.abs(Math.sin(t*2.2+c.id));ctx.fillStyle='rgba(255,255,255,'+k+')';const sx=cx+(h*40-20),sy=tc-2;ctx.fillRect(sx-4,sy,8,1.6);ctx.fillRect(sx-.8,sy-3.4,1.6,8)}
    ctx.restore();return}
   if(c.k==='in'){
+   try{if(eigB(x,y)){return}}catch(e){}
    ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.5;ctx.fillStyle=h>.5?'#7dffb0':'#9bffd9';rh(1);ctx.fill();ctx.restore();
-   if(h<.1||h>.93)return;
+   if(h<.1||h>.93)return;try{if(lake(x,y)||pyr(x,y)>0||eigB(x,y))return}catch(e){}
    const sw=Math.sin(t*2+x+y)*1.5,by=tc;
    if(h>.1&&h<.2){ /* paddenstoel */
     ctx.save();ctx.fillStyle='#fff7e0';ctx.strokeStyle='#2a0f5c';ctx.lineWidth=2;ctx.fillRect(cx-3,by-12,6,12);ctx.strokeRect(cx-3,by-12,6,12);ctx.fillStyle=h>.15?'#ff4d6d':'#6ad7ff';ctx.beginPath();ctx.ellipse(cx,by-13,11,8,0,Math.PI,0);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx-4,by-16,2,0,7);ctx.arc(cx+3,by-18,1.7,0,7);ctx.fill();ctx.restore()}
