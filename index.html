@@ -1202,7 +1202,7 @@ async function overStart(p,landing){
 async function moveBy(p,n){p.entered=true;p.noBend=false;
   for(let s=1;s<=n;s++){
     const from=p.pos,to=(p.rev&&from>=166&&from<=264)?prevNode(from):nextNode(from);if(to<166){p.rev=false;if(from>=166){p.noBend=true;p.bOver=true}}
-    await moveTween(p,path[from][0],path[from][1],path[to][0],path[to][1],190,12);sStep();p.pos=to;
+    await moveTween(p,path[from][0],path[from][1],path[to][0],path[to][1],150,12);sStep();p.pos=to;
     if(to===starTile&&s<n&&!p.out)await starBuy(p);
     if(from===165&&to===1){p.rounds++;p.st.laps++;await overStart(p,s===n)}
     else if(to===1&&s===n){gain(p,2000);floatTxt(p,'Op Start! +€2K','#7dff7d');log(`⭐ ${p.name} lands on Start +€2K`)}
@@ -1572,15 +1572,15 @@ async function fight0(a,b,why='gevecht'){
   for(const q of [b,a]){const fi=q.items.indexOf('Flee');if(fi>=0){q.items.splice(fi,1);log(`🏃 ${q.name} uses Flee and escapes the fight`);floatTxt(q,'Flee!','#fff');await sleep(500);return}}
   a.st.attacked++;b.st.defended++;const gps={[P.indexOf(a)]:gpOf(a),[P.indexOf(b)]:gpOf(b)};
   await vsSplash(a,b);
-  modal(`<h2>⚔️ FIGHT!</h2><p>${aniOf(a.animal).e} ${a.name} (${gpOf(a)} GP, weapon +${weaponBonus(a)}) vs ${aniOf(b.animal).e} ${b.name} (${gpOf(b)} GP, weapon +${weaponBonus(b)})</p><p id="fr">🎲 ...</p>`);
+  duelOpen(a,b,gps);
   sBad();fxAt(a,'clash');await sleep(900);let ra,rb,rounds=0;
-  while(true){ra=d6()+d6()+weaponBonus(a);rb=d6()+d6()+weaponBonus(b);$('#fr').innerHTML+=`<br>${a.name}: <b>${ra}</b> &nbsp; ${b.name}: <b>${rb}</b>`;await sleep(1000);
+  while(true){const _da=[d6(),d6()],_db=[d6(),d6()];ra=_da[0]+_da[1]+weaponBonus(a);rb=_db[0]+_db[1]+weaponBonus(b);window.__dd=[_da,_db];$('#fr').innerHTML+=`<br>${a.name}: <b>${ra}</b> &nbsp; ${b.name}: <b>${rb}</b>`;await duelRound(a,b,ra,rb);
     if(ra===rb){$('#fr').innerHTML+=' (tie, again)';continue}
-    const loser=ra<rb?a:b;const li=P.indexOf(loser);if(gps[li]>0){gps[li]--;$('#fr').innerHTML+=`<br>🛡️ ${loser.name} uses a Guard Point and rolls again!`;await sleep(800);continue}break}
+    const loser=ra<rb?a:b;const li=P.indexOf(loser);if(gps[li]>0){gps[li]--;$('#fr').innerHTML+=`<br>🛡️ ${loser.name} uses a Guard Point and rolls again!`;await duelGuard(loser,a);continue}break}
   const w=ra>rb?a:b,l=ra>rb?b:a;learnFight(w,l);if(l.bounty){const bb=+l.bounty||1;gain(w,1000*bb);log(`🎯 ${w.name} gets ${eur(1000*bb)} bounty for ${l.name}`);l.bounty=0}claimWanted(w,l);const bw=bossOf(w)||(w.wp.includes('Thief')?'Thief':null),bl=bossOf(l),gw=gpOf(w),gl=gpOf(l);[a,b].forEach(useAmmo);[a,b].forEach(q=>['Grenade 💣'].forEach(it=>{const gi=q.items.indexOf(it);if(gi>=0)q.items.splice(gi,1)}));
   if(l.items.includes('Shield')||l.items.includes('Max Shield')){const s=l.items.includes('Max Shield')?'Max Shield':'Shield';l.items.splice(l.items.indexOf(s),1);$('#fr').innerHTML+=`<br>🛡️ ${l.name}'s ${s} absorbs the attack!`;log(`🛡️ ${l.name} absorbs attack from ${w.name} with ${s}`);await sleep(1500);hide();return}
   addKill(w);w.st.fw++;l.st.fl++;const killFx=[];if(w.wp.includes('Basketball Player')){gain(w,500);killFx.push('Basketball Player +€500')}if(w.wp.includes('Kickboxer')){gain(w,1000);killFx.push('Kickboxer +€1K')}if(w.wp.includes('Murderer')){gain(w,1000);killFx.push('Murderer +€1K')}if(w.wp.includes('Policeman')){gain(w,1000);killFx.push('Policeman +€1K')}if(w.wp.includes('Security')){gain(w,1000);killFx.push('Security +€1K')}if(w.wp.includes('FBI')){gain(w,4000);killFx.push('FBI +€4K')}if(DDN()==='Night'){gain(w,5000);killFx.push('Night-bonus +€5K')}if(w.items.includes('GodOfDestruction')&&l.items.length){const it=l.items.shift();if(giveItem(w,it))killFx.push('steals '+it)}if(w.items.includes('Grimm Reaper')){gain(w,1000);killFx.push('+€1K (Grimm Reaper)')}if(w.items.includes('Killer Ghost')){const ks=Object.keys(l.rpi).filter(k=>l.rpi[k]>0);if(ks.length){const k=pick(ks);l.rpi[k]--;addRP(w,k);killFx.push('steals RP item '+k)}}if(w.items.includes('Ninja')){killFx.push('Ninja: opponent is dead immediately');l.ninjaKill=true}if(killFx.length)log(`🥷 ${w.name}: ${killFx.join(', ')}`);if(w===b)w.st.defW++;w.st.h2h[l.name]=(w.st.h2h[l.name]||[0,0]);w.st.h2h[l.name][0]++;l.st.h2h[w.name]=(l.st.h2h[w.name]||[0,0]);l.st.h2h[w.name][1]++;l.st.streak=0;if(round>=5)w.bp+=w.avatar?2:1;l.noLiq=true;let got=bw?pay(l,w,l.money):pay(l,w,2000);l.noLiq=false;if(bw){w.st.bossW=(w.st.bossW||0)+1;l.st.bossL=(l.st.bossL||0)+1;BOSSLOG.push({r:round,w:w.name,wa:bw,wg:gw,l:l.name,la:bl,lg:gl,m:got});$('#fr').innerHTML+=`<br>👑 <b>BOSS BATTLE!</b> ${bw} (${gw} GP) vs ${bl?bl+' ('+gl+' GP)':'bare fists'}`;try{fxAt(w,'lightning')}catch(e){}floatTxt(w,'👑 BOSS BATTLE','#ffd23f');log(`👑 BOSS BATTLE: ${w.name} (${bw}, ${gw} GP) beats ${l.name} (${bl||'bare fists'}, ${gl} GP) and takes all the money: ${eur(got)}`)}const wb=[['Kickboxer',1000],['Murderer',1000],['Policeman',1000]];wb.forEach(([k,v])=>{if(w.wp.includes(k))gain(w,v)});
-  $('#fr').innerHTML+=`<br>🏆 ${w.name} wins and takes ${eur(got)}!`;floatTxt(w,'+'+eur(got),'#ffd23f');fxAt(w,'win');log(`⚔️ ${w.name} beats ${l.name} (+${eur(got)})`);hide();await winSplash(w,l,got);koFx(l.ninjaKill||bw?'☠️ K.O.!':'K.O.!');await sleep(500);if(l.ninjaKill){l.ninjaKill=false;await die(l,'Ninja')}else if(bw){await die(l,'Boss battle')}else await toHospital(l);updateCards()}
+  $('#fr').innerHTML+=`<br>🏆 ${w.name} wins and takes ${eur(got)}!`;floatTxt(w,'+'+eur(got),'#ffd23f');fxAt(w,'win');log(`⚔️ ${w.name} beats ${l.name} (+${eur(got)})`);await duelKO(w,l);hide();await winSplash(w,l,got);koFx(l.ninjaKill||bw?'☠️ K.O.!':'K.O.!');await sleep(500);if(l.ninjaKill){l.ninjaKill=false;await die(l,'Ninja')}else if(bw){await die(l,'Boss battle')}else await toHospital(l);updateCards()}
 /* ===== winkels ===== */
 async function visitShop(p,shop,fee){learnShop(p,shop);if(cityOn('winkel')&&shop==='RPS Shop'){log('🛑 Shop stop: RPS Shop is closed');return}
   const origin={x:p.d.x,y:p.d.y,pos:p.pos};const dk=BDOCK[shop];if(!dk)return;
@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798544396';
+const BUILD='1798545177';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -3242,7 +3242,7 @@ window.__plSheet=function(){const R=lsg('pl_lastres',null),nr=localStorage.getIt
 /* v300: AUTO SYNC with the Sheet script: next game number, player list of the next game, career stats of games after the base, badges, kill records. Cached, so it also works offline. */
 {const pn=s=>{s=String(s==null?'':s).trim();const m=s.match(/^(-?[\d.,]+)\s*([KkMm]?)$/);if(!m)return 0;let n=m[1].indexOf(',')>=0?parseFloat(m[1].replace(/\./g,'').replace(',','.')):parseFloat(m[1]);if(isNaN(n))return 0;return n*(/[Mm]/.test(m[2])?1e6:/[Kk]/.test(m[2])?1e3:1)},pf=v=>{v=Math.round(v);return v>=1e6?(v/1e6).toFixed(3).replace('.',',')+'M':v>=1000?Math.round(v/1000)+'K':String(v)};
 let busy=null;
-window.__plSync=function(force){const u=localStorage.getItem('pl_sheeturl');if(!u)return Promise.resolve(lsg('pl_sync',null));if(busy&&!force)return busy;busy=(async()=>{try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);const r=await fetch(u+(u.includes('?')?'&':'?')+'info=1',{signal:ac.signal});clearTimeout(to);const j=await r.json();if(j&&j.ok){lss('pl_sync',j);if(j.next)localStorage.setItem('pl_gamenr',String(j.next));return j}}catch(e){}return lsg('pl_sync',null)})();return busy};
+window.__plSync=function(force){const u=localStorage.getItem('pl_sheeturl');if(!u)return Promise.resolve(lsg('pl_sync',null));if(busy&&!force)return busy;busy=(async()=>{try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);const r=await fetch(u+(u.includes('?')?'&':'?')+'info=1',{signal:ac.signal});clearTimeout(to);const j=await r.json();if(j&&j.ok){lss('pl_sync',j);if(j.next)localStorage.setItem('pl_gamenr',String(j.next));try{const lr=lsg('pl_lastres',null);if(lr&&!lr.live&&j.next&&lr.game>=j.next&&(lr.__tries||0)<4&&lr.rows&&lr.rows.length>=10){lr.__tries=(lr.__tries||0)+1;lss('pl_lastres',lr);send(lr);console.log('auto-resend game',lr.game)}}catch(e){}return j}}catch(e){}return lsg('pl_sync',null)})();return busy};
 window.__plApply=function(PR,j){if(!j||!PR||!PR.pers||PR._ap)return;PR._ap=1;const dl=j.delta||{};Object.keys(dl).forEach(n=>{let x=PR.by[n];if(!x){x={n,p:'',t:'',sq:'',u:'',blk:'',g:'0',w:'0',top5:'0',best:'0',rp:'0',k:'0',d:'0',att:'0',def:'0',hosp:'0',rd:'0',ap:'0',worth:'0',tr:'0'};PR.pers.push(x);PR.by[n]=x}const d=dl[n],add=(k,v)=>{x[k]=String(Math.round(pn(x[k])+v))},addF=(k,v)=>{x[k]=pf(pn(x[k])+v)};add('g',d.g);add('w',d.w);add('top5',d.top5);add('k',d.k);add('d',d.d);add('att',d.att);add('def',d.def);add('hosp',d.hosp);add('rd',d.rd);add('tr',d.tr||0);addF('rp',d.rp);addF('ap',d.ap);addF('worth',d.worth);if(d.best>pn(x.best))x.best=pf(d.best)});
 Object.keys(j.badges||{}).forEach(n=>{const x=PR.by[n];if(!x)return;const keep=(x.bd||[]).filter(t=>t.startsWith('🏆 First Wins'));x.bd=keep.concat(j.badges[n].map(t=>(/FIRST ever/.test(t)?'🔪 ':/kills in 1 game/.test(t)?'⚔️ ':'🏆 ')+t))});
 if(j.roster&&j.roster.length>=10){PR.blocks.roster=j.roster;PR.blocks.game='Game '+j.next}};
@@ -4004,7 +4004,7 @@ async function botAmbition(p){
   updateCards()}
 </script>
 <script>
-/* ===== v306: Bots bouwen een rijk op (Ricky 29 dec): vaker eigendommen en generators pakken, en hun generators vaker upgraden en collecten (max 2 collect/upgrade per beurt per Schip (geen teleport naar generators) + max 2 aankopen; drempels = mijn voorstel) ===== */
+/* ===== v308: Bots bouwen een rijk op (Ricky 29 dec): vaker eigendommen en generators pakken, en hun generators vaker upgraden en collecten (max 2 collect/upgrade per beurt per Schip (geen teleport naar generators) + max 2 aankopen; drempels = mijn voorstel) ===== */
 {const _bb2=botBuild;botBuild=async function(p){const r=await _bb2.apply(this,arguments);try{await botEmpire(p)}catch(e){console.error(e)}return r}}
 async function botEmpire(p){
   if(p.human||p.out||p.sp!==undefined||p.loc||round<1||p.jail>0||p.hosp>0||p.empR===round||cityOn('winkel'))return;
@@ -4023,6 +4023,92 @@ async function botEmpire(p){
     else{const s=g.c.sort((a,b)=>b[1]-a[1])[0];log(`🏭 ${p.name} expands: goes for generator ${s[0]}`);window.BOTHEIST=1;try{await sailTo(p,s[0],s[1])}finally{window.BOTHEIST=0}}
     updateCards()}
 }
+</script>
+<style>
+/* ===== v308: Duel Arena (Ricky 29 dec): gevechtsscherm met de 2 poppetjes ===== */
+#duel{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:space-between;background:radial-gradient(ellipse at 50% 0%,#ffb347 0,#c2438f 38%,#2a0f5c 75%,#0b0620 100%);font-family:'Press Start 2P',monospace;color:#fff;overflow:hidden;padding:10px 6px}
+#duel:before{content:"";position:absolute;inset:0;background:conic-gradient(from 200deg at 50% -10%,transparent 0 10%,rgba(255,255,255,.16) 12% 16%,transparent 18% 40%,rgba(255,255,255,.12) 42% 45%,transparent 47% 100%);animation:dsp 6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes dsp{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+#duel .dt{font-size:clamp(14px,4vw,26px);letter-spacing:2px;text-shadow:0 3px 0 #000,0 0 18px #ffd23f;z-index:2;margin-top:4px}
+#duel .crowd{display:flex;gap:4px;font-size:clamp(16px,4.6vw,30px);z-index:2;opacity:.9}
+#duel .crowd span{animation:dcb .8s ease-in-out infinite alternate}
+@keyframes dcb{from{transform:translateY(0)}to{transform:translateY(-9px) rotate(6deg)}}
+#duel .stage{position:relative;width:min(960px,100%);flex:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 3vw 10vh;z-index:2}
+#duel .ring{position:absolute;left:3%;right:3%;bottom:6vh;height:22vh;border-radius:50%;background:radial-gradient(ellipse,#5e2b97 0,#2c0f55 70%);border:5px solid #ffd23f;box-shadow:0 0 40px rgba(255,210,63,.55),inset 0 0 40px #000;transform:perspective(500px) rotateX(55deg)}
+#duel .fz{position:relative;width:42%;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .22s cubic-bezier(.2,1.6,.4,1)}
+#duel .pl{font-size:clamp(9px,2.6vw,14px);padding:5px 9px;border-radius:9px;border:3px solid #fff;background:var(--c);box-shadow:0 4px 0 #000;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#duel .em{font-size:clamp(76px,24vw,170px);line-height:1;filter:drop-shadow(0 10px 8px rgba(0,0,0,.6));animation:dbob 1s ease-in-out infinite alternate}
+#duel .fz.r .em{transform:scaleX(-1);animation-name:dbobr}
+@keyframes dbob{from{transform:translateY(0) scale(1)}to{transform:translateY(-8px) scale(1.04,.97)}}
+@keyframes dbobr{from{transform:scaleX(-1) translateY(0)}to{transform:scaleX(-1) translateY(-8px)}}
+#duel .gp{font-size:clamp(14px,3.6vw,22px);min-height:26px}
+#duel .dc{display:flex;gap:6px;align-items:center;font-size:clamp(36px,10vw,64px);line-height:1;color:#fff;text-shadow:0 0 12px #ffd23f,0 3px 0 #000}
+#duel .dc b{font-size:clamp(14px,3.6vw,22px);background:#000a;border:2px solid #ffd23f;border-radius:10px;padding:5px 8px}
+#duel .fz.l.lunge{transform:translateX(30vw) scale(1.12)}
+#duel .fz.r.lunge{transform:translateX(-30vw) scale(1.12)}
+#duel .fz.hit .em{animation:dhit .45s linear 1;filter:drop-shadow(0 0 16px #f33) brightness(1.6)}
+@keyframes dhit{0%,100%{translate:0 0}15%{translate:-14px 4px;rotate:-10deg}35%{translate:12px -4px;rotate:8deg}55%{translate:-9px 2px}75%{translate:6px 0}}
+#duel .fz.ko .em{animation:dko 1s ease-in forwards}
+@keyframes dko{0%{transform:rotate(0)}40%{transform:translateY(-40px) rotate(180deg)}100%{transform:translateY(40px) rotate(90deg);opacity:.35}}
+#duel .fz.cheer .em{animation:dch .5s ease-in-out infinite alternate}
+@keyframes dch{from{transform:translateY(0)}to{transform:translateY(-34px) rotate(8deg) scale(1.1)}}
+#duel .bub{position:absolute;top:-6px;background:#fff;color:#111;border:3px solid #111;border-radius:14px;padding:7px 10px;font-size:clamp(8px,2.2vw,12px);line-height:1.4;max-width:150px;z-index:5;animation:dpop .35s cubic-bezier(.2,1.8,.4,1);box-shadow:0 4px 0 #0006}
+#duel .bub:after{content:"";position:absolute;bottom:-12px;left:22px;border:7px solid transparent;border-top-color:#111}
+@keyframes dpop{from{transform:scale(0)}to{transform:scale(1)}}
+#duel .fx{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(30px,10vw,76px);z-index:6;-webkit-text-stroke:3px #000;color:#ffd23f;text-shadow:5px 5px 0 #000;animation:dfx .9s ease-out forwards;pointer-events:none;white-space:nowrap}
+@keyframes dfx{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25) rotate(5deg);opacity:1}100%{transform:translate(-50%,-90%) scale(1) rotate(0);opacity:0}}
+#duel #fr{z-index:2;font-size:clamp(8px,2.2vw,12px);line-height:1.7;text-align:center;max-height:15vh;overflow:hidden;background:#0007;border-radius:12px;padding:6px 10px;width:min(640px,96%);margin-bottom:6px}
+#duel .cf{position:absolute;top:-30px;font-size:26px;z-index:7;animation:dcf 1.6s linear forwards;pointer-events:none}
+@keyframes dcf{to{transform:translateY(110vh) rotate(540deg)}}
+#duel .stars{position:absolute;top:-24px;left:50%;font-size:28px;animation:dst 1s linear infinite;transform-origin:0 50px}
+@keyframes dst{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+</style>
+<script>
+/* ===== v308: Duel Arena: poppetjes vechten in een arena met dobbelstenen, slagen, guard, K.O. (eigen ontwerp, voorstel) ===== */
+{const o=hide;hide=function(){o();try{const d=document.getElementById('duel');if(d)d.style.display='none'}catch(e){}}}
+const DFACE='\u2680\u2681\u2682\u2683\u2684\u2685';
+const DTALK=["You're going down!","Bring it on!","Easy money!","Not today!","Let's dance!","Say goodbye!","Watch this!","I never lose!","Hold my drink!","Pawn power!"];
+let DU=null;
+function duelFast(a,b){try{return !a.human&&!b.human&&SPD()>=6}catch(e){return false}}
+const dsl=async ms=>{const k=DU?Math.max(1,Math.min(+speed||1,2.5)):6;await new Promise(r=>setTimeout(r,ms/k));while(PAUSED)await new Promise(r=>setTimeout(r,120))};
+function duelOpen(a,b,gps){
+  let d=document.getElementById('duel');
+  if(!d){d=document.createElement('div');d.id='duel';document.body.appendChild(d)}
+  if(duelFast(a,b)){d.style.display='none';d.innerHTML='<div id="fr" style="display:none"></div>';DU=null;return}
+  const A=aniOf(a.animal),B=aniOf(b.animal),cr=['\ud83d\ude2e','\ud83d\ude4c','\ud83c\udf89','\ud83d\udc4f','\ud83d\ude31','\ud83d\udd25','\ud83d\ude06','\ud83d\udc4f'];
+  const side=(p,an,c,cls)=>`<div class="fz ${cls}" id="fz${cls}" style="--c:${p.color}"><div class="pl">${p.name}</div><div class="em">${an.e}</div><div class="dc" id="dc${cls}">\ud83c\udfb2</div><div class="gp" id="gp${cls}"></div></div>`;
+  d.innerHTML=`<div class="dt">\u2694\ufe0f DUEL ARENA \u2694\ufe0f</div><div class="crowd">${cr.map((c,i)=>`<span style="animation-delay:${i*.11}s">${c}</span>`).join('')}</div><div class="stage"><div class="ring"></div>${side(a,A,'','l')}${side(b,B,'','r')}</div><div id="fr">\ud83c\udfb2 ...</div>`;
+  d.style.display='flex';DU={a,b,g:{l:gps[P.indexOf(a)]||0,r:gps[P.indexOf(b)]||0}};duelGp();
+  try{const s=(id,t)=>{const z=document.getElementById(id);const e=document.createElement('div');e.className='bub';e.textContent=t;e.style.left=id==='fzl'?'4%':'auto';e.style.right=id==='fzr'?'4%':'auto';z.parentNode.appendChild(e);setTimeout(()=>e.remove(),1300)};s('fzl',pick(DTALK));setTimeout(()=>s('fzr',pick(DTALK)),350)}catch(e){}
+}
+function duelGp(){if(!DU)return;['l','r'].forEach(k=>{const e=document.getElementById('gp'+k);if(e)e.textContent=DU.g[k]>0?'\ud83d\udee1\ufe0f'.repeat(Math.min(5,DU.g[k])):''})}
+function duelFx(t,col){if(!DU)return;const e=document.createElement('div');e.className='fx';e.textContent=t;if(col)e.style.color=col;document.querySelector('#duel .stage').appendChild(e);setTimeout(()=>e.remove(),950)}
+async function duelRound(a,b,ra,rb){
+  if(!DU){await dsl(300);return}
+  const dl=document.getElementById('dcl'),dr=document.getElementById('dcr'),dd=window.__dd||[[1,1],[1,1]];
+  const ba=weaponBonus(a),bb=weaponBonus(b);
+  try{sDice()}catch(e){}
+  for(let i=0;i<8;i++){const f=()=>DFACE[rnd(6)]+DFACE[rnd(6)];dl.textContent=f();dr.textContent=f();await dsl(70)}
+  dl.innerHTML=DFACE[dd[0][0]-1]+DFACE[dd[0][1]-1]+`<b>${ra}</b>`;dr.innerHTML=DFACE[dd[1][0]-1]+DFACE[dd[1][1]-1]+`<b>${rb}</b>`;
+  await dsl(450);
+  const L=document.getElementById('fzl'),R=document.getElementById('fzr');
+  if(ra===rb){duelFx('CLASH!','#6ad7ff');try{shake(10,.3);beep(200,.2,'square',.06,120)}catch(e){}L.classList.add('hit');R.classList.add('hit');await dsl(550);L.classList.remove('hit');R.classList.remove('hit');return}
+  const wl=ra>rb,W=wl?L:R,Ls=wl?R:L;
+  W.classList.add('lunge');await dsl(260);
+  duelFx(['POW!','BAM!','WHAM!','SMASH!','BOOM!'][rnd(5)],'#ffd23f');Ls.classList.add('hit');try{shake(14,.35);flashScr('255,255,255',.35);beep(90,.25,'sawtooth',.08,40)}catch(e){}
+  await dsl(480);W.classList.remove('lunge');Ls.classList.remove('hit');await dsl(250);
+}
+async function duelGuard(loser,a){
+  if(DU){const k=loser===a?'l':'r';DU.g[k]=Math.max(0,DU.g[k]-1);duelGp();duelFx('\ud83d\udee1\ufe0f GUARD!','#6ad7ff');try{flashScr('100,180,255',.4);beep(520,.2,'triangle',.07,780)}catch(e){}}
+  await dsl(950)}
+async function duelKO(w,l){
+  if(!DU){return}
+  const L=document.getElementById('fzl'),R=document.getElementById('fzr'),lw=DU.a===w,WZ=lw?L:R,LZ=lw?R:L;
+  LZ.classList.add('ko');const st=document.createElement('div');st.className='stars';st.textContent='\u2b50\u2b50\u2b50';LZ.appendChild(st);
+  try{floatTxt(w,'😎','#fff');floatTxt(l,'😵','#fff')}catch(e){}WZ.classList.add('cheer');duelFx('K.O.!','#ff4d4d');try{shake(20,.7);flashScr('255,255,255',.6);beep(70,.5,'sawtooth',.09,30)}catch(e){}
+  const d=document.getElementById('duel'),em=['\ud83c\udf89','\ud83c\udf8a','\u2b50','\ud83e\ude99','\u2728','\ud83d\udc4f'];
+  for(let i=0;i<28;i++){const c=document.createElement('div');c.className='cf';c.textContent=em[rnd(em.length)];c.style.left=rnd(96)+'%';c.style.animationDelay=(rnd(60)/100)+'s';d.appendChild(c);setTimeout(()=>c.remove(),2400)}
+  await dsl(1500);try{const dd=document.getElementById('duel');dd.style.display='none'}catch(e){}DU=null}
 </script>
 <script>
 /* ===== v287: Temple zone-events (doc Zone-events Definitief 25 nov: Temple L1 Blessing?, L2 Magical Chest, L3 You're Welcome, L4 O.P Chest). Temple-eigenaar claimt 1x per ronde het event van zijn level (level 1 tot upgrades bestaan = voorstel) ===== */
