@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798545177';
+const BUILD='1798549137';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4208,6 +4208,121 @@ ZEV.Temple=['Blessing?','Magical Chest',"You're Welcome",'O.P Chest'];
   const mine=keys.find(n=>P[FIRES[n].ow]===p);if(mine&&!P.some(q=>!q.out&&q!==p&&q.wp.includes('Firefighter'))||mine&&p.money>FIRES[mine].fee*3){const f=FIRES[mine];if(p.money>=f.fee){let ok=true;if(p.human){ok=(await ask('🔥 Fire','Your zone '+mine+' is on fire. Put it out for '+eu(f.fee)+'? (otherwise it loses 1 level every round)',['Put out','Let it burn']))===0}if(ok){pay(p,null,f.fee);delete FIRES[mine];log('🧯 '+p.name+' puts out the fire on '+mine+' ('+eu(f.fee)+')')}}}}catch(e){console.log('douse',e)}}
  const _pt2=playTurn;playTurn=async function(p){burn();await douse(p);try{if(p.wp.includes('Gym Owner')&&!p.out)p.gymGP=Math.max(p.gymGP||0,2)}catch(e){}return _pt2.apply(this,arguments)};
 }
+</script>
+<script>
+/* ===== v309: FANTASY & MAGIC look (alleen uiterlijk; regels blijven gelijk): echt lopen, aura + mana, magische gevechten, geluid, muziek, kleur ===== */
+(function(){
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- 1. GELUID: zachter, rijker, met galm + eigen effecten ---------- */
+let MG=null,SEND=null,NZ=null;
+function audio(){try{const c=ac();if(!c)return null;if(!MG){MG=c.createGain();MG.gain.value=.9;MG.connect(c.destination);SEND=c.createGain();SEND.gain.value=.28;const dl=c.createDelay(1),fb=c.createGain();dl.delayTime.value=.23;fb.gain.value=.38;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;SEND.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(MG);const b=c.createBuffer(1,c.sampleRate*.6,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NZ=b}return c}catch(e){return null}}
+beep=function(f,d,t='square',v=.05,f2){if(muted)return;try{const c=audio();if(!c)return;const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=t==='sawtooth'||t==='square'?2200:6000;o.type=t==='square'?'triangle':t;const n=c.currentTime;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),n+d);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v*1.25,n+.006);g.gain.exponentialRampToValueAtTime(.0008,n+d);o.connect(lp);lp.connect(g);g.connect(MG);g.connect(SEND);o.start(n);o.stop(n+d+.02)}catch(e){}};
+function noise(d,f,q,v,type){if(muted)return;try{const c=audio();if(!c)return;const s=c.createBufferSource();s.buffer=NZ;const fl=c.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q||1;const g=c.createGain(),n=c.currentTime;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);s.connect(fl);fl.connect(g);g.connect(MG);g.connect(SEND);s.start(n);s.stop(n+d+.02)}catch(e){}}
+const SFX={
+ hit(){noise(.16,900,.8,.5);beep(130,.22,'sine',.14,45)},
+ clash(){beep(1760,.25,'triangle',.07,1500);beep(2640,.18,'triangle',.05);noise(.12,5000,.6,.35,'highpass')},
+ spell(k){const b=[330,392,440,523][k%4]||330;beep(b,.4,'sine',.07,b*3.2);noise(.35,2500,2,.12);setTimeout(()=>beep(b*2,.2,'sine',.05,b*4),120)},
+ whoosh(){noise(.3,1200,.7,.22);beep(180,.3,'sine',.05,700)},
+ ko(){beep(400,.6,'sawtooth',.08,40);noise(.5,200,.6,.5,'lowpass');setTimeout(()=>beep(60,.5,'sine',.2,30),100)},
+ win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.35,'triangle',.07),i*110))},
+ chime(){beep(1318,.25,'sine',.06);setTimeout(()=>beep(1760,.4,'sine',.05),90)},
+ cast(){beep(260,.5,'sine',.07,1200);setTimeout(()=>{beep(880,.3,'triangle',.06);beep(1320,.4,'sine',.05)},300)}
+};window.SFX=SFX;
+/* ---------- 2. ACHTERGRONDMUZIEK: zachte fantasy-pad + arpeggio (🎵 knop) ---------- */
+let musicOn=localStorage.getItem('pl_music')!=='0',mi=0,mt=null;
+const CH=[[220,261.6,329.6],[174.6,220,261.6],[261.6,329.6,392],[196,246.9,293.7]],PEN=[0,2,4,7,9,12,14,16];
+function mstep(){if(muted||!musicOn||!started)return;try{const c=audio();if(!c)return;const n=c.currentTime,ch=CH[(mi>>3)%4];
+ if(mi%8===0)ch.forEach(f=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f/2;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.022,n+.9);g.gain.linearRampToValueAtTime(0,n+3.6);o.connect(g);g.connect(MG);g.connect(SEND);o.start(n);o.stop(n+3.7)});
+ if(Math.random()<.7){const f=ch[0]*Math.pow(2,PEN[(Math.random()*PEN.length)|0]/12)*2,o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.016,n+.02);g.gain.exponentialRampToValueAtTime(.0005,n+.9);o.connect(g);g.connect(MG);g.connect(SEND);o.start(n);o.stop(n+1)}
+ mi++}catch(e){}}
+mt=setInterval(mstep,450);
+{const b=document.createElement('button');b.className='btn';b.id='musB';b.textContent=musicOn?'🎵':'🔇';b.style.cssText='position:fixed;right:8px;top:484px;z-index:31;width:46px;height:46px;border-radius:50%;font-size:22px;padding:0';document.body.appendChild(b);b.onclick=()=>{musicOn=!musicOn;localStorage.setItem('pl_music',musicOn?'1':'0');b.textContent=musicOn?'🎵':'🔇';if(musicOn)SFX.chime()}}
+/* ---------- 3. LOPEN: doorlopend, snel, met kleine pasjes en sprankels ---------- */
+moveBy=async function(p,n){p.entered=true;p.noBend=false;
+  for(let s=1;s<=n;s++){
+    const from=p.pos,to=(p.rev&&from>=166&&from<=264)?prevNode(from):nextNode(from);if(to<166){p.rev=false;if(from>=166){p.noBend=true;p.bOver=true}}
+    await moveTween(p,path[from][0],path[from][1],path[to][0],path[to][1],105,3.5);
+    if(s%2===0||s===n)sStep();p.pos=to;
+    if(to===starTile&&s<n&&!p.out)await starBuy(p);
+    if(from===165&&to===1){p.rounds++;p.st.laps++;await overStart(p,s===n)}
+    else if(to===1&&s===n){gain(p,2000);floatTxt(p,'Op Start! +€2K','#7dff7d');log(`⭐ ${p.name} lands on Start +€2K`)}
+  }
+};
+/* ---------- 4. AURA + MANA + MAGISCHE CIRKEL om elk poppetje ---------- */
+function manaOf(p){try{if(p._mt===gT|0)return p._mana;const m=clamp(22+(p.money||0)/1800+(p.kills||0)*9+(p.avatar?18:0)-(p.hosp>0?15:0),4,100);p._mana=m;p._mt=gT|0;return m}catch(e){return 50}}
+window.manaOf=manaOf;
+function gpos(p,t){const d=p.d;let ox=0;try{const same=P.filter(q=>q.pos===p.pos&&!q.out&&!q.loc);if(same.length>1&&!p.moving&&!p.loc){ox=(same.indexOf(p)-(same.length-1)/2)*.4}}catch(e){}
+  const cx=isoX(d.x+ox,d.y)-cam.x+W/2,cy=isoY(d.x+ox,d.y)-cam.y+H/2,z=cellZ(Math.round(d.x),Math.round(d.y));return[cx,cy+TH/2-z*U]}
+const _dp=drawPlayer;
+drawPlayer=function(p,t){
+  let fx=0,fy=0,m=50;try{[fx,fy]=gpos(p,t);m=manaOf(p);const i=P.indexOf(p),cur_=P[cur]===p,k=m/100;
+    ctx.save();ctx.globalCompositeOperation='lighter';
+    /* magische rune-cirkel op de grond */
+    ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.globalAlpha=.35+.35*k;ctx.setLineDash([5,7]);ctx.lineDashOffset=-t*26*(i%2?1:-1);ctx.beginPath();ctx.ellipse(fx,fy+2,22+k*6,9+k*2.5,0,0,7);ctx.stroke();ctx.setLineDash([]);
+    if(m>55){ctx.globalAlpha=.25+.2*Math.sin(t*3+i);ctx.beginPath();ctx.ellipse(fx,fy+2,30+k*8,12+k*3,0,0,7);ctx.stroke()}
+    /* aura-gloed rond het lichaam */
+    const R=28+k*34+(cur_?10:0),g=ctx.createRadialGradient(fx,fy-24,3,fx,fy-24,R);g.addColorStop(0,p.color+'88');g.addColorStop(.55,p.color+'33');g.addColorStop(1,p.color+'00');ctx.globalAlpha=.55+.25*Math.sin(t*2.2+i)+(cur_?.2:0);ctx.fillStyle=g;ctx.fillRect(fx-R,fy-24-R,R*2,R*2);
+    /* aura-vlam omhoog bij hoge mana */
+    if(m>70){ctx.globalAlpha=.35;ctx.fillStyle=p.color;for(let j=0;j<3;j++){const ph=(t*1.4+j*.33+i*.1)%1;ctx.beginPath();ctx.ellipse(fx+Math.sin(t*3+j*2)*8,fy-12-ph*52,5*(1-ph),9*(1-ph),0,0,7);ctx.fill()}}
+    /* draaiende sprankels (meer bij meer mana) */
+    const ns=2+((m/22)|0);ctx.globalAlpha=.95;for(let j=0;j<ns;j++){const a=t*(1.6+(i%3)*.2)+j*6.283/ns,rx=24+k*8,sx=fx+Math.cos(a)*rx,sy=fy-24+Math.sin(a)*rx*.38-Math.sin(a*.5)*6;ctx.fillStyle=j%2?'#fff':p.color;ctx.beginPath();ctx.arc(sx,sy,1.6+(j%3)*.5,0,7);ctx.fill()}
+    if(p.avatar){ctx.globalAlpha=.5+.2*Math.sin(t*4);ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(fx,fy-24,20,34,0,0,7);ctx.stroke()}
+    ctx.restore();
+    /* sprankel-spoor tijdens lopen */
+    if(p.moving&&parts.length<1600&&Math.random()<.7)parts.push({x:p.d.x,y:p.d.y,z:6,vx:(Math.random()-.5)*26,vy:(Math.random()-.5)*14,vz:14+Math.random()*16,c:Math.random()<.5?p.color:'#fff',t0:gT,life:.7,g:20,sz:2.5})
+  }catch(e){try{ctx.restore()}catch(_){}}
+  const r=_dp.apply(this,arguments);
+  /* mana-balk onder de naamplaat */
+  try{ctx.save();const bw=40,bx=fx-bw/2,by=fy-72-(p.tag||0)*16-(p.avatar?6:0)+16;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(bx-1,by-1,bw+2,6);const gr=ctx.createLinearGradient(bx,0,bx+bw,0);gr.addColorStop(0,'#3a7bff');gr.addColorStop(1,'#c45cff');ctx.fillStyle=gr;ctx.fillRect(bx,by,bw*m/100,4);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(bx,by,bw*m/100,1.4);ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}
+  return r};
+/* ---------- 5. FANTASY-WERELD: aurora, sterren, magische stofjes, kleurgloed, kristalbrug ---------- */
+const MOTE=['#ff6ad5','#6ad7ff','#ffd23f','#9bff7a','#c37bff','#ff9a5a'];
+const _fx=drawFx;
+drawFx=function(t){_fx.apply(this,arguments);
+  try{ctx.save();const lite=(typeof RCOST!=='undefined'&&RCOST>14);
+   /* kleurgrading: roze/cyaan/violet */
+   ctx.globalCompositeOperation='soft-light';const gg=ctx.createLinearGradient(0,0,W,H);gg.addColorStop(0,'rgba(255,90,200,.35)');gg.addColorStop(.5,'rgba(90,220,255,.22)');gg.addColorStop(1,'rgba(170,90,255,.35)');ctx.fillStyle=gg;ctx.fillRect(0,0,W,H);
+   ctx.globalCompositeOperation='lighter';
+   /* aurora-linten boven */
+   if(!lite)for(let j=0;j<3;j++){ctx.beginPath();for(let x=0;x<=W;x+=W/22){const y=H*.07+j*H*.035+Math.sin(x*.008+t*.5+j*2)*H*.03+Math.sin(x*.02+t*.9+j)*H*.008;x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.strokeStyle=['rgba(80,255,190,.16)','rgba(160,110,255,.15)','rgba(255,110,210,.12)'][j];ctx.lineWidth=H*.03;ctx.stroke()}
+   /* twinkelende sterren */
+   for(let i=0;i<26;i++){const x=(i*173.3)%W,y=((i*91.7)%(H*.38)),a=.35+.65*Math.abs(Math.sin(t*1.3+i*1.7));ctx.globalAlpha=a*.8;ctx.fillStyle='#fff';ctx.fillRect(x,y,2,2);if(i%5===0){ctx.fillRect(x-3,y+.5,8,1);ctx.fillRect(x+.5,y-3,1,8)}}
+   /* zwevende magische stofjes */
+   const nm=lite?18:40;for(let i=0;i<nm;i++){const sp=8+(i%7)*3,x=((i*131.7+t*sp)%(W+40))-20,y=((i*79.3)%H)+Math.sin(t*.8+i)*18,r=1.4+(i%4)*.7;ctx.globalAlpha=.35+.4*Math.abs(Math.sin(t*1.5+i));ctx.fillStyle=MOTE[i%6];ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.globalAlpha*=.3;ctx.beginPath();ctx.arc(x,y,r*3.2,0,7);ctx.fill()}
+   ctx.restore();
+   /* zachte kleur-vignet */
+   ctx.save();const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,'rgba(80,20,140,0)');vg.addColorStop(1,'rgba(70,20,130,.38)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);ctx.restore()}catch(e){try{ctx.restore()}catch(_){}}};
+/* kristalbrug: de Brug gloeit als licht-kristal met runen */
+const _dc=drawCell;
+drawCell=function(x,y,t){_dc.apply(this,arguments);try{const k=cellKind(x,y);if(k&&k.k==='node'&&k.id>=166&&k.id<=264){const cx=isoX(x,y)-cam.x+W/2,cy=isoY(x,y)-cam.y+H/2+TH/2,ph=(Math.sin(t*2+x*.6+y*.6)+1)/2;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(cx-TW/2,cy-TH/2,cx+TW/2,cy+TH/2);g.addColorStop(0,'rgba(90,230,255,'+(.22+.18*ph)+')');g.addColorStop(.5,'rgba(190,140,255,'+(.2+.2*ph)+')');g.addColorStop(1,'rgba(255,130,220,'+(.22+.18*(1-ph))+')');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx,cy-TH/2);ctx.lineTo(cx+TW/2,cy);ctx.lineTo(cx,cy+TH/2);ctx.lineTo(cx-TW/2,cy);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(220,250,255,'+(.4+.3*ph)+')';ctx.lineWidth=1.5;ctx.stroke();if(((x*7+y*13)|0)%5===0){ctx.fillStyle='rgba(255,255,255,'+(.4+.5*ph)+')';ctx.fillRect(cx-1,cy-5-ph*4,2,2)}ctx.restore()}}catch(e){try{ctx.restore()}catch(_){}}};
+/* ---------- 6. SPREUK-EFFECTEN bij aura/wielen/winst ---------- */
+try{const _au=aura;aura=function(p,col,big){try{SFX.cast();burst(p.d.x,p.d.y,big?60:30,[col,'#fff','#ffd23f','#ff6ad5'],90,1.1,60,3.5,'s',40)}catch(e){}return _au.apply(this,arguments)}}catch(e){}
+try{const _ft=floatTxt;floatTxt=function(p,s,c){try{if(/^\+/.test(s)&&!muted)SFX.chime()}catch(e){}return _ft.apply(this,arguments)}}catch(e){}
+/* ---------- 7. MAGISCHE GEVECHTEN: spreuken vliegen, cirkels, aura, mana ---------- */
+{const st=document.createElement('style');st.textContent=`
+#duel .fz .em{filter:drop-shadow(0 0 24px var(--c)) drop-shadow(0 0 8px #fff8) drop-shadow(0 10px 8px rgba(0,0,0,.6))}
+#duel .fz:after{content:"";position:absolute;bottom:-12px;left:-6%;width:112%;height:44px;border-radius:50%;border:3px dashed var(--c);box-shadow:0 0 22px var(--c),inset 0 0 18px var(--c);animation:dmc 2.4s ease-in-out infinite alternate;pointer-events:none;z-index:-1}
+@keyframes dmc{from{transform:scale(.88);opacity:.55}to{transform:scale(1.06);opacity:1}}
+#duel .mn{width:78%;height:9px;border-radius:6px;background:#0008;border:2px solid #fff;overflow:hidden}
+#duel .mn i{display:block;height:100%;background:linear-gradient(90deg,#3a7bff,#c45cff);box-shadow:0 0 10px #c45cff}
+#duel .proj{position:absolute;top:44%;font-size:clamp(40px,12vw,90px);z-index:8;pointer-events:none;filter:drop-shadow(0 0 18px var(--pc,#ffd23f))}
+#duel .spk{position:absolute;font-size:clamp(14px,4vw,26px);z-index:7;pointer-events:none}
+`;document.head.appendChild(st)}
+const SPELL=[['🔥','FIREBALL!','#ff7a2a'],['⚡','THUNDER!','#ffe84a'],['❄️','FROST!','#7ee0ff'],['☄️','METEOR!','#ff5a5a'],['🌟','STARFALL!','#ffd23f'],['🌀','VORTEX!','#c37bff'],['💥','ARCANE BLAST!','#ff6ad5']];
+const _do=duelOpen;
+duelOpen=function(a,b,gps){const r=_do.apply(this,arguments);try{if(DU){['l','r'].forEach((k,i)=>{const fz=document.getElementById('fz'+k),p=i?b:a;if(fz&&!fz.querySelector('.mn')){const mn=document.createElement('div');mn.className='mn';mn.innerHTML='<i style="width:'+Math.round(manaOf(p))+'%"></i>';fz.insertBefore(mn,fz.querySelector('.dc'))}});SFX.whoosh()}}catch(e){}return r};
+function shoot(fromL,sp,col){try{const stg=document.querySelector('#duel .stage');if(!stg)return;const e=document.createElement('div');e.className='proj';e.textContent=sp[0];e.style.setProperty('--pc',col);stg.appendChild(e);const a=fromL?'14%':'72%',b=fromL?'72%':'14%';const an=e.animate([{left:a,transform:'scale(.3) rotate(0deg)',opacity:.2},{left:'45%',transform:'scale(1.5) rotate(300deg)',opacity:1},{left:b,transform:'scale(1.9) rotate(620deg)',opacity:1}],{duration:340,easing:'ease-in'});an.onfinish=()=>e.remove();
+  for(let i=0;i<9;i++)setTimeout(()=>{const s=document.createElement('div');s.className='spk';s.textContent=['✨','⭐','💫'][i%3];const t=(i/9);s.style.left=(parseFloat(a)+(parseFloat(b)-parseFloat(a))*t)+'%';s.style.top=(40+Math.random()*14)+'%';stg.appendChild(s);s.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'translateY(-30px) scale(.2)'}],{duration:480}).onfinish=()=>s.remove()},i*34)}catch(e){}}
+const _dr=duelRound;
+duelRound=async function(a,b,ra,rb){
+  if(DU){const k=Math.max(1,Math.min(+speed||1,2.5)),sp=SPELL[rnd(SPELL.length)],wl=ra>rb,eq=ra===rb;
+    setTimeout(()=>{try{if(!DU)return;if(eq){shoot(true,sp,sp[2]);shoot(false,SPELL[rnd(SPELL.length)],'#6ad7ff');SFX.spell(1);setTimeout(()=>SFX.clash(),300/k)}else{shoot(wl,sp,sp[2]);SFX.spell(rnd(4));setTimeout(()=>{SFX.hit();try{duelFx(sp[1],sp[2])}catch(e){}},330/k)}}catch(e){}},1000/k)}
+  return _dr.apply(this,arguments)};
+const _dk=duelKO;
+duelKO=async function(w,l){try{if(DU){SFX.ko();setTimeout(()=>SFX.win(),500);try{showBanner('✨ '+w.name+' wins the duel!',w.color)}catch(e){}}}catch(e){}return _dk.apply(this,arguments)};
+try{console.log('v309 fantasy ok')}catch(e){}
+})();
+
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
