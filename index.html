@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798549673';
+const BUILD='1798549875';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4486,6 +4486,46 @@ const b=document.createElement('button');b.className='btn';b.textContent='😀';
 const pk=document.createElement('div');pk.id='emoPick';['😎','👏','😂','🔥','😈','💃','😢','🎉'].forEach(e=>{const s=document.createElement('span');s.textContent=e;s.onclick=()=>{const p=P.find(x=>x.human&&!x.out)||P[cur];if(p){p.emo={e,t0:gT,ms:2600,k:e==='😢'?'sad':'joy'};try{SFX.chime()}catch(_){}}pk.style.display='none'};pk.appendChild(s)});document.body.appendChild(pk);
 b.onclick=()=>{pk.style.display=pk.style.display==='flex'?'none':'flex'};
 console.log('v314 ok')})();
+
+</script>
+<script>
+/* ===== v315: MARIO-PARTY-look: snoepkleuren, glans, dikke randen, paddenstoelen/bloemen/kristallen; vakjes en regels blijven gelijk ===== */
+(function(){
+const CAND=['#ff6ad5','#6ad7ff','#ffd23f','#7dff7d','#c37bff','#ff9a3c','#5ee6c8','#ff5a7a'];
+const _dc=drawCell;
+drawCell=function(x,y,t){_dc.apply(this,arguments);
+ try{const cx=isoX(x,y)-cam.x+W/2,cy=isoY(x,y)-cam.y+H/2;if(cx<-TW||cx>W+TW||cy<-TH*9||cy>H+TH*3)return;
+  const c=cellKind(x,y);if(c.k==='spc'||c.k==='deck'||c.k==='isl')return;
+  const z=cellZ(x,y),tc=cy+TH/2-z*U,hw=TW/2,hh=TH/2,h=hash(x*3,y*5);
+  const rh=(s)=>{ctx.beginPath();ctx.moveTo(cx,tc-hh*s);ctx.lineTo(cx+hw*s,tc);ctx.lineTo(cx,tc+hh*s);ctx.lineTo(cx-hw*s,tc);ctx.closePath()};
+  if(c.k==='node'){
+   const col=CAND[(c.id*7+((c.id/11)|0))%8];
+   ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.6;ctx.fillStyle=col;rh(1);ctx.fill();
+   ctx.globalCompositeOperation='source-over';
+   /* glans */
+   const g=ctx.createLinearGradient(cx-hw,tc-hh,cx+hw*.3,tc+hh*.2);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.5,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;rh(.94);ctx.fill();
+   /* dikke cartoon rand + binnenrand */
+   ctx.lineJoin='round';ctx.strokeStyle='#2a0f5c';ctx.lineWidth=3;rh(1);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.4;rh(.82);ctx.stroke();
+   /* knipperende sterretjes op sommige vakjes */
+   if(h>.8){const k=Math.abs(Math.sin(t*2.2+c.id));ctx.fillStyle='rgba(255,255,255,'+k+')';const sx=cx+(h*40-20),sy=tc-2;ctx.fillRect(sx-4,sy,8,1.6);ctx.fillRect(sx-.8,sy-3.4,1.6,8)}
+   ctx.restore();return}
+  if(c.k==='in'){
+   ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.5;ctx.fillStyle=h>.5?'#7dffb0':'#9bffd9';rh(1);ctx.fill();ctx.restore();
+   if(h<.1||h>.93)return;
+   const sw=Math.sin(t*2+x+y)*1.5,by=tc;
+   if(h>.1&&h<.2){ /* paddenstoel */
+    ctx.save();ctx.fillStyle='#fff7e0';ctx.strokeStyle='#2a0f5c';ctx.lineWidth=2;ctx.fillRect(cx-3,by-12,6,12);ctx.strokeRect(cx-3,by-12,6,12);ctx.fillStyle=h>.15?'#ff4d6d':'#6ad7ff';ctx.beginPath();ctx.ellipse(cx,by-13,11,8,0,Math.PI,0);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx-4,by-16,2,0,7);ctx.arc(cx+3,by-18,1.7,0,7);ctx.fill();ctx.restore()}
+   else if(h>.2&&h<.3){ /* bloem */
+    ctx.save();ctx.strokeStyle='#2a8a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,by);ctx.lineTo(cx+sw,by-11);ctx.stroke();ctx.fillStyle=CAND[(x*3+y)%8];for(let i=0;i<5;i++){const a=i*1.2566+t;ctx.beginPath();ctx.arc(cx+sw+Math.cos(a)*4,by-11+Math.sin(a)*4,3,0,7);ctx.fill()}ctx.fillStyle='#fff7a0';ctx.beginPath();ctx.arc(cx+sw,by-11,2.6,0,7);ctx.fill();ctx.restore()}
+   else if(h>.3&&h<.34){ /* gloeiend kristal */
+    ctx.save();ctx.globalCompositeOperation='lighter';const col=CAND[(x+y*2)%8],gl=ctx.createRadialGradient(cx,by-12,1,cx,by-12,24);gl.addColorStop(0,col+'aa');gl.addColorStop(1,col+'00');ctx.fillStyle=gl;ctx.fillRect(cx-24,by-36,48,48);ctx.globalCompositeOperation='source-over';ctx.fillStyle=col;ctx.strokeStyle='#2a0f5c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,by-26);ctx.lineTo(cx+7,by-12);ctx.lineTo(cx,by-2);ctx.lineTo(cx-7,by-12);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(cx-3,by-20,2,8);ctx.restore()}
+   return}
+  if(c.k==='water'){ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.55;ctx.fillStyle=h>.5?'#6ad7ff':'#b48cff';rh(1);ctx.fill();ctx.restore();
+   if(h>.88){const k=Math.abs(Math.sin(t*2+h*30));ctx.save();ctx.fillStyle='rgba(255,255,255,'+k+')';ctx.fillRect(cx-4,tc-1,8,1.6);ctx.fillRect(cx-.8,tc-4.4,1.6,8);ctx.restore()}
+   if(h<.05){ctx.save();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx+Math.sin(t+h*20)*3,tc,6,Math.PI,0);ctx.stroke();ctx.restore()}}
+ }catch(e){try{ctx.restore()}catch(_){}}};
+/* poppetjes: dikkere cartoon-schaduw en meer 'bounce' bij stilstand (Mario Party-gevoel) */
+console.log('v315 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
