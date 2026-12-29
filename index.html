@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798481757';
+const BUILD='1798544025';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4002,6 +4002,27 @@ async function botAmbition(p){
   else if(g.k==='space'){if(!fee(2000))return;if(!hasSuit(p)){payExt(p,20000);p.suit=true}if(!p.ticket){payExt(p,30000);p.ticket=true}log(`🎯🚀 ${p.name} goes to Outer Space: buys Space Suit/Rocket Ticket at the Space Shop and takes off from a Launchpad`);const lp=[...LAUNCH].sort((x,y)=>Math.abs(ringDist(p.pos,x))-Math.abs(ringDist(p.pos,y)))[0];if(!fee(2000))return;await jump(p,lp,800);p.ticket=false;p.back=true;await enterSpace(p,rocketDest(),'Rocket')}
   else if(g.k==='heist'){if(!fee(5000))return;log(`🎯 ${p.name} goes for a Bank Heist: teleports to the Bank (€5K)`);await heist(p)}
   updateCards()}
+</script>
+<script>
+/* ===== v304: Bots bouwen een rijk op (Ricky 29 dec): vaker eigendommen en generators pakken, en hun generators vaker upgraden en collecten (max 2 collect/upgrade + max 2 aankopen per beurt, teleport EUR3K per keer; drempels = mijn voorstel) ===== */
+{const _bb2=botBuild;botBuild=async function(p){const r=await _bb2.apply(this,arguments);try{await botEmpire(p)}catch(e){console.error(e)}return r}}
+async function botEmpire(p){
+  if(p.human||p.out||p.sp!==undefined||p.loc||round<1||p.jail>0||p.hosp>0||p.empR===round||cityOn('winkel'))return;
+  if(round<17&&!p.back&&P.indexOf(p)%3===0&&p.money>=9000&&p.money<53000)return;
+  p.empR=round;const pi=P.indexOf(p);let n=0;
+  const own=GENS.filter(g=>genOwner[g]===pi).sort((a,b)=>(genStock[b]||0)-(genStock[a]||0));
+  for(const g of own){if(n>=2||p.out)break;const lv=genLvl[g]||1,L=GLV[g],st=genStock[g]||0;
+    const canUp=L&&lv<L.length&&p.money>L[lv][1]+3000+(L[lv][1]>30000?L[lv][1]/2:400);
+    if((st>0||canUp)&&p.money>=3500){pay(p,null,3000);log(`🏭➡️ ${p.name} teleports (€3K) to own generator ${g} to collect and upgrade`);await genVisit(p,g);n++}}
+  for(let k=0;k<2&&!p.out;k++){const m=p.money,goals=[];
+    {const c=DATA.eig.filter(e=>eigOwner[e[0]]===undefined&&e[1]+6000<=m);if(c.length)goals.push({k:'eig',w:1,c})}
+    {const gs=Object.entries(DATA.ship).filter(s=>genOwner[s[0]]===undefined&&s[1]+6000<=m);if(gs.length&&round>=2)goals.push({k:'gen',w:1.5,c:gs})}
+    if(!goals.length)break;
+    const g=goals.length>1&&Math.random()<.5?goals[1]:goals[0];
+    if(g.k==='eig'){const e=g.c.sort((a,b)=>b[1]-a[1])[Math.floor(Math.random()*Math.min(3,g.c.length))];pay(p,null,3000);if(eigOwner[e[0]]!==undefined||p.money<e[1])break;pay(p,null,e[1]);eigOwner[e[0]]=pi;log(`🏠 ${p.name} expands: teleports (€3K) and buys ${e[0]}`)}
+    else{const s=g.c.sort((a,b)=>b[1]-a[1])[0];log(`🏭 ${p.name} expands: goes for generator ${s[0]}`);window.BOTHEIST=1;try{await sailTo(p,s[0],s[1])}finally{window.BOTHEIST=0}}
+    updateCards()}
+}
 </script>
 <script>
 /* ===== v287: Temple zone-events (doc Zone-events Definitief 25 nov: Temple L1 Blessing?, L2 Magical Chest, L3 You're Welcome, L4 O.P Chest). Temple-eigenaar claimt 1x per ronde het event van zijn level (level 1 tot upgrades bestaan = voorstel) ===== */
