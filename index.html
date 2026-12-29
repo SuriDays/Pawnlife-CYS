@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798544025';
+const BUILD='1798544156';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4004,7 +4004,7 @@ async function botAmbition(p){
   updateCards()}
 </script>
 <script>
-/* ===== v304: Bots bouwen een rijk op (Ricky 29 dec): vaker eigendommen en generators pakken, en hun generators vaker upgraden en collecten (max 2 collect/upgrade + max 2 aankopen per beurt, teleport EUR3K per keer; drempels = mijn voorstel) ===== */
+/* ===== v305: Bots bouwen een rijk op (Ricky 29 dec): vaker eigendommen en generators pakken, en hun generators vaker upgraden en collecten (max 2 collect/upgrade per beurt per Schip (geen teleport naar generators) + max 2 aankopen; drempels = mijn voorstel) ===== */
 {const _bb2=botBuild;botBuild=async function(p){const r=await _bb2.apply(this,arguments);try{await botEmpire(p)}catch(e){console.error(e)}return r}}
 async function botEmpire(p){
   if(p.human||p.out||p.sp!==undefined||p.loc||round<1||p.jail>0||p.hosp>0||p.empR===round||cityOn('winkel'))return;
@@ -4013,7 +4013,7 @@ async function botEmpire(p){
   const own=GENS.filter(g=>genOwner[g]===pi).sort((a,b)=>(genStock[b]||0)-(genStock[a]||0));
   for(const g of own){if(n>=2||p.out)break;const lv=genLvl[g]||1,L=GLV[g],st=genStock[g]||0;
     const canUp=L&&lv<L.length&&p.money>L[lv][1]+3000+(L[lv][1]>30000?L[lv][1]/2:400);
-    if((st>0||canUp)&&p.money>=3500){pay(p,null,3000);log(`🏭➡️ ${p.name} teleports (€3K) to own generator ${g} to collect and upgrade`);await genVisit(p,g);n++}}
+    const fare=(DATA.ship[g]||10000);if((st>0||canUp)&&p.money>=fare+1500){log(`🏭⛵ ${p.name} takes the Ship (${eur(fare)}) to own generator ${g} to collect and upgrade`);window.BOTHEIST=0;await sailTo(p,g,fare);n++}}
   for(let k=0;k<2&&!p.out;k++){const m=p.money,goals=[];
     {const c=DATA.eig.filter(e=>eigOwner[e[0]]===undefined&&e[1]+6000<=m);if(c.length)goals.push({k:'eig',w:1,c})}
     {const gs=Object.entries(DATA.ship).filter(s=>genOwner[s[0]]===undefined&&s[1]+6000<=m);if(gs.length&&round>=2)goals.push({k:'gen',w:1.5,c:gs})}
