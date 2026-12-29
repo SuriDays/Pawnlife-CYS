@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798551029';
+const BUILD='1798551133';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4573,6 +4573,20 @@ let lastW=0;
 const _pt=playTurn;
 playTurn=async function(p){try{if(p.wv&&p.wv!==lastW&&P.length>=20){lastW=p.wv;showBanner('🌊 WAVE '+p.wv,'#6ad7ff');log('🌊 Wave '+p.wv+' of '+Math.max(...P.map(q=>q.wv||0))+': the '+(p.wv===1?'first':p.wv===2?'second':p.wv===3?'third':p.wv+'th')+' player of each block')}}catch(e){}return _pt.apply(this,arguments)};
 console.log('v317 ok')})();
+
+</script>
+<script>
+/* ===== v318: Golf-wachtrij paneel (wie nu, wie straks, jouw plek) voor het Gelaagd Blok-Beurtsysteem ===== */
+(function(){
+const d=document.createElement('div');d.id='waveQ';d.style.cssText='position:fixed;left:6px;bottom:96px;z-index:29;max-width:62vw;background:linear-gradient(160deg,rgba(20,40,90,.9),rgba(40,10,90,.9));color:#fff;border:2px solid #6ad7ff;border-radius:12px;padding:6px 9px;font:12px/1.35 ui-monospace,Menlo,monospace;display:none;box-shadow:0 0 14px #6ad7ff66';document.body.appendChild(d);
+const nm=p=>p.name.length>13?p.name.slice(0,12)+'…':p.name;
+setInterval(()=>{try{if(!started||over||P.length<20||!P.some(p=>p.wv)){d.style.display='none';return}
+ const p=P[cur];if(!p){return}const waves=Math.max(...P.map(q=>q.wv||0));
+ const w=P.filter(q=>q.wv===p.wv),idx=w.indexOf(p),nxt=P.slice(cur+1,cur+4).filter(q=>!q.out);
+ const me=P.find(q=>q.human&&!q.out),mi=me?P.indexOf(me):-1;let mine='';
+ if(me){const dist=(mi-cur+P.length)%P.length;mine='<br>👤 '+nm(me)+': '+(dist===0?'<b style="color:#7dff7d">your turn!</b>':'in '+dist+' turn'+(dist>1?'s':'')+' · wave '+me.wv+' (block '+me.blk+')')}
+ d.innerHTML='🌊 <b>Wave '+p.wv+'/'+waves+'</b> · '+(idx+1)+'/'+w.length+'<br>▶️ <span style="color:'+p.color+'">'+nm(p)+'</span> <small>('+(p.blk||'')+')</small>'+(nxt.length?'<br>⏭️ '+nxt.map(nm).join(', '):'')+mine;d.style.display='block'}catch(e){}},600);
+console.log('v318 ok')})();
 
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
