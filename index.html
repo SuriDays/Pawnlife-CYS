@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798614500';
+const BUILD='1798614640';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4710,6 +4710,17 @@ function close(){$('#pkOv').style.display='none'}
 function inject(){const b=document.getElementById('startBtn');if(!b||document.getElementById('pkBtn'))return;const x=document.createElement('button');x.className='btn go';x.id='pkBtn';x.style.cssText='margin-bottom:8px;font-size:16px';x.textContent='🎒 Pocket Edition (small A3 board + phone)';x.onclick=open;b.parentNode.insertBefore(x,b)}
 inject();setTimeout(inject,500);
 })();
+</script>
+<script>
+/* ===== v325: Quick Game (voorstel): kortere speelduur ===== */
+(()=>{const b=document.getElementById('startBtn');if(!b||document.getElementById('qgBtn'))return;
+const x=document.createElement('button');x.className='btn go';x.id='qgBtn';x.style.cssText='margin-bottom:8px;font-size:16px';
+x.textContent='⚡ Quick Game (12 rounds, 20 s turn timer, fast bots)';
+x.onclick=()=>{try{const r=document.getElementById('rondes');if(r){if(![...r.options].some(o=>o.value==='12'))r.add(new Option('12','12'));r.value='12'}
+const t=document.getElementById('timer');if(t)t.value='20';speed=3;const sp=document.getElementById('spd');if(sp)sp.textContent='⏩ '+speed+'x';
+try{localStorage.setItem('pl_botx','25');BOTX=25}catch(e){}
+x.textContent='✅ Quick Game set: 12 rounds, 20 s timer, speed 3x. Press START.'}catch(e){x.textContent='Quick Game failed: '+e.message}};
+b.parentNode.insertBefore(x,b)})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
