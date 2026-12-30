@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798615691';
+const BUILD='1798623331';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4656,6 +4656,7 @@ const PEERX=()=>/github\.io$/.test(location.hostname)||/[?&](peer=1|mock=p2p)/.t
 let V=null;
 function renderView(){const o=$('#pkOv'),d=V&&V.d;if(!d){o.innerHTML=`<div class="pk"><h2>👀 Meekijken ${V.code}</h2><div class="card">Wachten op de host...</div><button id="pkX">Sluiten</button></div>`;$('#pkX').onclick=close;return}
  o.innerHTML=`<div class="pk"><div class="row"><h2 style="flex:1">👀 ${V.code} · Ronde ${d.round}/${MAXR}</h2><button id="pkX">✕</button></div><div class="card">Aan de beurt: <b>${esc(d.pl[d.cur].name)}</b><br><small>Interne Bank ${k(d.intB)} · Externe Bank ${k(d.extB)}</small></div>
+<div class="card">${boardSVG(d.pl,d.cur)}</div>
  ${d.pl.map((p,i)=>`<div class="card pl ${i===d.cur?'cur':''}"><div class="row"><b style="flex:1">${esc(p.name)} ${p.st!=='—'?p.st:''}</b><span>${k(p.money)}</span><span>RP ${p.rp}</span></div><small>Kills ${p.kills} · Deaths ${p.deaths} ${p.items?'· '+esc(p.items):''}</small></div>`).join('')}
  <div class="card"><b>Logboek</b><div class="log">${d.log.map(esc).join('<br>')}</div></div></div>`;$('#pkX').onclick=close}
 const k=v=>{const s=v<0?'-':'';v=Math.abs(v);return s+'€'+(v>=1000?(Math.round(v/100)/10).toLocaleString('nl-NL')+'K':v)};
@@ -4675,7 +4676,18 @@ function xfer(from,to,amt,why){amt=Math.round(+amt||0);if(amt<=0)return;
  if(to!=='INT'&&to!=='EXT'){S.pl[+to].money+=amt}else if(to==='INT'){S.intB+=amt;if(S.intB>INTB){S.extB+=S.intB-INTB;S.intB=INTB}}else{S.extB+=amt}
  const nm=n=>n==='INT'?'Interne Bank':n==='EXT'?'Externe Bank':S.pl[+n].name;
  ev('PAY',nm(from)+' → '+nm(to),k(amt)+(why?' '+why:''));save()}
-function start(names){S={round:0,cur:0,intB:0,extB:0,log:[],pl:names.map(n=>({name:n,money:0,rp:0,items:'',st:'—',kills:0,deaths:0,gens:0})),dice:2};ev('START','-',names.join(', '));save()}
+
+const CNT=[['ST','START',1,'#ffd23f'],['GM','Grab Money',10,'#4caf50'],['LH','Lucky Hand',6,'#81c784'],['BL','Blessing?',5,'#ba68c8'],['ZN','Zone',6,'#4dd0e1'],['TP','Teleport',4,'#64b5f6'],['DW','Deurwaarder',3,'#ff8a65'],['RS','RPS Shop',3,'#ffb74d'],['EV','Event-wiel',3,'#f06292'],['MC','Magical Chest',2,'#ffd54f'],['YW',"You're Welcome",2,'#aed581'],['CS','Casino',2,'#e57373'],['ID','Item Drop',2,'#9575cd'],['CP','Checkpoint',2,'#fff59d'],['JL','Gevangenis',2,'#90a4ae'],['BG','Begraafplaats',2,'#616161'],['HS','Ziekenhuis',2,'#ef9a9a'],['OP','O.P Chest',1,'#ff7043'],['CM','COMEET (alles kwijt!)',1,'#212121'],['GN','Generator: Piramide',1,'#00e5ff']];
+const CELLS=(()=>{const q=[];CNT.forEach(c=>{for(let i=0;i<c[2];i++)q.push(c)});const a=Array(60);q.forEach((c,i)=>a[(i*7)%60]=c);return a})();
+const PTS=(()=>{const nx=19,ny=13,p=[];for(let x=0;x<nx;x++)p.push([x,0]);for(let y=1;y<ny;y++)p.push([nx-1,y]);for(let x=nx-2;x>=0;x--)p.push([x,ny-1]);for(let y=ny-2;y>0;y--)p.push([0,y]);return p})();
+const PCOL=['#ff5252','#448aff','#ffd740','#69f0ae','#e040fb','#ff9100'];
+function boardSVG(pl,cur,click){const pos=pl.map(p=>p.pos|0);let o='<svg viewBox="-0.7 -0.7 20.4 14.4" style="width:100%;background:#1d0d33;border-radius:10px">';
+ PTS.forEach((pt,i)=>{const c=CELLS[i],dk=c[3]==='#212121'||c[3]==='#616161';o+=`<g data-v="${i}"><circle cx="${pt[0]}" cy="${pt[1]}" r=".46" fill="${c[3]}" stroke="${pos.includes(i)?'#fff':'#000'}" stroke-width="${pos.includes(i)?.08:.03}"/><text x="${pt[0]}" y="${pt[1]+.1}" font-size=".3" font-weight="bold" text-anchor="middle" fill="${dk?'#fff':'#111'}">${c[0]}</text><text x="${pt[0]}" y="${pt[1]+.38}" font-size=".17" text-anchor="middle" fill="${dk?'#ccc':'#444'}">${i}</text></g>`});
+ pl.forEach((p,i)=>{const v=pos[i],pt=PTS[v],same=pos.slice(0,i).filter(x=>x===v).length,ang=same*1.3+i*.5,dx=same?Math.cos(ang)*.28:0,dy=same?Math.sin(ang)*.28-.18:-.2;
+  o+=`<g pointer-events="none"><circle cx="${pt[0]+dx}" cy="${pt[1]+dy}" r=".27" fill="${PCOL[i%6]}" stroke="${i===cur?'#fff':'#000'}" stroke-width="${i===cur?.09:.04}"/><text x="${pt[0]+dx}" y="${pt[1]+dy+.1}" font-size=".3" font-weight="bold" text-anchor="middle" fill="#000">${esc((p.name||'?').charAt(0).toUpperCase())}</text></g>`});
+ const cp=pl[cur];if(cp){const c=CELLS[cp.pos|0];o+=`<text x="9" y="5.6" font-size=".62" font-weight="bold" text-anchor="middle" fill="#ffd23f">${esc(cp.name)}</text><text x="9" y="6.5" font-size=".5" text-anchor="middle" fill="#fff">vakje ${cp.pos|0}: ${esc(c[1])}</text>`}
+ return o+'</svg>'}
+function start(names){S={round:0,cur:0,intB:0,extB:0,log:[],pl:names.map(n=>({name:n,pos:0,money:0,rp:0,items:'',st:'—',kills:0,deaths:0,gens:0})),dice:2};ev('START','-',names.join(', '));save()}
 function pickList(){const out=[];const W=(typeof DATA!=='undefined'&&DATA&&DATA.wheels)||{};WH.forEach(n=>{if(W[n])out.push(n)});return out}
 function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>🎒 PawnLife Pocket Edition</h2><div class="card"><b>Kleine A3-bord (60 vakjes, Piramide-generator) + deze telefoon.</b><br><small>2 t/m 6 spelers. Vul namen in (Poppetje (Persoon)).</small><div id="pkn"></div><button id="pkAdd">+ speler</button><br><button class="go" id="pkGo">▶ Start (10 rondes)</button> <button id="pkWatch">👀 Meekijken met spelcode</button> <button id="pkX">Sluiten</button></div></div>`;
   const n=$('#pkn');const add=v=>{const i=document.createElement('input');i.placeholder='Poppetje (Persoon)';i.value=v||'';i.style.display='block';n.appendChild(i)};add();add();$('#pkAdd').onclick=()=>{if(n.children.length<6)add()};
@@ -4691,6 +4703,7 @@ function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>�
  <div class="row"><select data-f="st">${ST.map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select><input data-f="items" placeholder="Items (max 5)" value="${esc(p.items)}" style="flex:1;min-width:120px">
  <button data-a="rp-">RP−</button><button data-a="rp+">RP+</button><button data-a="k">Kill+</button><button data-a="d">Death+</button></div><small>Kills ${p.kills} · Deaths ${p.deaths}</small></div>`).join('')}
  <div class="card"><b>💶 Betalen</b><div class="row"><select id="pkF">${opts}</select>→<select id="pkT">${opts}</select><input id="pkA" type="number" placeholder="€ bedrag" style="width:110px"></div><div class="row">${[500,1000,2000,5000,10000].map(v=>`<button data-q="${v}">${k(v)}</button>`).join('')}<button class="go" id="pkPay">Betaal</button></div></div>
+ <div class="card"><b>🗺️ Bord</b> <small>(tik op een vakje om de speler aan de beurt daar neer te zetten)</small><div id="pkBd">${boardSVG(pl,S.cur)}</div><div class="row" style="margin-top:4px"><button id="pkBm">◀ 1 terug</button><button id="pkBp">1 vooruit ▶</button></div></div>
  <div class="card"><b>🎲 Dobbelstenen</b> <select id="pkN">${[1,2,3,4,5,6].map(n=>`<option ${n===S.dice?'selected':''}>${n}</option>`).join('')}</select> <button class="go" id="pkRoll">Gooi</button><div id="pkD"></div></div>
  <div class="card"><b>🎡 Wiel</b> <select id="pkW">${pickList().map(w=>`<option>${esc(w)}</option>`).join('')}</select> <button class="go" id="pkSpin">Draai</button><div id="pkR" style="margin-top:6px;font-size:18px"></div></div>
  <div class="card"><b>Logboek</b> <button id="pkCopy">Kopieer</button> <button id="pkRes">Nieuw spel</button><div class="log">${S.log.map(esc).join('<br>')}</div></div></div>`;
@@ -4700,8 +4713,10 @@ function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>�
  o.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#pkA').value=b.dataset.q});
  $('#pkF').value=String(S.cur);$('#pkT').value='INT';
  $('#pkPay').onclick=()=>{const f=$('#pkF').value,t=$('#pkT').value,a=+$('#pkA').value;if(f===t||!(a>0))return;xfer(f,t,a);render()};
+ const mv=(to,why)=>{const old=c.pos|0;c.pos=((to%60)+60)%60;if(why!=='tap'&&to>=60&&old+0<60&&S.round>0)ev('OVER_START',c.name,'+€2K (eerste keer: werkpas €1K wordt €3K)');ev('MOVE',c.name,old+' → '+c.pos+' ('+CELLS[c.pos][1]+')');save();render()};
+ o.querySelectorAll('#pkBd [data-v]').forEach(g=>g.onclick=()=>mv(+g.dataset.v,'tap'));$('#pkBm').onclick=()=>mv((c.pos|0)-1,'tap');$('#pkBp').onclick=()=>mv((c.pos|0)+1,'x');
  $('#pkRoll').onclick=()=>{const n=+$('#pkN').value;S.dice=n;const d=[...Array(n)].map(()=>1+Math.floor(Math.random()*6));const sum=d.reduce((a,b)=>a+b,0);const dbl=n===2&&d[0]===d[1];
-  $('#pkD').innerHTML=d.map(x=>`<span class="die">${x}</span>`).join('')+` <b>= ${sum}</b>${dbl?' · dubbel!':''}`;ev('ROLL',c.name,d.join('+')+'='+sum);save();o.querySelector('.log').innerHTML=S.log.map(esc).join('<br>')};
+  $('#pkD').innerHTML=d.map(x=>`<span class="die">${x}</span>`).join('')+` <b>= ${sum}</b>${dbl?' · dubbel!':''}`;ev('ROLL',c.name,d.join('+')+'='+sum);save();o.querySelector('.log').innerHTML=S.log.map(esc).join('<br>');$('#pkD').innerHTML+=` <button class="go" id="pkMv">Loop ${sum} vakjes ▶</button>`;$('#pkMv').onclick=()=>mv((c.pos|0)+sum,'x')};
  $('#pkSpin').onclick=()=>{const w=$('#pkW').value,arr=DATA.wheels[w];if(!arr)return;const r=wpick(arr);$('#pkR').innerHTML=`<b>${esc(String(r[0]).replace(/^#\d+\s*/,''))}</b><br><small>${esc(r[1])}</small>`;ev('WHEEL_SPIN',c.name,w+' → '+r[0]+' ['+r[1]+']');save();o.querySelector('.log').innerHTML=S.log.map(esc).join('<br>')};
  $('#pkCopy').onclick=()=>{const t=S.log.slice().reverse().join('\n')+'\n\nEINDSTAND\n'+pl.map(p=>`${p.name} | ${p.money} | RP ${p.rp} | K ${p.kills} D ${p.deaths} | ${p.items}`).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Gekopieerd')).catch(()=>prompt('Kopieer:',t))};
  $('#pkRes').onclick=()=>{if(confirm('Nieuw spel starten? Het huidige spel wordt gewist.')){S=null;save();try{localStorage.removeItem(KEY)}catch(e){}render()}}}
