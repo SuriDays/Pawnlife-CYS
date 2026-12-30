@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798614307';
+const BUILD='1798614500';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4642,7 +4642,22 @@ const WH=['Grab Money','Lucky Hand','Blessing?','Magical Chest',"You're Welcome"
 const ST=['—','❌','🏥','🏥❌','⏳','💀'];
 let S=null;
 const load=()=>{try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pub()};
+let shared='',vUnsub=null;
+function pub(){try{if(!shared||!S||typeof ON==='undefined'||ON.mode!=='host')return;const o=Object.assign({},S,{log:S.log.slice(0,60)});ON.db.doc('rooms/'+shared+'/pub/pk').set({s:JSON.stringify(o),ts:Date.now()}).catch(()=>{})}catch(e){}}
+async function share(){if(typeof ON==='undefined'||!ON.db){alert('Online werkt hier niet: open de game via de link in de Claude-app (ingelogd) of via de GitHub-pagina.');return}
+ if(ON.mode!=='host'){const b=document.getElementById('onHost');if(b)b.click();for(let i=0;i<40&&ON.mode!=='host';i++)await new Promise(r=>setTimeout(r,150))}
+ if(ON.mode!=='host'){alert('Kamer maken mislukt.');return}shared=ON.code;pub();render()}
+async function watch(){const c=(prompt('Spelcode van de host (4 letters):')||'').trim().toUpperCase();if(c.length!==4)return;
+ try{if(typeof ON==='undefined'||!ON.db)throw new Error('geen online');if(PEERX())await ON.p2p.join(c);const r=await ON.db.doc('rooms/'+c).get();if(!r.exists){alert('Kamer '+c+' bestaat niet.');return}
+ if(vUnsub)try{vUnsub()}catch(e){}
+ vUnsub=ON.db.doc('rooms/'+c+'/pub/pk').onSnapshot(sn=>{if(!sn.exists)return;try{V={code:c,d:JSON.parse(sn.data().s),ts:sn.data().ts}}catch(e){return}renderView()},()=>{});V={code:c,d:null};renderView()}catch(e){alert('Meekijken mislukt: '+(e.message||e))}}
+const PEERX=()=>/github\.io$/.test(location.hostname)||/[?&](peer=1|mock=p2p)/.test(location.search);
+let V=null;
+function renderView(){const o=$('#pkOv'),d=V&&V.d;if(!d){o.innerHTML=`<div class="pk"><h2>👀 Meekijken ${V.code}</h2><div class="card">Wachten op de host...</div><button id="pkX">Sluiten</button></div>`;$('#pkX').onclick=close;return}
+ o.innerHTML=`<div class="pk"><div class="row"><h2 style="flex:1">👀 ${V.code} · Ronde ${d.round}/${MAXR}</h2><button id="pkX">✕</button></div><div class="card">Aan de beurt: <b>${esc(d.pl[d.cur].name)}</b><br><small>Interne Bank ${k(d.intB)} · Externe Bank ${k(d.extB)}</small></div>
+ ${d.pl.map((p,i)=>`<div class="card pl ${i===d.cur?'cur':''}"><div class="row"><b style="flex:1">${esc(p.name)} ${p.st!=='—'?p.st:''}</b><span>${k(p.money)}</span><span>RP ${p.rp}</span></div><small>Kills ${p.kills} · Deaths ${p.deaths} ${p.items?'· '+esc(p.items):''}</small></div>`).join('')}
+ <div class="card"><b>Logboek</b><div class="log">${d.log.map(esc).join('<br>')}</div></div></div>`;$('#pkX').onclick=close}
 const k=v=>{const s=v<0?'-':'';v=Math.abs(v);return s+'€'+(v>=1000?(Math.round(v/100)/10).toLocaleString('nl-NL')+'K':v)};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=`#pkOv{position:fixed;inset:0;z-index:99999;background:#14091f;color:#fff;overflow:auto;font-family:system-ui,sans-serif;padding:10px;display:none}
@@ -4662,16 +4677,16 @@ function xfer(from,to,amt,why){amt=Math.round(+amt||0);if(amt<=0)return;
  ev('PAY',nm(from)+' → '+nm(to),k(amt)+(why?' '+why:''));save()}
 function start(names){S={round:0,cur:0,intB:0,extB:0,log:[],pl:names.map(n=>({name:n,money:0,rp:0,items:'',st:'—',kills:0,deaths:0,gens:0})),dice:2};ev('START','-',names.join(', '));save()}
 function pickList(){const out=[];const W=(typeof DATA!=='undefined'&&DATA&&DATA.wheels)||{};WH.forEach(n=>{if(W[n])out.push(n)});return out}
-function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>🎒 PawnLife Pocket Edition</h2><div class="card"><b>Kleine A3-bord (60 vakjes, Piramide-generator) + deze telefoon.</b><br><small>2 t/m 6 spelers. Vul namen in (Poppetje (Persoon)).</small><div id="pkn"></div><button id="pkAdd">+ speler</button><br><button class="go" id="pkGo">▶ Start (10 rondes)</button> <button id="pkX">Sluiten</button></div></div>`;
+function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>🎒 PawnLife Pocket Edition</h2><div class="card"><b>Kleine A3-bord (60 vakjes, Piramide-generator) + deze telefoon.</b><br><small>2 t/m 6 spelers. Vul namen in (Poppetje (Persoon)).</small><div id="pkn"></div><button id="pkAdd">+ speler</button><br><button class="go" id="pkGo">▶ Start (10 rondes)</button> <button id="pkWatch">👀 Meekijken met spelcode</button> <button id="pkX">Sluiten</button></div></div>`;
   const n=$('#pkn');const add=v=>{const i=document.createElement('input');i.placeholder='Poppetje (Persoon)';i.value=v||'';i.style.display='block';n.appendChild(i)};add();add();$('#pkAdd').onclick=()=>{if(n.children.length<6)add()};
-  $('#pkGo').onclick=()=>{const nm=[...n.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);if(nm.length<2){alert('Minimaal 2 spelers');return}start(nm);render()};$('#pkX').onclick=close;return}
+  $('#pkGo').onclick=()=>{const nm=[...n.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);if(nm.length<2){alert('Minimaal 2 spelers');return}start(nm);render()};$('#pkWatch').onclick=watch;$('#pkX').onclick=close;return}
  const pl=S.pl,c=pl[S.cur];let ban='';
  if(S.round===0)ban='<div class="banner">Ronde 0: niemand kan dood, je betaalt alleen wat je koopt. Mag 2x achter elkaar.</div>';
  if(S.round===5)ban='<div class="banner">⚠️ Ronde 5: Golem komt in het spel + Random Spawn (max 3 stapelen). BP-drops beginnen.</div>';
  if(S.round===10)ban='<div class="banner">Laatste ronde (10): Random Spawn komt opnieuw. Tel RP en trofeeën.</div>';
  const opts=pl.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')+'<option value="INT">Interne Bank</option><option value="EXT">Externe Bank</option>';
  o.innerHTML=`<div class="pk"><div class="row"><h2 style="flex:1">🎒 Pocket · Ronde ${S.round}/${MAXR}</h2><button id="pkX">✕</button></div>${ban}
- <div class="card">Aan de beurt: <b>${esc(c.name)}</b> <button class="go" id="pkNext">Volgende beurt ▶</button><br><small>Interne Bank ${k(S.intB)} (cap €500K) · Externe Bank ${k(S.extB)}</small></div>
+ <div class="card">Aan de beurt: <b>${esc(c.name)}</b> <button class="go" id="pkNext">Volgende beurt ▶</button> ${shared?`<span style="color:#ffd23f;font-size:22px;letter-spacing:4px">📡 ${shared}</span>`:'<button id="pkShare">📡 Spelcode voor vrienden</button>'}<br><small>Interne Bank ${k(S.intB)} (cap €500K) · Externe Bank ${k(S.extB)}</small></div>
  ${pl.map((p,i)=>`<div class="card pl ${i===S.cur?'cur':''}" data-i="${i}"><div class="row"><b style="flex:1">${esc(p.name)}</b><span>${k(p.money)}</span><span>RP ${p.rp}</span></div>
  <div class="row"><select data-f="st">${ST.map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select><input data-f="items" placeholder="Items (max 5)" value="${esc(p.items)}" style="flex:1;min-width:120px">
  <button data-a="rp-">RP−</button><button data-a="rp+">RP+</button><button data-a="k">Kill+</button><button data-a="d">Death+</button></div><small>Kills ${p.kills} · Deaths ${p.deaths}</small></div>`).join('')}
@@ -4679,7 +4694,7 @@ function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>�
  <div class="card"><b>🎲 Dobbelstenen</b> <select id="pkN">${[1,2,3,4,5,6].map(n=>`<option ${n===S.dice?'selected':''}>${n}</option>`).join('')}</select> <button class="go" id="pkRoll">Gooi</button><div id="pkD"></div></div>
  <div class="card"><b>🎡 Wiel</b> <select id="pkW">${pickList().map(w=>`<option>${esc(w)}</option>`).join('')}</select> <button class="go" id="pkSpin">Draai</button><div id="pkR" style="margin-top:6px;font-size:18px"></div></div>
  <div class="card"><b>Logboek</b> <button id="pkCopy">Kopieer</button> <button id="pkRes">Nieuw spel</button><div class="log">${S.log.map(esc).join('<br>')}</div></div></div>`;
- $('#pkX').onclick=close;$('#pkNext').onclick=()=>{S.cur++;if(S.cur>=pl.length){S.cur=0;S.round++;ev('ROUND','-','Ronde '+S.round);if(S.round>MAXR){alert('Spel afgelopen. Kopieer het logboek en stuur het naar Ricky voor de Sheet.')}}save();render()};
+ $('#pkX').onclick=close;if($('#pkShare'))$('#pkShare').onclick=share;$('#pkNext').onclick=()=>{S.cur++;if(S.cur>=pl.length){S.cur=0;S.round++;ev('ROUND','-','Ronde '+S.round);if(S.round>MAXR){alert('Spel afgelopen. Kopieer het logboek en stuur het naar Ricky voor de Sheet.')}}save();render()};
  o.querySelectorAll('.pl').forEach(el=>{const p=pl[+el.dataset.i];el.querySelectorAll('[data-f]').forEach(f=>f.onchange=()=>{p[f.dataset.f]=f.value;if(f.dataset.f==='st')ev('STATUS',p.name,p.st);save()});
  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='rp+'){p.rp++}else if(a==='rp-'){p.rp=Math.max(0,p.rp-1)}else if(a==='k'){p.kills++;ev('KILL',p.name,'')}else if(a==='d'){p.deaths++;ev('DEATH',p.name,'')}save();render()})});
  o.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#pkA').value=b.dataset.q});
