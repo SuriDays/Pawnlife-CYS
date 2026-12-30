@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798554604';
+const BUILD='1798614307';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4632,6 +4632,68 @@ rollDice=async function(lim){
   }
   return _rd(lim);
 };
+})();
+</script>
+<script>
+/* ===== v323: Pocket Edition (A3 klein bord): companion voor fysiek spelen met vrienden (voorstel, door Ricky goedgekeurd 30 dec) ===== */
+(()=>{
+const KEY='pl_pocket_v1',MAXR=10,INTB=500000;
+const WH=['Grab Money','Lucky Hand','Blessing?','Magical Chest',"You're Welcome",'O.P Chest','Item Drop','Big Money Lottery','StaatsLottery €100K','Random Spawn (R.S)','Attack Tower','Work Pass Event','Mystery ❔','Block Rain (Blocks)','City Verdict'];
+const ST=['—','❌','🏥','🏥❌','⏳','💀'];
+let S=null;
+const load=()=>{try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const k=v=>{const s=v<0?'-':'';v=Math.abs(v);return s+'€'+(v>=1000?(Math.round(v/100)/10).toLocaleString('nl-NL')+'K':v)};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=`#pkOv{position:fixed;inset:0;z-index:99999;background:#14091f;color:#fff;overflow:auto;font-family:system-ui,sans-serif;padding:10px;display:none}
+#pkOv .pk{max-width:640px;margin:0 auto}#pkOv h2{margin:6px 0;color:#ffd23f}#pkOv .card{background:#24123a;border:1px solid #6b3fa0;border-radius:12px;padding:10px;margin:8px 0}
+#pkOv button{background:#3a1f5c;color:#fff;border:1px solid #a24dff;border-radius:8px;padding:8px 10px;margin:2px;font-size:15px}#pkOv button.go{background:#a24dff;font-weight:700}
+#pkOv input,#pkOv select{background:#fff;color:#111;border-radius:6px;border:0;padding:7px;font-size:15px;margin:2px}#pkOv .pl.cur{outline:3px solid #ffd23f}
+#pkOv .row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}#pkOv small{color:#cbb}#pkOv .die{display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;background:#fff;color:#111;border-radius:8px;font-size:26px;font-weight:800;margin:3px}
+#pkOv .banner{background:#7a1f1f;border-radius:8px;padding:6px 8px;margin:4px 0}#pkOv .log{max-height:160px;overflow:auto;font-size:13px;background:#0e0618;border-radius:8px;padding:6px}`;
+function ensure(){if($('#pkOv'))return;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);const d=document.createElement('div');d.id='pkOv';document.body.appendChild(d)}
+function ev(t,p,x){S.log.unshift(`R${S.round} ${new Date().toTimeString().slice(0,5)} ${t} | ${p||'-'} | ${x||''}`);S.log=S.log.slice(0,300)}
+function bank(){return S.intB}
+function xfer(from,to,amt,why){amt=Math.round(+amt||0);if(amt<=0)return;
+ const get=n=>n==='INT'?null:n==='EXT'?null:S.pl[+n];
+ if(from!=='INT'&&from!=='EXT'){S.pl[+from].money-=amt}else if(from==='INT'){S.intB-=amt}
+ if(to!=='INT'&&to!=='EXT'){S.pl[+to].money+=amt}else if(to==='INT'){S.intB+=amt;if(S.intB>INTB){S.extB+=S.intB-INTB;S.intB=INTB}}else{S.extB+=amt}
+ const nm=n=>n==='INT'?'Interne Bank':n==='EXT'?'Externe Bank':S.pl[+n].name;
+ ev('PAY',nm(from)+' → '+nm(to),k(amt)+(why?' '+why:''));save()}
+function start(names){S={round:0,cur:0,intB:0,extB:0,log:[],pl:names.map(n=>({name:n,money:0,rp:0,items:'',st:'—',kills:0,deaths:0,gens:0})),dice:2};ev('START','-',names.join(', '));save()}
+function pickList(){const out=[];const W=(typeof DATA!=='undefined'&&DATA&&DATA.wheels)||{};WH.forEach(n=>{if(W[n])out.push(n)});return out}
+function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>🎒 PawnLife Pocket Edition</h2><div class="card"><b>Kleine A3-bord (60 vakjes, Piramide-generator) + deze telefoon.</b><br><small>2 t/m 6 spelers. Vul namen in (Poppetje (Persoon)).</small><div id="pkn"></div><button id="pkAdd">+ speler</button><br><button class="go" id="pkGo">▶ Start (10 rondes)</button> <button id="pkX">Sluiten</button></div></div>`;
+  const n=$('#pkn');const add=v=>{const i=document.createElement('input');i.placeholder='Poppetje (Persoon)';i.value=v||'';i.style.display='block';n.appendChild(i)};add();add();$('#pkAdd').onclick=()=>{if(n.children.length<6)add()};
+  $('#pkGo').onclick=()=>{const nm=[...n.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);if(nm.length<2){alert('Minimaal 2 spelers');return}start(nm);render()};$('#pkX').onclick=close;return}
+ const pl=S.pl,c=pl[S.cur];let ban='';
+ if(S.round===0)ban='<div class="banner">Ronde 0: niemand kan dood, je betaalt alleen wat je koopt. Mag 2x achter elkaar.</div>';
+ if(S.round===5)ban='<div class="banner">⚠️ Ronde 5: Golem komt in het spel + Random Spawn (max 3 stapelen). BP-drops beginnen.</div>';
+ if(S.round===10)ban='<div class="banner">Laatste ronde (10): Random Spawn komt opnieuw. Tel RP en trofeeën.</div>';
+ const opts=pl.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')+'<option value="INT">Interne Bank</option><option value="EXT">Externe Bank</option>';
+ o.innerHTML=`<div class="pk"><div class="row"><h2 style="flex:1">🎒 Pocket · Ronde ${S.round}/${MAXR}</h2><button id="pkX">✕</button></div>${ban}
+ <div class="card">Aan de beurt: <b>${esc(c.name)}</b> <button class="go" id="pkNext">Volgende beurt ▶</button><br><small>Interne Bank ${k(S.intB)} (cap €500K) · Externe Bank ${k(S.extB)}</small></div>
+ ${pl.map((p,i)=>`<div class="card pl ${i===S.cur?'cur':''}" data-i="${i}"><div class="row"><b style="flex:1">${esc(p.name)}</b><span>${k(p.money)}</span><span>RP ${p.rp}</span></div>
+ <div class="row"><select data-f="st">${ST.map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select><input data-f="items" placeholder="Items (max 5)" value="${esc(p.items)}" style="flex:1;min-width:120px">
+ <button data-a="rp-">RP−</button><button data-a="rp+">RP+</button><button data-a="k">Kill+</button><button data-a="d">Death+</button></div><small>Kills ${p.kills} · Deaths ${p.deaths}</small></div>`).join('')}
+ <div class="card"><b>💶 Betalen</b><div class="row"><select id="pkF">${opts}</select>→<select id="pkT">${opts}</select><input id="pkA" type="number" placeholder="€ bedrag" style="width:110px"></div><div class="row">${[500,1000,2000,5000,10000].map(v=>`<button data-q="${v}">${k(v)}</button>`).join('')}<button class="go" id="pkPay">Betaal</button></div></div>
+ <div class="card"><b>🎲 Dobbelstenen</b> <select id="pkN">${[1,2,3,4,5,6].map(n=>`<option ${n===S.dice?'selected':''}>${n}</option>`).join('')}</select> <button class="go" id="pkRoll">Gooi</button><div id="pkD"></div></div>
+ <div class="card"><b>🎡 Wiel</b> <select id="pkW">${pickList().map(w=>`<option>${esc(w)}</option>`).join('')}</select> <button class="go" id="pkSpin">Draai</button><div id="pkR" style="margin-top:6px;font-size:18px"></div></div>
+ <div class="card"><b>Logboek</b> <button id="pkCopy">Kopieer</button> <button id="pkRes">Nieuw spel</button><div class="log">${S.log.map(esc).join('<br>')}</div></div></div>`;
+ $('#pkX').onclick=close;$('#pkNext').onclick=()=>{S.cur++;if(S.cur>=pl.length){S.cur=0;S.round++;ev('ROUND','-','Ronde '+S.round);if(S.round>MAXR){alert('Spel afgelopen. Kopieer het logboek en stuur het naar Ricky voor de Sheet.')}}save();render()};
+ o.querySelectorAll('.pl').forEach(el=>{const p=pl[+el.dataset.i];el.querySelectorAll('[data-f]').forEach(f=>f.onchange=()=>{p[f.dataset.f]=f.value;if(f.dataset.f==='st')ev('STATUS',p.name,p.st);save()});
+ el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='rp+'){p.rp++}else if(a==='rp-'){p.rp=Math.max(0,p.rp-1)}else if(a==='k'){p.kills++;ev('KILL',p.name,'')}else if(a==='d'){p.deaths++;ev('DEATH',p.name,'')}save();render()})});
+ o.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('#pkA').value=b.dataset.q});
+ $('#pkF').value=String(S.cur);$('#pkT').value='INT';
+ $('#pkPay').onclick=()=>{const f=$('#pkF').value,t=$('#pkT').value,a=+$('#pkA').value;if(f===t||!(a>0))return;xfer(f,t,a);render()};
+ $('#pkRoll').onclick=()=>{const n=+$('#pkN').value;S.dice=n;const d=[...Array(n)].map(()=>1+Math.floor(Math.random()*6));const sum=d.reduce((a,b)=>a+b,0);const dbl=n===2&&d[0]===d[1];
+  $('#pkD').innerHTML=d.map(x=>`<span class="die">${x}</span>`).join('')+` <b>= ${sum}</b>${dbl?' · dubbel!':''}`;ev('ROLL',c.name,d.join('+')+'='+sum);save();o.querySelector('.log').innerHTML=S.log.map(esc).join('<br>')};
+ $('#pkSpin').onclick=()=>{const w=$('#pkW').value,arr=DATA.wheels[w];if(!arr)return;const r=wpick(arr);$('#pkR').innerHTML=`<b>${esc(String(r[0]).replace(/^#\d+\s*/,''))}</b><br><small>${esc(r[1])}</small>`;ev('WHEEL_SPIN',c.name,w+' → '+r[0]+' ['+r[1]+']');save();o.querySelector('.log').innerHTML=S.log.map(esc).join('<br>')};
+ $('#pkCopy').onclick=()=>{const t=S.log.slice().reverse().join('\n')+'\n\nEINDSTAND\n'+pl.map(p=>`${p.name} | ${p.money} | RP ${p.rp} | K ${p.kills} D ${p.deaths} | ${p.items}`).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Gekopieerd')).catch(()=>prompt('Kopieer:',t))};
+ $('#pkRes').onclick=()=>{if(confirm('Nieuw spel starten? Het huidige spel wordt gewist.')){S=null;save();try{localStorage.removeItem(KEY)}catch(e){}render()}}}
+function open(){ensure();load();$('#pkOv').style.display='block';render()}
+function close(){$('#pkOv').style.display='none'}
+function inject(){const b=document.getElementById('startBtn');if(!b||document.getElementById('pkBtn'))return;const x=document.createElement('button');x.className='btn go';x.id='pkBtn';x.style.cssText='margin-bottom:8px;font-size:16px';x.textContent='🎒 Pocket Edition (small A3 board + phone)';x.onclick=open;b.parentNode.insertBefore(x,b)}
+inject();setTimeout(inject,500);
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
