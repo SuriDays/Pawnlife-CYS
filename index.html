@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798623331';
+const BUILD='1798623379';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4656,7 +4656,7 @@ const PEERX=()=>/github\.io$/.test(location.hostname)||/[?&](peer=1|mock=p2p)/.t
 let V=null;
 function renderView(){const o=$('#pkOv'),d=V&&V.d;if(!d){o.innerHTML=`<div class="pk"><h2>👀 Meekijken ${V.code}</h2><div class="card">Wachten op de host...</div><button id="pkX">Sluiten</button></div>`;$('#pkX').onclick=close;return}
  o.innerHTML=`<div class="pk"><div class="row"><h2 style="flex:1">👀 ${V.code} · Ronde ${d.round}/${MAXR}</h2><button id="pkX">✕</button></div><div class="card">Aan de beurt: <b>${esc(d.pl[d.cur].name)}</b><br><small>Interne Bank ${k(d.intB)} · Externe Bank ${k(d.extB)}</small></div>
-<div class="card">${boardSVG(d.pl,d.cur)}</div>
+<div class="card" style="display:block">${boardSVG(d.pl,d.cur)}</div>
  ${d.pl.map((p,i)=>`<div class="card pl ${i===d.cur?'cur':''}"><div class="row"><b style="flex:1">${esc(p.name)} ${p.st!=='—'?p.st:''}</b><span>${k(p.money)}</span><span>RP ${p.rp}</span></div><small>Kills ${p.kills} · Deaths ${p.deaths} ${p.items?'· '+esc(p.items):''}</small></div>`).join('')}
  <div class="card"><b>Logboek</b><div class="log">${d.log.map(esc).join('<br>')}</div></div></div>`;$('#pkX').onclick=close}
 const k=v=>{const s=v<0?'-':'';v=Math.abs(v);return s+'€'+(v>=1000?(Math.round(v/100)/10).toLocaleString('nl-NL')+'K':v)};
@@ -4703,7 +4703,7 @@ function render(){const o=$('#pkOv');if(!S){o.innerHTML=`<div class="pk"><h2>�
  <div class="row"><select data-f="st">${ST.map(s=>`<option ${s===p.st?'selected':''}>${s}</option>`).join('')}</select><input data-f="items" placeholder="Items (max 5)" value="${esc(p.items)}" style="flex:1;min-width:120px">
  <button data-a="rp-">RP−</button><button data-a="rp+">RP+</button><button data-a="k">Kill+</button><button data-a="d">Death+</button></div><small>Kills ${p.kills} · Deaths ${p.deaths}</small></div>`).join('')}
  <div class="card"><b>💶 Betalen</b><div class="row"><select id="pkF">${opts}</select>→<select id="pkT">${opts}</select><input id="pkA" type="number" placeholder="€ bedrag" style="width:110px"></div><div class="row">${[500,1000,2000,5000,10000].map(v=>`<button data-q="${v}">${k(v)}</button>`).join('')}<button class="go" id="pkPay">Betaal</button></div></div>
- <div class="card"><b>🗺️ Bord</b> <small>(tik op een vakje om de speler aan de beurt daar neer te zetten)</small><div id="pkBd">${boardSVG(pl,S.cur)}</div><div class="row" style="margin-top:4px"><button id="pkBm">◀ 1 terug</button><button id="pkBp">1 vooruit ▶</button></div></div>
+ <div class="card" style="display:block"><b>🗺️ Bord</b> <small>(tik op een vakje om de speler aan de beurt daar neer te zetten)</small><div id="pkBd">${boardSVG(pl,S.cur)}</div><div class="row" style="margin-top:4px"><button id="pkBm">◀ 1 terug</button><button id="pkBp">1 vooruit ▶</button></div></div>
  <div class="card"><b>🎲 Dobbelstenen</b> <select id="pkN">${[1,2,3,4,5,6].map(n=>`<option ${n===S.dice?'selected':''}>${n}</option>`).join('')}</select> <button class="go" id="pkRoll">Gooi</button><div id="pkD"></div></div>
  <div class="card"><b>🎡 Wiel</b> <select id="pkW">${pickList().map(w=>`<option>${esc(w)}</option>`).join('')}</select> <button class="go" id="pkSpin">Draai</button><div id="pkR" style="margin-top:6px;font-size:18px"></div></div>
  <div class="card"><b>Logboek</b> <button id="pkCopy">Kopieer</button> <button id="pkRes">Nieuw spel</button><div class="log">${S.log.map(esc).join('<br>')}</div></div></div>`;
