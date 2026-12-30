@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798614940';
+const BUILD='1798615307';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4777,10 +4777,22 @@ drawHuman=function(a,x,y,s,av,col,mv,t,ph){
   if(st==='fade'){fs(hc,()=>{ctx.moveTo(X(-6.4),Y(-33));ctx.bezierCurveTo(X(-6.8),Y(-39.5),X(6.8),Y(-39.5),X(6.4),Y(-33));ctx.quadraticCurveTo(X(0),Y(-35.4),X(-6.4),Y(-33))})}
   else{fs(hc,()=>{ctx.moveTo(X(-6.6),Y(-30.6));ctx.bezierCurveTo(X(-7.4),Y(-39.6),X(7.4),Y(-39.6),X(6.6),Y(-30.6));ctx.quadraticCurveTo(X(6),Y(-33.6),X(4.4),Y(-33));ctx.quadraticCurveTo(X(2.8),Y(-35.6),X(.6),Y(-33.2));ctx.quadraticCurveTo(X(-1.2),Y(-35.6),X(-3),Y(-33));ctx.quadraticCurveTo(X(-5),Y(-34.4),X(-6.6),Y(-30.6))})}
   ctx.strokeStyle=hcL;ctx.lineWidth=lw*.9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X(-3.6),Y(-37));ctx.quadraticCurveTo(X(-1),Y(-38.4),X(1.4),Y(-37.6));ctx.stroke();
-  const R=(c,rx,ry,w,h)=>{ctx.fillStyle=c;ctx.fillRect(x+rx*s,y+ry*s,w*s,h*s)};
+  const R=(c,rx,ry,w,h)=>{const X0=x+rx*s,Y0=y+ry*s,W=w*s,H=h*s,r=Math.min(W,H)*.4;ctx.beginPath();ctx.moveTo(X0+r,Y0);ctx.arcTo(X0+W,Y0,X0+W,Y0+H,r);ctx.arcTo(X0+W,Y0+H,X0,Y0+H,r);ctx.arcTo(X0,Y0+H,X0,Y0,r);ctx.arcTo(X0,Y0,X0+W,Y0,r);ctx.closePath();ctx.fillStyle=c;ctx.fill()};
   const R2=(c,rx,ry,w,h)=>R(c,rx,ry<-26?ry-5:ry,w,h);
   AVFX(R2,av)
 };
+</script>
+<script>
+/* ===== v327: Hints (voorstel): uitleg per vakje (1x per soort) + korte start-uitleg voor nieuwe spelers ===== */
+(()=>{
+const TIPS={zone:'Zone: buy it, upgrade it, and opponents who land here pay you.',grab1:'Grab Money: spin the wheel for cash.',grab2:'Grab Money: spin the wheel for cash.',grab3:'Grab Money: spin the wheel for cash.',lucky:'Lucky Hand: spin for a lucky item or reward.',bless:'Blessing?: spin, it can be good or bad.',tele:'Teleport: pay to jump to another place.',deur:'Deurwaarder: a bailiff tile, watch your money.',casino:'Casino: gamble your money in a minigame.',gevangenis:'Prison: you wait a turn, then you get a hearing.',jailbtn:'Prison button.',hotel:'Hotel: rest here or manage it.',bank:'Bank: money comes in and goes out here.',temple:'Temple: special zone with extra upgrades.',rps:'RPS Shop: buy RP items. Money goes to the External Bank.',comeet:'COMEET: you lose everything except RP and go to the Graveyard! Nothing protects you except Reverse Playcard.',check:'Checkpoint: safe spot, costs €2K to use.',hosp:'Hospital: attacked players recover here.',golem:'Golem: an NPC with 1 defense. It kills you instantly, but a kill gives you €50K.',dpb:'Dark Purple Button: spin for an RP select.',start:'Start: passing it pays you +€2K extra the first time. Landing on it = +€2K and you are safe.',leeg:''};
+const QS='Welcome! 1) Roll the dice and walk forward. 2) Landing on a tile triggers it, I explain each new tile once. 3) Landing on another player = fight, highest roll wins. 4) ❌ = you cannot be hit. 5) Round 0 is safe, Golems and Random Spawns arrive in round 5.';
+let seen={},shownQS=false;const on=()=>{try{return localStorage.getItem('pl_hints')!=='0'}catch(e){return true}};
+try{const _le=landEffect;landEffect=async function(p,tp){try{if(on()&&p&&p.human&&!p.remote){const T=tileOf(p.pos),k=T&&T.t;if(k&&TIPS[k]&&!seen[k]){seen[k]=1;try{showBanner('💡 '+TIPS[k],'#6ad7ff')}catch(e){}log('💡 '+TIPS[k])}}}catch(e){}return _le.apply(this,arguments)}}catch(e){}
+try{const _pt=playTurn;playTurn=async function(p){try{if(on()&&!shownQS&&p&&p.human&&!p.remote&&round<=1){shownQS=true;await ask('👋 Quick start',QS,['Got it'])}}catch(e){}return _pt.apply(this,arguments)}}catch(e){}
+try{const _sg=startGame;startGame=function(){seen={};shownQS=false;return _sg.apply(this,arguments)}}catch(e){}
+const b=document.getElementById('startBtn');if(b&&!document.getElementById('hintChk')){const l=document.createElement('label');l.style.cssText='display:block;margin:6px 0;font-size:16px';l.innerHTML='<input type="checkbox" id="hintChk"> 💡 Hints (explain each new tile once + quick start)';b.parentNode.insertBefore(l,b);const c=l.querySelector('input');c.checked=on();c.onchange=()=>{try{localStorage.setItem('pl_hints',c.checked?'1':'0')}catch(e){}}}
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
 </html>
