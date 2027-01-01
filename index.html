@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798819608';
+const BUILD='1798819748';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -4986,6 +4986,7 @@ A.starts.push(()=>{
 A.stops.push(()=>{[HUD,mm,info].forEach(e=>{try{e&&e.remove()}catch(_){}});HUD=mm=info=null;FL.clear();['b3cam','b3rp'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display='none'});A.ov.on=false});
 // ---------- deeltjes ----------
 function spawn(x,y,z,n,cols,kind){if(!PT)return;const cs=(cols&&cols.length?cols:['#ffd23f','#fff']).map(h=>new THREE.Color(h));for(let k=0;k<n;k++){const i=pi=(pi+1)%NP;pos[i*3]=x;pos[i*3+1]=z;pos[i*3+2]=y;const a=Math.random()*6.283,u=Math.random()*2-1,r=Math.sqrt(1-u*u),sp=kind==='fw'?4+Math.random()*3:kind==='rain'?0:2+Math.random()*3;vel[i*3]=r*Math.cos(a)*sp;vel[i*3+1]=kind==='fw'?u*sp:kind==='rain'?-3:3+Math.random()*4;vel[i*3+2]=r*Math.sin(a)*sp;if(kind==='rain'){pos[i*3]+=Math.random()*6-3;pos[i*3+2]+=Math.random()*6-3;pos[i*3+1]=z+6}const c=cs[(Math.random()*cs.length)|0];col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;life[i]=kind==='fw'?1.6:2+Math.random()}PT.geometry.attributes.position.needsUpdate=true;PT.geometry.attributes.color.needsUpdate=true}
+A.spawn=spawn;
 function partsStep(dt){if(!PT)return;for(let i=0;i<NP;i++){if(life[i]<=0){pos[i*3+1]=-50;continue}life[i]-=dt;vel[i*3+1]-=9*dt*(life[i]>0?1:0);pos[i*3]+=vel[i*3]*dt;pos[i*3+1]+=vel[i*3+1]*dt;pos[i*3+2]+=vel[i*3+2]*dt;if(pos[i*3+1]<.2&&vel[i*3+1]<0){vel[i*3+1]*=-.3;vel[i*3]*=.7;vel[i*3+2]*=.7}}PT.geometry.attributes.position.needsUpdate=true}
 try{const _b=burst;burst=function(x,y,n,cols){try{if(A.on)spawn(x,y,cellZ_(x,y)+1.2,Math.min(50,Math.ceil((n||10)/2)),cols)}catch(e){}return _b.apply(this,arguments)}}catch(e){}
 // ---------- meteoor (Comeet) ----------
@@ -5091,6 +5092,30 @@ A.starts.push(()=>{const SC=A.SC;anim=[];grp=new THREE.Group();SC.add(grp);
 });
 A.stops.push(()=>{anim=[];grp=null;sp=null});
 A.hooks.push(t=>{for(let i=0;i<anim.length;i++)try{anim[i](t)}catch(e){}});
+})();
+</script>
+<script>
+/* ===== v337: MAGIC MODE in 3D: aura-sprankels, manabalk, spreuk-pilaren en -ringen, paarse sfeer ===== */
+(()=>{
+const A=window.__pl3d;if(!A)return;const HS=A.HS;let fxs=[],bars={},last=0;
+const zz=(x,y)=>{try{return (cellZ(Math.round(x),Math.round(y))||0)*HS}catch(e){return 0}};
+try{const _p=pillarAt;pillarAt=function(x,y,col){try{if(A.on){const m=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,7,14,1,true),new THREE.MeshBasicMaterial({color:col||'#fff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,zz(x,y)+3.5,y);A.SC.add(m);fxs.push({m,t0:performance.now(),k:'p',d:900});if(A.spawn)A.spawn(x,y,zz(x,y)+1,18,[col||'#fff'],'c')}}catch(e){}return _p.apply(this,arguments)}}catch(e){}
+try{const _r=ringAt;ringAt=function(x,y,col,big){try{if(A.on){const m=new THREE.Mesh(new THREE.RingGeometry(.35,.5,32),new THREE.MeshBasicMaterial({color:col||'#fff',transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,zz(x,y)+.08,y);A.SC.add(m);fxs.push({m,t0:performance.now(),k:'r',d:800,big:big||1})}}catch(e){}return _r.apply(this,arguments)}}catch(e){}
+function barTex(p,mn){const c=document.createElement('canvas');c.width=128;c.height=24;const o=c.getContext('2d');o.fillStyle='rgba(0,0,0,.65)';o.fillRect(0,4,128,16);o.fillStyle='#3b2a7a';o.fillRect(3,7,122,10);const g=o.createLinearGradient(0,0,122,0);g.addColorStop(0,'#6a5cff');g.addColorStop(1,'#d77bff');o.fillStyle=g;o.fillRect(3,7,122*Math.max(0,Math.min(1,mn/100)),10);return c}
+A.stops.push(()=>{fxs=[];bars={}});
+A.hooks.push(t=>{const dt=Math.min(.1,t-last||.016);last=t;const now=performance.now();
+  for(let i=fxs.length-1;i>=0;i--){const f=fxs[i],a=(now-f.t0)/f.d;if(a>=1){A.SC.remove(f.m);fxs.splice(i,1);continue}f.m.material.opacity=(f.k==='p'?.7:.85)*(1-a);if(f.k==='r'){const s=1+a*5*f.big;f.m.scale.set(s,s,1)}else{f.m.scale.set(1+a*.6,1,1+a*.6)}}
+  let magic=false;try{magic=(MODE2==='magic')&&started}catch(e){}
+  if(!magic){for(const k in bars){if(bars[k])bars[k].sp.visible=false}return}
+  // lichte paarse sfeer
+  try{if(A.tgt.x<60){const b=A.SC.background;b.r=Math.min(1,b.r*1.0+.05);b.b=Math.min(1,b.b*1.0+.08);b.g*=.95}}catch(e){}
+  P.forEach((p,i)=>{if(!p||!p.d||p.out)return;let m=50;try{m=manaOf(p)}catch(e){}
+    // aura-sprankels: meer bij meer mana
+    if(A.spawn&&Math.random()<dt*(2+m/12))A.spawn(p.d.x+(Math.random()-.5)*.6,p.d.y+(Math.random()-.5)*.6,zz(p.d.x,p.d.y)+.3+Math.random()*1.4,1,[i%2?'#d77bff':'#6ad7ff','#fff'],'c');
+    // manabalk
+    let b=bars[i];if(!b){const c=document.createElement('canvas');c.width=128;c.height=24;const tx=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));sp.scale.set(1.5,.28,1);A.SC.add(sp);b=bars[i]={sp,c,tx,v:-1}}
+    const v=Math.round(m/4);if(v!==b.v){b.v=v;const o=b.c.getContext('2d');o.clearRect(0,0,128,24);o.drawImage(barTex(p,m),0,0);b.tx.needsUpdate=true}
+    b.sp.visible=true;b.sp.position.set(p.d.x,zz(p.d.x,p.d.y)+2.62+(p.d.hop||0)*.03,p.d.y)})});
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}</script>
