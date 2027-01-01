@@ -2424,7 +2424,7 @@ if(!d.prijzen.some(r=>r[1]==='Mirror'))d.prijzen.push(['Ability Store','Mirror',
 window.__test={P:()=>P,start:startGame};
 
 /* ===== auto-update melding ===== */
-const BUILD='1798830960';
+const BUILD='1798831399';
 (function(){const bn=document.createElement('div');bn.id='upd';bn.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;display:none;font-family:"Press Start 2P",monospace;font-size:10px;background:#43a047;color:#fff;padding:10px 14px;border:3px solid #000;cursor:pointer;box-shadow:0 0 12px #000';bn.textContent='🔄 New update available! Click to refresh';bn.onclick=()=>{try{if(started&&!over){saveGame();localStorage.setItem('pl_autoresume','1')}}catch(e){}location.reload()};document.body.appendChild(bn);
  async function chk(){try{const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD)bn.style.display='block'}catch(e){}}
  setInterval(chk,45000);setTimeout(chk,5000)})();
@@ -5194,8 +5194,10 @@ function build(){const SC=A.SC;G=new THREE.Group();SC.add(G);flags=[];lampGlow=[
    sky.renderOrder=-10;sky.frustumCulled=false;A.SC.add(sky)
   }catch(e){console.error('SKY',e&&e.message);sky=null}
 }
-A.starts.push(()=>{try{build()}catch(e){console.error('DEPTH',e&&e.message)}});
-A.stops.push(()=>{G=null;glass=lit=lampG=sky=null;flags=[];lampGlow=[]});
+function applyVis(){const on=(()=>{try{return localStorage.getItem('pl_depth')!=='0'}catch(e){return true}})();if(G)G.visible=on;if(sky)sky.visible=on;const b=document.getElementById('b3dp');if(b)b.textContent=on?'✨ Depth: On':'✨ Depth: Off'}
+A.starts.push(()=>{try{build()}catch(e){console.error('DEPTH',e&&e.message)}
+  try{const ctl=document.getElementById('ctl');let b=document.getElementById('b3dp');if(ctl&&!b){b=document.createElement('button');b.className='btn';b.id='b3dp';b.onclick=()=>{let on=true;try{on=localStorage.getItem('pl_depth')!=='0'}catch(e){console.error("FX",e&&e.message)}try{localStorage.setItem('pl_depth',on?'0':'1')}catch(e){console.error("FX",e&&e.message)}applyVis()};const ref=document.getElementById('b3cam');ref?ref.after(b):ctl.appendChild(b)}if(b)b.style.display='';applyVis()}catch(e){console.error("FX",e&&e.message)}});
+A.stops.push(()=>{try{const b=document.getElementById('b3dp');if(b)b.style.display='none'}catch(e){console.error("FX",e&&e.message)}G=null;glass=lit=lampG=sky=null;flags=[];lampGlow=[]});
 A.hooks.push(t=>{if(!G)return;const dt=Math.min(.1,t-lastT||.016);lastT=t;const n=night();
   try{if(lit)lit.material.opacity=Math.min(1,n*1.6);if(glass)glass.material.color.setRGB(.37*(1-n*.6),.56*(1-n*.6),.72*(1-n*.5));
    if(lampG)lampG.material.color.setRGB(.9+.1*n,.89-.05*n,.78-.3*n);
